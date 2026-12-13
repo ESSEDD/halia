@@ -16,3 +16,6 @@ dependencyResolutionManagement {
 
 rootProject.name = "Halia"
 include(":app")
+include(":domain")
+include(":data")
+include(":detection")

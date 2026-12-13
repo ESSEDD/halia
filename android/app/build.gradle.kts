@@ -41,7 +41,18 @@ android {
 }
 
 dependencies {
+    implementation(project(":domain"))
+    implementation(project(":data"))
+    implementation(project(":detection"))
+
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)
     implementation(libs.material)
+}
+
+// Existing v1 code predates ktlint. Its current violations are recorded in a
+// baseline so the check only fails on new ones; files are formatted as they
+// are moved or rewritten in later migration phases.
+ktlint {
+    baseline.set(file("ktlint-baseline.xml"))
 }
