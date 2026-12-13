@@ -1,10 +1,10 @@
 package app.halia
 
 import android.content.Context
-import org.json.JSONArray
-import org.json.JSONObject
 import java.time.LocalDateTime
 import java.util.UUID
+import org.json.JSONArray
+import org.json.JSONObject
 
 /**
  * "Horarios de foco": time windows (e.g. Work, Mon–Fri 09:00–14:00) in which the selected
@@ -35,8 +35,11 @@ data class FocusSchedule(
         val day = now.dayOfWeek.value - 1
         val prev = (day + 6) % 7
         val m = now.hour * 60 + now.minute
-        return if (start < end) hasDay(day) && m >= start && m < end
-        else (hasDay(day) && m >= start) || (hasDay(prev) && m < end)
+        return if (start < end) {
+            hasDay(day) && m >= start && m < end
+        } else {
+            (hasDay(day) && m >= start) || (hasDay(prev) && m < end)
+        }
     }
 
     /** Milliseconds until this window next starts (within 7 days), or null. */
@@ -52,13 +55,26 @@ data class FocusSchedule(
     }
 
     fun toJson(): JSONObject = JSONObject().apply {
-        put("id", id); put("name", name); put("icon", icon); put("days", days)
-        put("start", start); put("end", end); put("block", block); put("enabled", enabled)
+        put("id", id)
+        put("name", name)
+        put("icon", icon)
+        put("days", days)
+        put("start", start)
+        put("end", end)
+        put("block", block)
+        put("enabled", enabled)
         put("apps", JSONArray().apply { apps.forEach { put(it) } })
     }
 
     companion object {
-        val ICONS = listOf(R.drawable.ic_work, R.drawable.ic_menu_book, R.drawable.ic_bedtime, R.drawable.ic_self_improvement, R.drawable.ic_computer)
+        val ICONS =
+            listOf(
+                R.drawable.ic_work,
+                R.drawable.ic_menu_book,
+                R.drawable.ic_bedtime,
+                R.drawable.ic_self_improvement,
+                R.drawable.ic_computer
+            )
         val ICON_LABELS = listOf("Trabajo", "Estudio", "Noche", "Pausa", "Foco")
         val DAY_LETTERS = listOf("L", "M", "X", "J", "V", "S", "D")
 
@@ -71,7 +87,9 @@ data class FocusSchedule(
             end = o.optInt("end"),
             block = o.optBoolean("block", true),
             apps = mutableSetOf<String>().apply {
-                o.optJSONArray("apps")?.let { a -> for (i in 0 until a.length()) add(a.optString(i)) }
+                o.optJSONArray("apps")?.let { a ->
+                    for (i in 0 until a.length()) add(a.optString(i))
+                }
             },
             enabled = o.optBoolean("enabled", true)
         )
@@ -85,8 +103,12 @@ object FocusStore {
     private const val KEY = "schedules"
 
     fun load(context: Context): MutableList<FocusSchedule> {
-        val raw = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null)
-            ?: return mutableListOf()
+        val raw =
+            context.applicationContext.getSharedPreferences(
+                PREFS,
+                Context.MODE_PRIVATE
+            ).getString(KEY, null)
+                ?: return mutableListOf()
         return runCatching {
             val arr = JSONArray(raw)
             MutableList(arr.length()) { FocusSchedule.fromJson(arr.getJSONObject(it)) }
@@ -106,16 +128,31 @@ object FocusStore {
         save(context, list)
     }
 
-    fun delete(context: Context, id: String) = save(context, load(context).filterNot { it.id == id })
+    fun delete(context: Context, id: String) = save(
+        context,
+        load(context).filterNot {
+            it.id == id
+        }
+    )
 
     /** The active window that affects [packageName]; a total block wins over a long pause. */
-    fun activeFor(context: Context, packageName: String, now: LocalDateTime = LocalDateTime.now()): FocusSchedule? =
-        load(context).filter { it.appliesTo(packageName) && it.isActiveAt(now) }.maxByOrNull { if (it.block) 1 else 0 }
+    fun activeFor(
+        context: Context,
+        packageName: String,
+        now: LocalDateTime = LocalDateTime.now()
+    ): FocusSchedule? = load(context).filter {
+        it.appliesTo(packageName) && it.isActiveAt(now)
+    }.maxByOrNull { if (it.block) 1 else 0 }
 
     fun activeAny(context: Context, now: LocalDateTime = LocalDateTime.now()): FocusSchedule? =
         load(context).filter { it.isActiveAt(now) }.maxByOrNull { if (it.block) 1 else 0 }
 
     /** Next start among windows affecting [packageName], in ms (used to re-check while inside the app). */
-    fun millisUntilNextStart(context: Context, packageName: String, now: LocalDateTime = LocalDateTime.now()): Long? =
-        load(context).filter { it.appliesTo(packageName) }.mapNotNull { it.millisUntilNextStart(now) }.minOrNull()
+    fun millisUntilNextStart(
+        context: Context,
+        packageName: String,
+        now: LocalDateTime = LocalDateTime.now()
+    ): Long? = load(context).filter {
+        it.appliesTo(packageName)
+    }.mapNotNull { it.millisUntilNextStart(now) }.minOrNull()
 }

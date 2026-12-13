@@ -2,9 +2,9 @@ package app.halia
 
 import android.content.Context
 import android.content.SharedPreferences
+import java.time.LocalDate
 import org.json.JSONArray
 import org.json.JSONObject
-import java.time.LocalDate
 
 /**
  * 100% local, offline statistics stored strictly in private SharedPreferences.
@@ -56,21 +56,37 @@ class StatsManager(context: Context) {
         val prompts: Int get() = hours.sum()
 
         /** Share of intercepted openings where the user chose to leave (0-100), or null without data. */
-        val exitRate: Int? get() = if (prompts > 0) (resists * 100 / prompts).coerceAtMost(100) else null
+        val exitRate: Int? get() = if (prompts >
+            0
+        ) {
+            (resists * 100 / prompts).coerceAtMost(100)
+        } else {
+            null
+        }
 
         fun app(key: String): AppDay = apps.getOrPut(key) { AppDay() }
 
         fun toJson(): JSONObject = JSONObject().apply {
-            put("scrolls", scrolls); put("tabs", tabs); put("resists", resists)
-            put("budget", budget); put("sessions", sessions)
-            put("usage", usageSec); put("tracked", tracked)
+            put("scrolls", scrolls)
+            put("tabs", tabs)
+            put("resists", resists)
+            put("budget", budget)
+            put("sessions", sessions)
+            put("usage", usageSec)
+            put("tracked", tracked)
             val appsJson = JSONObject()
             apps.forEach { (k, v) ->
-                appsJson.put(k, JSONObject().apply {
-                    put("budget", v.budget); put("sessions", v.sessions)
-                    put("resists", v.resists); put("blocks", v.blocks)
-                    put("usage", v.usageSec); put("prompts", v.prompts)
-                })
+                appsJson.put(
+                    k,
+                    JSONObject().apply {
+                        put("budget", v.budget)
+                        put("sessions", v.sessions)
+                        put("resists", v.resists)
+                        put("blocks", v.blocks)
+                        put("usage", v.usageSec)
+                        put("prompts", v.prompts)
+                    }
+                )
             }
             put("apps", appsJson)
             put("hours", JSONArray().apply { hours.forEach { put(it) } })
@@ -92,8 +108,12 @@ class StatsManager(context: Context) {
                     appsJson.keys().forEach { k ->
                         val a = appsJson.optJSONObject(k) ?: return@forEach
                         day.apps[k] = AppDay(
-                            a.optInt("budget"), a.optInt("sessions"),
-                            a.optInt("resists"), a.optInt("blocks"), a.optInt("usage"), a.optInt("prompts")
+                            a.optInt("budget"),
+                            a.optInt("sessions"),
+                            a.optInt("resists"),
+                            a.optInt("blocks"),
+                            a.optInt("usage"),
+                            a.optInt("prompts")
                         )
                     }
                 }
@@ -159,7 +179,9 @@ class StatsManager(context: Context) {
     /** Date the lifetime counters start from (oldest recorded day ever seen). */
     fun lifetimeSince(): LocalDate {
         ensureInit()
-        return runCatching { LocalDate.parse(prefs.getString(KEY_LIFE_SINCE, null)) }.getOrDefault(firstDate())
+        return runCatching {
+            LocalDate.parse(prefs.getString(KEY_LIFE_SINCE, null))
+        }.getOrDefault(firstDate())
     }
 
     @Synchronized
@@ -174,12 +196,20 @@ class StatsManager(context: Context) {
         val sums = mutableMapOf<String, Int>()
         prefs.all.forEach { (key, value) ->
             if (!key.startsWith("day_") || value !is String) return@forEach
-            val apps = runCatching { JSONObject(value).optJSONObject("apps") }.getOrNull() ?: return@forEach
-            apps.keys().forEach { k -> sums[k] = (sums[k] ?: 0) + (apps.optJSONObject(k)?.optInt("usage") ?: 0) }
+            val apps =
+                runCatching { JSONObject(value).optJSONObject("apps") }.getOrNull()
+                    ?: return@forEach
+            apps.keys().forEach { k ->
+                sums[k] =
+                    (sums[k] ?: 0) + (apps.optJSONObject(k)?.optInt("usage") ?: 0)
+            }
         }
         val editor = prefs.edit()
         sums.forEach { (k, v) -> editor.putInt(KEY_LIFE_PREFIX + k, v) }
-        editor.putString(KEY_LIFE_SINCE, prefs.getString(KEY_FIRST_DATE, LocalDate.now().toString()))
+        editor.putString(
+            KEY_LIFE_SINCE,
+            prefs.getString(KEY_FIRST_DATE, LocalDate.now().toString())
+        )
         editor.putBoolean(KEY_LIFE_SEEDED, true).commit()
     }
 
@@ -257,9 +287,17 @@ class StatsManager(context: Context) {
         root.put("app", "Halia")
         root.put("exported_at", java.time.LocalDateTime.now().toString())
         root.put("daily_goal_minutes", prefsManager.dailyGoalMinutes)
-        root.put("note", "Datos medidos en el dispositivo: usage = segundos en pantalla, hours = aperturas interceptadas por hora")
+        root.put(
+            "note",
+            "Datos medidos en el dispositivo: usage = segundos en pantalla, hours = aperturas interceptadas por hora"
+        )
         root.put("streak_days", getStreakDays(prefsManager.dailyGoalMinutes))
-        root.put("lifetime_usage_seconds", JSONObject().apply { lifetimeUsageSec().forEach { (k, v) -> put(k, v) } })
+        root.put(
+            "lifetime_usage_seconds",
+            JSONObject().apply {
+                lifetimeUsageSec().forEach { (k, v) -> put(k, v) }
+            }
+        )
         root.put("lifetime_since", lifetimeSince().toString())
         val days = JSONObject()
         allRecordedDays().forEach { d ->
@@ -339,8 +377,14 @@ class StatsManager(context: Context) {
             val date = runCatching { LocalDate.parse(key.removePrefix("day_")) }.getOrNull()
             if (date == null || date.isBefore(cutoff)) editor.remove(key)
         }
-        val first = runCatching { LocalDate.parse(prefs.getString(KEY_FIRST_DATE, null)) }.getOrNull()
-        if (first != null && first.isBefore(cutoff)) editor.putString(KEY_FIRST_DATE, cutoff.toString())
+        val first = runCatching {
+            LocalDate.parse(prefs.getString(KEY_FIRST_DATE, null))
+        }.getOrNull()
+        if (first != null &&
+            first.isBefore(cutoff)
+        ) {
+            editor.putString(KEY_FIRST_DATE, cutoff.toString())
+        }
         editor.putString(KEY_LAST_PRUNE, today).apply()
     }
 

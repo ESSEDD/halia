@@ -245,17 +245,22 @@ class PrefsManager(context: Context) {
     fun setAppProtected(packageName: String, enabled: Boolean) {
         when {
             packageName == AppTargets.INSTAGRAM -> {
-                blockInstagramReels = enabled; promptInstagramTime = enabled
+                blockInstagramReels = enabled
+                promptInstagramTime = enabled
             }
             packageName == AppTargets.YOUTUBE -> {
-                blockYouTubeShorts = enabled; promptYouTubeTime = enabled
+                blockYouTubeShorts = enabled
+                promptYouTubeTime = enabled
             }
             AppTargets.isTikTok(packageName) -> {
-                blockTikTokScroll = enabled; promptTikTokTime = enabled
+                blockTikTokScroll = enabled
+                promptTikTokTime = enabled
             }
             packageName == AppTargets.X -> promptXTime = enabled
             packageName == AppTargets.REDDIT -> promptRedditTime = enabled
-            AppTargets.isCustom(packageName) -> prefs.edit().putBoolean(customPromptKey(packageName), enabled).apply()
+            AppTargets.isCustom(
+                packageName
+            ) -> prefs.edit().putBoolean(customPromptKey(packageName), enabled).apply()
         }
     }
 
@@ -274,7 +279,9 @@ class PrefsManager(context: Context) {
             AppTargets.isTikTok(packageName) -> promptTikTokTime = enabled
             packageName == AppTargets.X -> promptXTime = enabled
             packageName == AppTargets.REDDIT -> promptRedditTime = enabled
-            AppTargets.isCustom(packageName) -> prefs.edit().putBoolean(customPromptKey(packageName), enabled).apply()
+            AppTargets.isCustom(
+                packageName
+            ) -> prefs.edit().putBoolean(customPromptKey(packageName), enabled).apply()
         }
     }
 
@@ -300,7 +307,10 @@ class PrefsManager(context: Context) {
         prefs.getBoolean("session_timer_${AppTargets.canonicalKey(packageName)}", true)
 
     fun setSessionTimerEnabled(packageName: String, enabled: Boolean) {
-        prefs.edit().putBoolean("session_timer_${AppTargets.canonicalKey(packageName)}", enabled).apply()
+        prefs.edit().putBoolean(
+            "session_timer_${AppTargets.canonicalKey(packageName)}",
+            enabled
+        ).apply()
     }
 
     fun setSessionDurationMinutes(packageName: String, minutes: Int) {
@@ -351,8 +361,7 @@ class PrefsManager(context: Context) {
         }
     }
 
-    fun getSessionExpiryMs(packageName: String): Long =
-        prefs.getLong(sessionKey(packageName), 0L)
+    fun getSessionExpiryMs(packageName: String): Long = prefs.getLong(sessionKey(packageName), 0L)
 
     fun getSessionProgress(packageName: String): Float {
         val start = prefs.getLong(sessionStartKey(packageName), 0L)
@@ -392,10 +401,14 @@ class PrefsManager(context: Context) {
         editor.apply()
     }
 
-    private fun sessionKey(packageName: String) = "session_expiry_${AppTargets.canonicalKey(packageName)}"
-    private fun sessionStartKey(packageName: String) = "session_start_${AppTargets.canonicalKey(packageName)}"
-    private fun lastLeftKey(packageName: String) = "session_left_${AppTargets.canonicalKey(packageName)}"
-    private fun openKey(packageName: String) = "session_open_${AppTargets.canonicalKey(packageName)}"
+    private fun sessionKey(packageName: String) =
+        "session_expiry_${AppTargets.canonicalKey(packageName)}"
+    private fun sessionStartKey(packageName: String) =
+        "session_start_${AppTargets.canonicalKey(packageName)}"
+    private fun lastLeftKey(packageName: String) =
+        "session_left_${AppTargets.canonicalKey(packageName)}"
+    private fun openKey(packageName: String) =
+        "session_open_${AppTargets.canonicalKey(packageName)}"
 
     companion object {
         private const val PREFS_NAME = "antiscroll_prefs"

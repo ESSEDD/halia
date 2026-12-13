@@ -44,6 +44,7 @@ class AntiScrollAccessibilityService : AccessibilityService() {
     private var usageStartMs: Long = 0L
     private var ownUiForeground: Boolean = false
     private var lastOwnUiCheckMs: Long = 0L
+
     /** Seconds recorded in the current measuring run (for the diagnostic log only). */
     private var usageRunSec: Int = 0
     private val usageFlushRunnable = object : Runnable {
@@ -67,7 +68,6 @@ class AntiScrollAccessibilityService : AccessibilityService() {
     private var ttMaxPage: Int = -1
     private var ttVideosThisSession: Int = 0
 
-
     // Battery: full event stream only while a supervised app is in the foreground
     private var fullEventsEnabled = true
 
@@ -80,7 +80,10 @@ class AntiScrollAccessibilityService : AccessibilityService() {
                 stopUsage("screen off")
                 if (::prefs.isInitialized) prefs.clearAllSessions()
                 if (::buttonOverlay.isInitialized) buttonOverlay.hide()
-                if (::exploreOverlay.isInitialized) { exploreOverlay.hide(); shelfOverlay.hide() }
+                if (::exploreOverlay.isInitialized) {
+                    exploreOverlay.hide()
+                    shelfOverlay.hide()
+                }
                 if (::sessionTimerOverlay.isInitialized) sessionTimerOverlay.hide()
                 cancelExpiryTimer()
                 resetShortFormState()
@@ -97,15 +100,27 @@ class AntiScrollAccessibilityService : AccessibilityService() {
         HaliaWidget.updateAll(this)
         buttonOverlay = ButtonBlockerOverlay(this)
         exploreOverlay = ExploreBlockerOverlay(this)
-        shelfOverlay = ExploreBlockerOverlay(this, minHeightPx = (36 * resources.displayMetrics.density).toInt()).apply {
-            onSwipe = { forward ->
-                ytFeedNode?.performAction(
-                    if (forward) AccessibilityNodeInfo.ACTION_SCROLL_FORWARD else AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD
-                )
-                mainHandler.postDelayed({ if (currentPackage == AppTargets.YOUTUBE) scanViewerStateThrottled(AppTargets.YOUTUBE, force = true) }, 350L)
+        shelfOverlay =
+            ExploreBlockerOverlay(
+                this,
+                minHeightPx = (36 * resources.displayMetrics.density).toInt()
+            ).apply {
+                onSwipe = { forward ->
+                    ytFeedNode?.performAction(
+                        if (forward) {
+                            AccessibilityNodeInfo.ACTION_SCROLL_FORWARD
+                        } else {
+                            AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD
+                        }
+                    )
+                    mainHandler.postDelayed({
+                        if (currentPackage == AppTargets.YOUTUBE) {
+                            scanViewerStateThrottled(AppTargets.YOUTUBE, force = true)
+                        }
+                    }, 350L)
+                }
+                onTap = { buttonOverlay.showHint("Shorts en pausa · Tu atención vale más") }
             }
-            onTap = { buttonOverlay.showHint("Shorts en pausa · Tu atención vale más") }
-        }
         sessionTimerOverlay = SessionTimerOverlay(this, prefs)
         registerReceiver(screenOffReceiver, IntentFilter(Intent.ACTION_SCREEN_OFF))
         NightSummary.schedule(this)
@@ -188,7 +203,10 @@ class AntiScrollAccessibilityService : AccessibilityService() {
         }
         if (newConfig.orientation == Configuration.ORIENTATION_LANDSCAPE) {
             if (::buttonOverlay.isInitialized) buttonOverlay.hide()
-            if (::exploreOverlay.isInitialized) { exploreOverlay.hide(); shelfOverlay.hide() }
+            if (::exploreOverlay.isInitialized) {
+                exploreOverlay.hide()
+                shelfOverlay.hide()
+            }
         } else if (currentPackage in AppTargets.ALL) {
             scanViewerStateThrottled(currentPackage, force = true)
         }
@@ -210,7 +228,9 @@ class AntiScrollAccessibilityService : AccessibilityService() {
             val cls = event.className?.toString().orEmpty()
             // Our overlay windows (shield, timer bar, hints) also fire window events but the user
             // is still inside the supervised app: only a real Halia screen (an Activity) stops it.
-            if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && cls.endsWith("Activity")) {
+            if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED &&
+                cls.endsWith("Activity")
+            ) {
                 ownUiForeground = true
                 stopUsage("Halia screen ${cls.substringAfterLast('.')}")
                 if (cls.endsWith("MainActivity") || cls.endsWith("TimePromptActivity")) {
@@ -224,14 +244,24 @@ class AntiScrollAccessibilityService : AccessibilityService() {
         }
 
         if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
-            if (BuildConfig.DEBUG) android.util.Log.d("AntiScroll", "window: $pkg / ${event.className}")
+            if (BuildConfig.DEBUG) {
+                android.util.Log.d(
+                    "AntiScroll",
+                    "window: $pkg / ${event.className}"
+                )
+            }
             // Some launchers / system components emit spurious window events while a supervised
             // app is still on screen (e.g. rapid taps on the shield). Verify the real foreground
             // app (package name only) before treating it as "the user left".
             if (pkg !in AppTargets.ALL && currentPackage in AppTargets.ALL) {
                 val activePkg = rootInActiveWindow?.packageName?.toString()
                 if (activePkg != null && activePkg in AppTargets.ALL) {
-                    if (BuildConfig.DEBUG) android.util.Log.d("AntiScroll", "ignored spurious window event, still in $activePkg")
+                    if (BuildConfig.DEBUG) {
+                        android.util.Log.d(
+                            "AntiScroll",
+                            "ignored spurious window event, still in $activePkg"
+                        )
+                    }
                     // Re-verify shortly in case the event was a real exit caught mid-transition
                     scheduleForegroundRecheck()
                     return
@@ -292,7 +322,6 @@ class AntiScrollAccessibilityService : AccessibilityService() {
         }
     }
 
-
     /** Applies a (verified) foreground app change. */
     private fun onForegroundApp(pkg: String) {
         val previousPackage = currentPackage
@@ -336,7 +365,12 @@ class AntiScrollAccessibilityService : AccessibilityService() {
 
     private val foregroundRecheck = Runnable {
         val fg = rootInActiveWindow?.packageName?.toString() ?: return@Runnable
-        if (fg == packageName || fg == "com.android.systemui" || fg.contains("inputmethod")) return@Runnable
+        if (fg == packageName ||
+            fg == "com.android.systemui" ||
+            fg.contains("inputmethod")
+        ) {
+            return@Runnable
+        }
         if (fg != currentPackage && (fg in AppTargets.ALL || currentPackage in AppTargets.ALL)) {
             if (BuildConfig.DEBUG) android.util.Log.d("AntiScroll", "recheck: foreground is $fg")
             onForegroundApp(fg)
@@ -372,7 +406,10 @@ class AntiScrollAccessibilityService : AccessibilityService() {
     private fun stopUsage(reason: String, record: Boolean = true) {
         val pkg = usagePkg ?: return
         if (record) flushUsage()
-        DiagLog.log(this, "STOP  $pkg after ${usageRunSec}s ($reason${if (record) "" else ", last chunk discarded"})")
+        DiagLog.log(
+            this,
+            "STOP  $pkg after ${usageRunSec}s ($reason${if (record) "" else ", last chunk discarded"})"
+        )
         usagePkg = null
         usageRunSec = 0
         mainHandler.removeCallbacks(usageFlushRunnable)
@@ -560,7 +597,12 @@ class AntiScrollAccessibilityService : AccessibilityService() {
         mainHandler.postDelayed(focusBoundaryRunnable, ms + 1500L)
     }
 
-    private fun launchTimePrompt(pkg: String, isTimeUp: Boolean, videoQuota: Int = 0, focusBlock: Boolean = false) {
+    private fun launchTimePrompt(
+        pkg: String,
+        isTimeUp: Boolean,
+        videoQuota: Int = 0,
+        focusBlock: Boolean = false
+    ) {
         val now = SystemClock.elapsedRealtime()
         if (now - lastPromptLaunchMs < 1500L) return
         lastPromptLaunchMs = now
@@ -595,7 +637,8 @@ class AntiScrollAccessibilityService : AccessibilityService() {
     private fun handleTabClickBlock(pkg: String, event: AccessibilityEvent) {
         val source = event.source
         val id = source?.viewIdResourceName.orEmpty().lowercase()
-        val desc = (source?.contentDescription ?: event.contentDescription)?.toString().orEmpty().trim().lowercase()
+        val desc = (source?.contentDescription ?: event.contentDescription)
+            ?.toString().orEmpty().trim().lowercase()
         val text = (source?.text?.toString() ?: event.text.joinToString(" ")).trim().lowercase()
 
         val isShortFormTab = when (pkg) {
@@ -633,7 +676,9 @@ class AntiScrollAccessibilityService : AccessibilityService() {
         mainHandler.postDelayed({
             if (currentPackage == pkg) {
                 performGlobalAction(GLOBAL_ACTION_BACK)
-                buttonOverlay.showHint("${AppTargets.getShortFormName(pkg)} bloqueados · Tu atención vale más")
+                buttonOverlay.showHint(
+                    "${AppTargets.getShortFormName(pkg)} bloqueados · Tu atención vale más"
+                )
             }
         }, 160L)
     }
@@ -668,7 +713,8 @@ class AntiScrollAccessibilityService : AccessibilityService() {
         val viewerVisible = isShortFormViewerVisible(root, pkg)
 
         // 1. Steady non-flickering opaque X overlay over the Reels / Shorts tab button
-        if (viewerVisible || commentsOrSheetOpen ||
+        if (viewerVisible ||
+            commentsOrSheetOpen ||
             resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
         ) {
             consecutiveButtonMisses = 0
@@ -685,9 +731,14 @@ class AntiScrollAccessibilityService : AccessibilityService() {
 
         // 1b. YouTube Shorts shelf inside feeds (home, subscriptions, search)
         if (pkg == AppTargets.YOUTUBE) {
-            if (viewerVisible || commentsOrSheetOpen ||
+            if (viewerVisible ||
+                commentsOrSheetOpen ||
                 resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-            ) shelfOverlay.hide() else scanShortsShelf(root)
+            ) {
+                shelfOverlay.hide()
+            } else {
+                scanShortsShelf(root)
+            }
         }
 
         // 2. DM Reel / Short viewer tracking for scroll blocking
@@ -749,12 +800,19 @@ class AntiScrollAccessibilityService : AccessibilityService() {
         val root = rootInActiveWindow ?: return
         if (root.packageName?.toString() != AppTargets.INSTAGRAM) return
 
-        val hint = root.findAccessibilityNodeInfosByViewId("$IG_ID/action_bar_search_hints_text_layout")
+        val hint = root.findAccessibilityNodeInfosByViewId(
+            "$IG_ID/action_bar_search_hints_text_layout"
+        )
             .firstOrNull { it.isVisibleToUser }
-        val gridVisible = hint != null && (
-            root.findAccessibilityNodeInfosByViewId("$IG_ID/grid_card_layout_container").any { it.isVisibleToUser } ||
-                root.findAccessibilityNodeInfosByViewId("$IG_ID/play_count_container").any { it.isVisibleToUser }
-            )
+        val gridVisible = hint != null &&
+            (
+                root.findAccessibilityNodeInfosByViewId("$IG_ID/grid_card_layout_container").any {
+                    it.isVisibleToUser
+                } ||
+                    root.findAccessibilityNodeInfosByViewId("$IG_ID/play_count_container").any {
+                        it.isVisibleToUser
+                    }
+                )
         if (hint == null || !gridVisible) {
             exploreOverlay.hide()
             shelfOverlay.hide()
@@ -781,7 +839,9 @@ class AntiScrollAccessibilityService : AccessibilityService() {
      * Only bounds/classes are read — never titles or thumbnails.
      */
     private fun scanShortsShelf(root: AccessibilityNodeInfo) {
-        val feed = root.findAccessibilityNodeInfosByViewId("$YT_ID/results").firstOrNull { it.isVisibleToUser }
+        val feed = root.findAccessibilityNodeInfosByViewId("$YT_ID/results").firstOrNull {
+            it.isVisibleToUser
+        }
         if (feed == null) {
             shelfOverlay.hide()
             return
@@ -809,15 +869,32 @@ class AntiScrollAccessibilityService : AccessibilityService() {
                 }
                 if (w > screenW * 0.9f && h in 1..(screenH / 10)) headers.add(r)
             }
-            if (depth < 9) for (i in 0 until node.childCount) node.getChild(i)?.let { queue.add(it to depth + 1) }
+            if (depth <
+                9
+            ) {
+                for (i in 0 until node.childCount) {
+                    node.getChild(i)?.let {
+                        queue.add(
+                            it to depth + 1
+                        )
+                    }
+                }
+            }
         }
         // Two half-width tiles side by side (same row) are a Shorts row even when cut by a screen
         // edge — regular YouTube videos are always full width.
-        for (i in halfCells.indices) for (j in i + 1 until halfCells.size) {
-            val a = halfCells[i]; val b = halfCells[j]
-            if (kotlin.math.abs(a.top - b.top) <= 8 && kotlin.math.abs(a.bottom - b.bottom) <= 8 &&
-                kotlin.math.abs(a.left - b.left) > screenW * 0.4f
-            ) { cells.add(a); cells.add(b) }
+        for (i in halfCells.indices) {
+            for (j in i + 1 until halfCells.size) {
+                val a = halfCells[i]
+                val b = halfCells[j]
+                if (kotlin.math.abs(a.top - b.top) <= 8 &&
+                    kotlin.math.abs(a.bottom - b.bottom) <= 8 &&
+                    kotlin.math.abs(a.left - b.left) > screenW * 0.4f
+                ) {
+                    cells.add(a)
+                    cells.add(b)
+                }
+            }
         }
         halfCells.removeAll(cells.toSet())
         if (cells.isEmpty()) {
@@ -832,8 +909,12 @@ class AntiScrollAccessibilityService : AccessibilityService() {
             val it = halfCells.iterator()
             while (it.hasNext()) {
                 val c = it.next()
-                if (kotlin.math.abs(c.bottom - shelf.top) <= 24 || kotlin.math.abs(c.top - shelf.bottom) <= 24) {
-                    shelf.union(c); it.remove(); grew = true
+                if (kotlin.math.abs(c.bottom - shelf.top) <= 24 ||
+                    kotlin.math.abs(c.top - shelf.bottom) <= 24
+                ) {
+                    shelf.union(c)
+                    it.remove()
+                    grew = true
                 }
             }
         }
@@ -841,10 +922,18 @@ class AntiScrollAccessibilityService : AccessibilityService() {
             shelfOverlay.hide() // a single portrait tile is not a shelf
             return
         }
-        headers.filter { kotlin.math.abs(it.bottom - shelf.top) <= 16 }.minByOrNull { it.top }?.let { shelf.top = it.top }
+        headers.filter {
+            kotlin.math.abs(it.bottom - shelf.top) <= 16
+        }.minByOrNull { it.top }?.let {
+            shelf.top =
+                it.top
+        }
 
         val tabsBottom = root.findAccessibilityNodeInfosByViewId("$YT_ID/home_tabs_bar")
-            .firstOrNull { it.isVisibleToUser }?.let { Rect().also { r -> it.getBoundsInScreen(r) }.bottom } ?: 0
+            .firstOrNull {
+                it.isVisibleToUser
+            }?.let { Rect().also { r -> it.getBoundsInScreen(r) }.bottom }
+            ?: 0
         // YouTube draws edge-to-edge when its header collapses: then cover up to the very top
         val topLimit = tabsBottom
         val bottomLimit = buttonOverlayTop() ?: (screenH * 0.9f).toInt()
@@ -853,12 +942,20 @@ class AntiScrollAccessibilityService : AccessibilityService() {
             shelfOverlay.hide()
             return
         }
-        shelfOverlay.showOver(clamped, "Shorts en pausa", "Esta estantería está oculta. Desliza para seguir con tus vídeos.")
+        shelfOverlay.showOver(
+            clamped,
+            "Shorts en pausa",
+            "Esta estantería está oculta. Desliza para seguir con tus vídeos."
+        )
     }
 
     private fun buttonOverlayTop(): Int? {
         val root = rootInActiveWindow ?: return null
-        val nav = root.findAccessibilityNodeInfosByViewId("$YT_ID/pivot_bar").firstOrNull { it.isVisibleToUser } ?: return null
+        val nav =
+            root.findAccessibilityNodeInfosByViewId("$YT_ID/pivot_bar").firstOrNull {
+                it.isVisibleToUser
+            }
+                ?: return null
         return Rect().also { nav.getBoundsInScreen(it) }.top
     }
 
@@ -874,9 +971,17 @@ class AntiScrollAccessibilityService : AccessibilityService() {
 
         // Fast native ViewId lookup (zero BFS overhead)
         if (pkg == AppTargets.INSTAGRAM) {
-            val clipsNodes = root.findAccessibilityNodeInfosByViewId("com.instagram.android:id/clips_tab")
+            val clipsNodes = root.findAccessibilityNodeInfosByViewId(
+                "com.instagram.android:id/clips_tab"
+            )
             for (node in clipsNodes) {
-                validateTabNodeBounds(node, bottomThresholdY, maxButtonWidth, screenWidth, screenHeight)
+                validateTabNodeBounds(
+                    node,
+                    bottomThresholdY,
+                    maxButtonWidth,
+                    screenWidth,
+                    screenHeight
+                )
                     ?.let { return it }
             }
         }
@@ -887,8 +992,16 @@ class AntiScrollAccessibilityService : AccessibilityService() {
         for (node in textNodes) {
             val text = node.text?.toString().orEmpty().trim()
             val desc = node.contentDescription?.toString().orEmpty().trim()
-            if (text.equals(targetLabel, ignoreCase = true) || desc.equals(targetLabel, ignoreCase = true)) {
-                validateTabNodeBounds(node, bottomThresholdY, maxButtonWidth, screenWidth, screenHeight)
+            if (text.equals(targetLabel, ignoreCase = true) ||
+                desc.equals(targetLabel, ignoreCase = true)
+            ) {
+                validateTabNodeBounds(
+                    node,
+                    bottomThresholdY,
+                    maxButtonWidth,
+                    screenWidth,
+                    screenHeight
+                )
                     ?.let { return it }
             }
         }
@@ -950,9 +1063,13 @@ class AntiScrollAccessibilityService : AccessibilityService() {
                 val r = Rect().also { child.getBoundsInScreen(it) }
                 val w = r.width()
                 val h = r.height()
-                if (w in minSide..maxSide && h in minSide..maxSide &&
-                    kotlin.math.abs(w - h) <= minSide && tabRect.contains(r)
-                ) return r
+                if (w in minSide..maxSide &&
+                    h in minSide..maxSide &&
+                    kotlin.math.abs(w - h) <= minSide &&
+                    tabRect.contains(r)
+                ) {
+                    return r
+                }
                 search(child, depth + 1)?.let { return it }
             }
             return null
@@ -976,8 +1093,10 @@ class AntiScrollAccessibilityService : AccessibilityService() {
             tabRect.centerY()
         }
         return Rect(
-            tabRect.centerX() - half, centerY - half,
-            tabRect.centerX() + half, centerY + half
+            tabRect.centerX() - half,
+            centerY - half,
+            tabRect.centerX() + half,
+            centerY + half
         )
     }
 
@@ -1000,8 +1119,8 @@ class AntiScrollAccessibilityService : AccessibilityService() {
         }
     }
 
-    private fun getScreenSize(): Pair<Int, Int> {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+    private fun getScreenSize(): Pair<Int, Int> =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             val wm = getSystemService(Context.WINDOW_SERVICE) as WindowManager
             val bounds = wm.currentWindowMetrics.bounds
             bounds.width() to bounds.height()
@@ -1009,7 +1128,6 @@ class AntiScrollAccessibilityService : AccessibilityService() {
             val dm = resources.displayMetrics
             dm.widthPixels to dm.heightPixels
         }
-    }
 
     private fun handleScrollEvent(pkg: String, event: AccessibilityEvent) {
         val root = rootInActiveWindow
@@ -1063,14 +1181,26 @@ class AntiScrollAccessibilityService : AccessibilityService() {
             AppTargets.INSTAGRAM -> {
                 sourceId.contains("clips_viewer_view_pager") ||
                     sourceId.contains("clips_video") ||
-                    (isLargeVerticalContainer && (sourceClass.contains("viewpager") || sourceClass.contains("recyclerview")))
+                    (
+                        isLargeVerticalContainer &&
+                            (
+                                sourceClass.contains("viewpager") ||
+                                    sourceClass.contains("recyclerview")
+                                )
+                        )
             }
 
             AppTargets.YOUTUBE -> {
                 sourceId.contains("reel_recycler") ||
                     sourceId.contains("reel_") ||
                     sourceId.contains("shorts") ||
-                    (isLargeVerticalContainer && (sourceClass.contains("viewpager") || sourceClass.contains("recyclerview")))
+                    (
+                        isLargeVerticalContainer &&
+                            (
+                                sourceClass.contains("viewpager") ||
+                                    sourceClass.contains("recyclerview")
+                                )
+                        )
             }
 
             else -> false
@@ -1093,7 +1223,8 @@ class AntiScrollAccessibilityService : AccessibilityService() {
 
         val isExactShortFormPager =
             sourceId.contains("reel_recycler") || sourceId.contains("clips_viewer_view_pager")
-        val indexChanged = initialScrollIndex >= 0 && event.fromIndex >= 0 && event.fromIndex != initialScrollIndex
+        val indexChanged =
+            initialScrollIndex >= 0 && event.fromIndex >= 0 && event.fromIndex != initialScrollIndex
         val verticalScrolled = abs(deltaY) > 5 || event.scrollY > 0
 
         if (isExactShortFormPager || verticalScrolled || indexChanged) {
@@ -1199,13 +1330,11 @@ class AntiScrollAccessibilityService : AccessibilityService() {
         return null
     }
 
-    private fun getScreenHeight(): Int {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            val wm = getSystemService(Context.WINDOW_SERVICE) as WindowManager
-            wm.currentWindowMetrics.bounds.height()
-        } else {
-            resources.displayMetrics.heightPixels
-        }
+    private fun getScreenHeight(): Int = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        val wm = getSystemService(Context.WINDOW_SERVICE) as WindowManager
+        wm.currentWindowMetrics.bounds.height()
+    } else {
+        resources.displayMetrics.heightPixels
     }
 
     private fun resetShortFormState() {
