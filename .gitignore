@@ -1,0 +1,30 @@
+# --- Android / Gradle ---
+.gradle/
+.kotlin/
+build/
+local.properties
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Binarios: se publican en GitHub Releases, no en el repo
+*.apk
+*.aab
+
+# Firma: nunca al repo
+*.jks
+*.keystore
+keystore.properties
+
+# --- IDEs ---
+.idea/
+*.iml
+.vscode/
+
+# --- Node (por si alguna pieza lo usa) ---
+node_modules/
+
+# --- Sistema ---
+.DS_Store
+Thumbs.db
+desktop.ini
