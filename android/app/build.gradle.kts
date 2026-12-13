@@ -4,11 +4,11 @@ plugins {
 }
 
 android {
-    namespace = "com.antiscroll.app"
+    namespace = "app.halia"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.antiscroll.app"
+        applicationId = "app.halia"
         minSdk = 26
         targetSdk = 35
         versionCode = 3

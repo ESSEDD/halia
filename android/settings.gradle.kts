@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "AntiScroll"
+rootProject.name = "Halia"
 include(":app")
