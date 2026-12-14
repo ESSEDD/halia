@@ -2,6 +2,7 @@ package app.halia
 
 import android.content.Context
 import android.content.SharedPreferences
+import app.halia.domain.quota.VideoQuota
 
 class PrefsManager(context: Context) {
 
@@ -174,9 +175,7 @@ class PrefsManager(context: Context) {
             AppTargets.isTikTok(packageName) -> tiktokVideoQuota
             else -> 0
         }
-        if (base <= 0) return 0
-        val extra = extraQuota(packageName)
-        return if (extra > 0) extra else base
+        return VideoQuota.effective(base, extraQuota(packageName))
     }
 
     /** TikTok: videos granted for the current extra round (0 = use the normal quota). */

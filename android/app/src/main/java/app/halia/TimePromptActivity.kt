@@ -20,6 +20,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import app.halia.domain.quota.VideoQuota
 import app.halia.ui.BreathRingView
 import app.halia.ui.MATCH
 import app.halia.ui.Palette
@@ -1242,16 +1243,16 @@ class TimePromptActivity : AppCompatActivity() {
     private fun buildVideoRounds(content: LinearLayout) {
         val feed = AppTargets.isTextFeed(targetPackage)
         val unit = if (feed) "pantallas" else "vídeos"
-        val small = if (feed) 5 else 3
-        val big = if (feed) 10 else 5
+        val small = VideoQuota.smallRound(feed)
+        val big = VideoQuota.bigRound(feed)
         val rounds = prefs.extraRounds(targetPackage)
-        val options = when (rounds) {
-            0 -> listOf(
-                Triple(small, "Solo un poco más", "Cerrar el tema"),
-                Triple(big, "Última tanda", "Y lo dejo")
-            )
-            1 -> listOf(Triple(small, "De verdad, lo último", "Sin más tandas"))
-            else -> emptyList()
+        val copy = if (rounds == 0) {
+            listOf("Solo un poco más" to "Cerrar el tema", "Última tanda" to "Y lo dejo")
+        } else {
+            listOf("De verdad, lo último" to "Sin más tandas")
+        }
+        val options = VideoQuota.extraRoundOptions(rounds, feed).mapIndexed { i, videos ->
+            Triple(videos, copy[i].first, copy[i].second)
         }
         if (options.isEmpty()) {
             content.addView(

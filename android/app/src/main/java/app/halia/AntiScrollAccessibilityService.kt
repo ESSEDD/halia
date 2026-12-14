@@ -14,6 +14,8 @@ import android.os.SystemClock
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import app.halia.domain.quota.FeedVideoCounter
+import app.halia.domain.quota.VideoQuota
 import kotlin.math.abs
 
 class AntiScrollAccessibilityService : AccessibilityService() {
@@ -65,8 +67,7 @@ class AntiScrollAccessibilityService : AccessibilityService() {
     }
 
     // TikTok: the feed IS the app, so we count new videos instead of covering a tab
-    private var ttMaxPage: Int = -1
-    private var ttVideosThisSession: Int = 0
+    private val ttCounter = FeedVideoCounter()
 
     // Battery: full event stream only while a supervised app is in the foreground
     private var fullEventsEnabled = true
@@ -354,8 +355,7 @@ class AntiScrollAccessibilityService : AccessibilityService() {
             consecutiveButtonMisses = 0
             resetShortFormState()
             if (AppTargets.isTikTok(pkg)) {
-                ttMaxPage = -1
-                if (!prefs.isSessionActive(pkg)) ttVideosThisSession = 0
+                ttCounter.onAppEntered(sessionActive = prefs.isSessionActive(pkg))
             }
         }
 
@@ -523,47 +523,36 @@ class AntiScrollAccessibilityService : AccessibilityService() {
      */
     private fun handleTikTokScroll(pkg: String, event: AccessibilityEvent) {
         val strict = prefs.blockTikTokScroll
-        val quota = if (prefs.promptTikTokTime) prefs.effectiveQuota(pkg) else 0
-        if (!strict && quota <= 0) return
+        val quota = VideoQuota.forSession(prefs.promptTikTokTime, prefs.effectiveQuota(pkg))
+        if (!VideoQuota.isWatching(strict, quota)) return
 
         val source = event.source ?: return
         val id = source.viewIdResourceName ?: return
         if (!id.endsWith(":id/viewpager")) return
         val dy = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) event.scrollDeltaY else 0
-        if (dy == 0 && event.scrollY <= 0) return // horizontal tab pager (Siguiendo / Para ti)
 
         val rect = Rect()
         source.getBoundsInScreen(rect)
-        val pageHeight = rect.height()
-        if (pageHeight < getScreenHeight() / 2) return
-        val page = (event.scrollY + pageHeight / 2) / pageHeight
-
-        if (page == 0 && ttMaxPage > 1) {
-            ttMaxPage = 0 // feed refreshed: new baseline
-            return
+        val outcome = ttCounter.onPagerScrolled(
+            strictMode = strict,
+            quota = quota,
+            scrollY = event.scrollY,
+            deltaY = dy,
+            pageHeight = rect.height(),
+            screenHeight = getScreenHeight()
+        )
+        when (outcome) {
+            FeedVideoCounter.Outcome.None -> Unit
+            FeedVideoCounter.Outcome.BlockFeed -> blockTikTokFeed(pkg)
+            is FeedVideoCounter.Outcome.QuotaReached -> onTikTokQuotaReached(pkg, outcome.videos)
         }
-        if (ttMaxPage < 0) {
-            // Scroll events are coalesced, so the first one we see already reflects a swipe:
-            // a forward delta means the user just moved to a new video.
-            ttMaxPage = if (dy > 0) page - 1 else page
-        }
-        if (page <= ttMaxPage) return
-        val advanced = page - ttMaxPage
-        ttMaxPage = page
-
-        if (strict) {
-            blockTikTokFeed(pkg)
-            return
-        }
-        ttVideosThisSession += advanced
-        if (ttVideosThisSession >= quota) onTikTokQuotaReached(pkg, ttVideosThisSession)
     }
 
     private fun blockTikTokFeed(pkg: String) {
         val now = SystemClock.elapsedRealtime()
         if (now - lastBackActionMs < 1300L) return
         lastBackActionMs = now
-        ttMaxPage = -1
+        ttCounter.onFeedBlocked()
         StatsManager(this).recordScrollBlocked(pkg)
         performGlobalAction(GLOBAL_ACTION_HOME)
         buttonOverlay.showHint("Modo estricto · El feed de TikTok está en pausa")
@@ -571,8 +560,7 @@ class AntiScrollAccessibilityService : AccessibilityService() {
 
     private fun onTikTokQuotaReached(pkg: String, videos: Int) {
         StatsManager(this).recordScrollBlocked(pkg)
-        ttVideosThisSession = 0
-        ttMaxPage = -1
+        ttCounter.onQuotaStop()
         prefs.clearSession(pkg)
         cancelExpiryTimer()
         sessionTimerOverlay.hide()
@@ -1401,7 +1389,7 @@ class AntiScrollAccessibilityService : AccessibilityService() {
         fun onSessionGranted(packageName: String) {
             instance?.let { service ->
                 service.mainHandler.post {
-                    if (AppTargets.isTikTok(packageName)) service.ttVideosThisSession = 0
+                    if (AppTargets.isTikTok(packageName)) service.ttCounter.onSessionGranted()
                     service.scheduleExpiryCheck(packageName)
                 }
             }
