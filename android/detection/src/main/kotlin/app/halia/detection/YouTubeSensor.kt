@@ -21,6 +21,13 @@ object YouTubeSensor : ShortFormSensor(
     /** A Shorts shelf on screen: the [feed] it scrolls with and the area to cover. */
     data class Shelf(val feed: ScreenNode, val area: Bounds)
 
+    private const val FEED = "$ID/results"
+    private const val TOP_TABS = "$ID/home_tabs_bar"
+    private const val BOTTOM_BAR = "$ID/pivot_bar"
+
+    override val lookupIds: List<String>
+        get() = super.lookupIds + listOf(FEED, TOP_TABS, BOTTOM_BAR)
+
     // Newer players (Litho UI) have no static view ids, but only Shorts have a Remix button
     private val REMIX_LABELS = listOf("Remix", "Remezclar")
 
@@ -42,11 +49,11 @@ object YouTubeSensor : ShortFormSensor(
 
     /** The Shorts shelf in the feed on screen (home, subscriptions, search), or null. */
     fun shortsShelf(root: ScreenNode, screen: ScreenSize): Shelf? {
-        val feed = root.firstVisible("$ID/results") ?: return null
+        val feed = root.firstVisible(FEED) ?: return null
         val shelf = ShortsShelfFinder(screen).find(feed) ?: return null
         // YouTube draws edge-to-edge when its header collapses: then cover up to the very top
-        val topLimit = root.firstVisible("$ID/home_tabs_bar")?.bounds?.bottom ?: 0
-        val bottomLimit = root.firstVisible("$ID/pivot_bar")?.bounds?.top
+        val topLimit = root.firstVisible(TOP_TABS)?.bounds?.bottom ?: 0
+        val bottomLimit = root.firstVisible(BOTTOM_BAR)?.bounds?.top
             ?: (screen.height * 0.9f).toInt()
         val area = Bounds(
             0,

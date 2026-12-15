@@ -39,4 +39,13 @@ class JsonScreenNodeTest {
         assertEquals(30, second.bounds.height)
         assertNull(root.parent)
     }
+
+    @Test
+    fun `unlisted nodes are found by lookups but are nobody's children`() {
+        val root =
+            node("""{"b":[0,0,9,9],"unlisted":[{"b":[0,0,9,9],"id":"app:id/a","text":"hi"}]}""")
+        assertEquals(1, root.findByViewId("app:id/a").size)
+        assertEquals(1, root.findByText("HI").size)
+        assertEquals(0, root.children.count())
+    }
 }

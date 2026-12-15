@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application>
+        <!-- Debug builds only: saves sanitised screens as test fixtures. Off unless enabled. -->
+        <service
+            android:name=".capture.ScreenCaptureService"
+            android:exported="true"
+            android:label="@string/screen_capture_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/screen_capture_config" />
+        </service>
+    </application>
+
+</manifest>

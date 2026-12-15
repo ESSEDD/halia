@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="screen_capture_label" translatable="false">Halia screen capture (debug)</string>
+    <string name="screen_capture_description" translatable="false">Development tool. Saves the structure of the screen, without its texts, to test Halia\'s detection.</string>
+</resources>

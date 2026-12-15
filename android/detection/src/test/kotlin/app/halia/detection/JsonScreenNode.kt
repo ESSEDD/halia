@@ -9,6 +9,8 @@ import org.json.JSONObject
  * - `id`, `class`, `text`, `desc`: strings, omitted when null
  * - `hidden`, `click`: `true` when not visible to the user / clickable, omitted otherwise
  * - `kids`: child nodes, omitted when empty
+ * - `unlisted` (root only): nodes that lookups find but no parent lists as a child; Android does
+ *   that with views "not important for accessibility"
  */
 class JsonScreenNode(json: JSONObject, override val parent: ScreenNode? = null) : ScreenNode {
     override val viewId: String? = json.opt("id") as String?
@@ -22,6 +24,8 @@ class JsonScreenNode(json: JSONObject, override val parent: ScreenNode? = null) 
     override val isClickable: Boolean = json.optBoolean("click")
     private val kids: List<JsonScreenNode> =
         json.optJSONArray("kids")?.map { JsonScreenNode(it as JSONObject, this) }.orEmpty()
+    private val unlisted: List<JsonScreenNode> =
+        json.optJSONArray("unlisted")?.map { JsonScreenNode(it as JSONObject, this) }.orEmpty()
     override val children: Sequence<ScreenNode> get() = kids.asSequence()
 
     override fun findByViewId(id: String): List<ScreenNode> = subtree().filter {
@@ -35,7 +39,7 @@ class JsonScreenNode(json: JSONObject, override val parent: ScreenNode? = null) 
 
     private fun subtree(): Sequence<JsonScreenNode> = sequence {
         yield(this@JsonScreenNode)
-        kids.forEach { yieldAll(it.subtree()) }
+        (unlisted + kids).forEach { yieldAll(it.subtree()) }
     }
 }
 

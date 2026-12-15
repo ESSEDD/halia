@@ -1,0 +1,64 @@
+{"b":[0,0,1080,2410],"class":"android.widget.FrameLayout","unlisted":[
+ {"b":[0,172,1080,2221],"id":"com.google.android.youtube:id/reel_watch_fragment_root","class":"android.widget.FrameLayout"},
+ {"b":[0,172,1080,2221],"id":"com.google.android.youtube:id/reel_watch_player","class":"android.view.ViewGroup"},
+ {"b":[0,172,1080,2221],"id":"com.google.android.youtube:id/reel_player_overlay_container","class":"android.widget.FrameLayout"}
+],"kids":[
+ {"b":[0,0,1080,2410],"id":"com.google.android.youtube:id/more_drawer_container","class":"androidx.drawerlayout.widget.DrawerLayout","kids":[
+  {"b":[0,0,1080,2410],"id":"com.google.android.youtube:id/slim_status_bar_player_container","class":"android.widget.FrameLayout","kids":[
+   {"b":[0,0,1080,2410],"id":"com.google.android.youtube:id/accessibility_layer_container","class":"android.widget.FrameLayout","kids":[
+    {"b":[0,0,1080,2410],"id":"com.google.android.youtube:id/watch_while_layout_coordinator_layout","class":"android.view.ViewGroup","kids":[
+     {"b":[0,0,1080,2221],"id":"com.google.android.youtube:id/browse_fragment_layout_coordinator_layout","class":"android.widget.ScrollView","kids":[
+      {"b":[0,172,1080,2221],"id":"com.google.android.youtube:id/nerd_stats_container","class":"android.widget.FrameLayout"},
+      {"b":[0,172,1080,2221],"id":"com.google.android.youtube:id/reel_recycler","class":"android.support.v7.widget.RecyclerView","kids":[
+       {"b":[0,172,1080,2221],"id":"com.google.android.youtube:id/reel_player_page_container","class":"android.widget.FrameLayout","kids":[
+        {"b":[0,1262,1080,2221],"class":"android.view.ViewGroup","kids":[
+         {"b":[42,2025,126,2109],"class":"android.widget.Button","desc":"text-1 @","click":true},
+         {"b":[147,2025,441,2109],"class":"android.widget.Button","desc":"@handle-2","click":true},
+         {"b":[441,2025,664,2109],"class":"android.widget.Button","desc":"text-3 @","click":true},
+         {"b":[42,2131,912,2178],"class":"android.view.View","desc":"text-4-----------------------------------","click":true},
+         {"b":[912,1262,1080,1420],"class":"android.widget.RadioButton","desc":"text-5-----------------------------------","click":true},
+         {"b":[912,1420,1080,1578],"class":"android.widget.Button","desc":"text-6","click":true},
+         {"b":[912,1578,1080,1736],"class":"android.widget.RadioButton","desc":"text-7","click":true},
+         {"b":[912,1736,1080,1894],"class":"android.widget.Button","desc":"text-8","click":true},
+         {"b":[912,1894,1080,2052],"class":"android.widget.Button","desc":"Remix","click":true},
+         {"b":[912,2052,1080,2221],"class":"android.widget.Button","desc":"text-9","click":true}
+        ]}
+       ]}
+      ]},
+      {"b":[0,0,1080,298],"id":"com.google.android.youtube:id/toolbar_container","class":"android.widget.FrameLayout","kids":[
+       {"b":[0,172,1080,298],"id":"com.google.android.youtube:id/toolbar","class":"android.view.ViewGroup","kids":[
+        {"b":[0,172,1080,298],"class":"android.view.ViewGroup","kids":[
+         {"b":[702,172,828,298],"class":"android.view.ViewGroup","kids":[
+          {"b":[713,183,818,288],"class":"android.widget.Button","desc":"text-10","click":true,"kids":[
+           {"b":[734,204,797,267],"class":"android.widget.ImageView"},
+           {"b":[797,235,797,235],"class":"android.view.ViewGroup","text":"","desc":"","hidden":true}
+          ]}
+         ]},
+         {"b":[839,183,944,288],"class":"android.widget.Button","desc":"text-11","click":true,"kids":[
+          {"b":[860,204,923,267],"class":"android.widget.ImageView"},
+          {"b":[923,235,923,235],"class":"android.view.ViewGroup","text":"","desc":"","hidden":true}
+         ]},
+         {"b":[965,183,1070,288],"class":"android.widget.Button","desc":"text-12","click":true,"kids":[
+          {"b":[986,204,1049,267],"class":"android.widget.ImageView"},
+          {"b":[1049,235,1049,235],"class":"android.view.ViewGroup","text":"","desc":"","hidden":true}
+         ]}
+        ]}
+       ]}
+      ]}
+     ]}
+    ]},
+    {"b":[0,2221,1080,2410],"id":"com.google.android.youtube:id/pivot_bar","class":"android.widget.HorizontalScrollView","kids":[
+     {"b":[0,2221,1080,2347],"class":"android.widget.LinearLayout","kids":[
+      {"b":[0,2221,270,2347],"class":"android.widget.Button","desc":"text-13","click":true},
+      {"b":[270,2221,540,2347],"class":"android.widget.Button","desc":"Shorts","click":true},
+      {"b":[540,2221,810,2347],"class":"android.widget.Button","desc":"text-14","click":true},
+      {"b":[810,2221,1080,2347],"class":"android.widget.Button","desc":"text-15","click":true}
+     ]}
+    ]}
+   ]}
+  ]}
+ ]},
+ {"b":[0,0,1080,2410],"id":"com.google.android.youtube:id/reel_time_bar","class":"android.view.ViewGroup","kids":[
+  {"b":[0,2157,1080,2283],"class":"android.widget.SeekBar","desc":"text-16----------------------------------","click":true}
+ ]}
+]}

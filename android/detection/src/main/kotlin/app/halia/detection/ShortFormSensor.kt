@@ -32,6 +32,9 @@ abstract class ShortFormSensor internal constructor(
     /** The navigation tab: the area to cover (down to the screen edge) and its icon. */
     data class TabButton(val area: Bounds, val icon: Bounds)
 
+    /** Every id the sensor looks up. Captures ask for them one by one: see `ScreenWriter`. */
+    open val lookupIds: List<String> get() = viewerIds + sheetIds + creatorIds
+
     open fun isViewerVisible(root: ScreenNode): Boolean =
         viewerIds.any { id -> root.findByViewId(id).any { it.isVisible } }
 

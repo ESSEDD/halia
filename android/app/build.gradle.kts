@@ -48,6 +48,8 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)
     implementation(libs.material)
+
+    testDebugImplementation(libs.junit)
 }
 
 // Existing v1 code predates ktlint. Its current violations are recorded in a
