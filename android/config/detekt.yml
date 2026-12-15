@@ -1,0 +1,11 @@
+# Only differences from detekt's defaults.
+complexity:
+  LongParameterList:
+    functionThreshold: 7 # rules take plain facts instead of Android objects
+style:
+  MagicNumber:
+    active: false
+  MaxLineLength:
+    active: false # ktlint checks it
+  ReturnCount:
+    active: false # early returns are the house style for rules

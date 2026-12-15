@@ -1,0 +1,102 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>ComplexCondition:AntiScrollAccessibilityService.kt$AntiScrollAccessibilityService$sourceId.contains("comment") || sourceId.contains("share") || sourceId.contains("direct") || sourceId.contains("engagement_panel")</ID>
+    <ID>ComplexCondition:AntiScrollAccessibilityService.kt$AntiScrollAccessibilityService$w in minSide..maxSide &amp;&amp; h in minSide..maxSide &amp;&amp; kotlin.math.abs(w - h) &lt;= minSide &amp;&amp; tabRect.contains(r)</ID>
+    <ID>ComplexCondition:ButtonBlockerOverlay.kt$ButtonBlockerOverlay$overlayView != null &amp;&amp; lastRect != null &amp;&amp; isCloseEnough(lastRect!!, rect) &amp;&amp; sameIcon(lastIconRect, iconRect)</ID>
+    <ID>CyclomaticComplexMethod:AntiScrollAccessibilityService.kt$AntiScrollAccessibilityService$override fun onAccessibilityEvent(event: AccessibilityEvent?)</ID>
+    <ID>CyclomaticComplexMethod:AntiScrollAccessibilityService.kt$AntiScrollAccessibilityService$private fun findTabIconRect(tab: AccessibilityNodeInfo, tabRect: Rect): Rect</ID>
+    <ID>CyclomaticComplexMethod:AntiScrollAccessibilityService.kt$AntiScrollAccessibilityService$private fun handleScrollEvent(pkg: String, event: AccessibilityEvent)</ID>
+    <ID>CyclomaticComplexMethod:AntiScrollAccessibilityService.kt$AntiScrollAccessibilityService$private fun handleTabClickBlock(pkg: String, event: AccessibilityEvent)</ID>
+    <ID>CyclomaticComplexMethod:AntiScrollAccessibilityService.kt$AntiScrollAccessibilityService$private fun scanExploreThrottled(force: Boolean)</ID>
+    <ID>CyclomaticComplexMethod:AntiScrollAccessibilityService.kt$AntiScrollAccessibilityService$private fun scanShortsShelf(root: AccessibilityNodeInfo)</ID>
+    <ID>CyclomaticComplexMethod:AntiScrollAccessibilityService.kt$AntiScrollAccessibilityService$private fun scanViewerStateThrottled(pkg: String, force: Boolean)</ID>
+    <ID>CyclomaticComplexMethod:ButtonBlockerOverlay.kt$ButtonBlockerOverlay$fun showOver(rect: Rect, packageName: String, iconRect: Rect? = null)</ID>
+    <ID>CyclomaticComplexMethod:ExploreBlockerOverlay.kt$ExploreBlockerOverlay$private fun buildPanel(title: String, subtitle: String, compact: Boolean): View</ID>
+    <ID>CyclomaticComplexMethod:FocusActivities.kt$FocusEditActivity$override fun render()</ID>
+    <ID>CyclomaticComplexMethod:FocusActivities.kt$FocusSchedulesActivity$override fun render()</ID>
+    <ID>CyclomaticComplexMethod:FocusActivities.kt$FocusSchedulesActivity$private fun scheduleCard(s: FocusSchedule, now: LocalDateTime): View</ID>
+    <ID>CyclomaticComplexMethod:FocusActivities.kt$FocusSchedulesActivity$private fun statusCard(list: List&lt;FocusSchedule&gt;, now: LocalDateTime): View</ID>
+    <ID>CyclomaticComplexMethod:HaliaWidget.kt$HaliaWidget.Companion$private fun render(context: Context, manager: AppWidgetManager, ids: IntArray)</ID>
+    <ID>CyclomaticComplexMethod:HomeScreen.kt$HomeScreen$override fun render(root: LinearLayout)</ID>
+    <ID>CyclomaticComplexMethod:HomeScreen.kt$HomeScreen$private fun appCard(meta: AppMeta, today: StatsManager.DayStats): View</ID>
+    <ID>CyclomaticComplexMethod:HomeScreen.kt$HomeScreen$private fun heroCard(today: StatsManager.DayStats, goal: Int): View</ID>
+    <ID>CyclomaticComplexMethod:HomeScreen.kt$HomeScreen$private fun statusLine(meta: AppMeta): String</ID>
+    <ID>CyclomaticComplexMethod:NightRecapActivity.kt$NightRecapActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
+    <ID>CyclomaticComplexMethod:OnboardingActivity.kt$OnboardingActivity$private fun permissionCard( index: Int, icon: Int, cornerIcon: Int, title: String, body: String, action: String, actionIcon: Int, note: String, granted: Boolean, open: () -&gt; Unit ): View</ID>
+    <ID>CyclomaticComplexMethod:OnboardingActivity.kt$OnboardingActivity$private fun renderHeader()</ID>
+    <ID>CyclomaticComplexMethod:OnboardingActivity.kt$OnboardingActivity$private fun stepApps(c: LinearLayout)</ID>
+    <ID>CyclomaticComplexMethod:OnboardingActivity.kt$OnboardingActivity$private fun stepDiagnosis(c: LinearLayout)</ID>
+    <ID>CyclomaticComplexMethod:OnboardingActivity.kt$OnboardingActivity$private fun stepPause(c: LinearLayout)</ID>
+    <ID>CyclomaticComplexMethod:OnboardingActivity.kt$OnboardingActivity$private fun stepPermissions(c: LinearLayout)</ID>
+    <ID>CyclomaticComplexMethod:OnboardingActivity.kt$OnboardingActivity$private fun stepWelcome(c: LinearLayout)</ID>
+    <ID>CyclomaticComplexMethod:ProtectionLockActivity.kt$ProtectionLockActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
+    <ID>CyclomaticComplexMethod:ProtectionScreen.kt$ProtectionScreen$private fun appCard(meta: AppMeta): View</ID>
+    <ID>CyclomaticComplexMethod:SessionTimerOverlay.kt$SessionTimerOverlay$private fun ensureViewAttached(style: Int)</ID>
+    <ID>CyclomaticComplexMethod:SettingsScreen.kt$SettingsScreen$private fun appsCard()</ID>
+    <ID>CyclomaticComplexMethod:StatsScreen.kt$StatsScreen$override fun render(root: LinearLayout)</ID>
+    <ID>CyclomaticComplexMethod:StatsScreen.kt$StatsScreen$private fun appsCard(days: List&lt;StatsManager.DayStats&gt;, previous: List&lt;StatsManager.DayStats&gt;?): View</ID>
+    <ID>CyclomaticComplexMethod:StatsScreen.kt$StatsScreen$private fun timeCard(days: List&lt;StatsManager.DayStats&gt;): View</ID>
+    <ID>CyclomaticComplexMethod:StatsScreen.kt$StatsScreen$private fun usageCard(t: Totals, prev: Totals?, dayCount: Int): View</ID>
+    <ID>CyclomaticComplexMethod:StatsScreen.kt$StatsScreen$private fun vulnerabilityCard(days: List&lt;StatsManager.DayStats&gt;): View</ID>
+    <ID>CyclomaticComplexMethod:TimePromptActivity.kt$TimePromptActivity$private fun bindUi()</ID>
+    <ID>CyclomaticComplexMethod:TimePromptActivity.kt$TimePromptActivity$private fun buildIntercept(content: LinearLayout)</ID>
+    <ID>CyclomaticComplexMethod:TimePromptActivity.kt$TimePromptActivity$private fun buildOverGoal(content: LinearLayout)</ID>
+    <ID>CyclomaticComplexMethod:TimePromptActivity.kt$TimePromptActivity$private fun buildVideoRounds(content: LinearLayout)</ID>
+    <ID>CyclomaticComplexMethod:TimePromptActivity.kt$TimePromptActivity$private fun copyFor(appName: String): Pair&lt;String, String&gt;</ID>
+    <ID>CyclomaticComplexMethod:WeeklySummary.kt$WeeklyRecapActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
+    <ID>EmptyFunctionBlock:ProtectionScreen.kt$ProtectionScreen.&lt;no name provided&gt;${}</ID>
+    <ID>ImplicitDefaultLocale:FocusSchedules.kt$FocusSchedule.Companion$String.format("%02d:%02d", min / 60, min % 60)</ID>
+    <ID>ImplicitDefaultLocale:HomeScreen.kt$HomeScreen$String.format("Sesión activa · quedan %dm %02ds", remaining / 60, remaining % 60)</ID>
+    <ID>ImplicitDefaultLocale:HomeScreen.kt$HomeScreen.Companion$String.format("%02d:%02d", minutes / 60, minutes % 60)</ID>
+    <ID>ImplicitDefaultLocale:ProtectionScreen.kt$ProtectionScreen$String.format("Sesión activa · quedan %dm %02ds", r / 60, r % 60)</ID>
+    <ID>ImplicitDefaultLocale:SessionTimerOverlay.kt$SessionTimerOverlay$String.format("%02d:%02d", remainingSec / 60, remainingSec % 60)</ID>
+    <ID>LargeClass:AntiScrollAccessibilityService.kt$AntiScrollAccessibilityService : AccessibilityService</ID>
+    <ID>LargeClass:TimePromptActivity.kt$TimePromptActivity : AppCompatActivity</ID>
+    <ID>LongMethod:AntiScrollAccessibilityService.kt$AntiScrollAccessibilityService$override fun onAccessibilityEvent(event: AccessibilityEvent?)</ID>
+    <ID>LongMethod:AntiScrollAccessibilityService.kt$AntiScrollAccessibilityService$private fun handleScrollEvent(pkg: String, event: AccessibilityEvent)</ID>
+    <ID>LongMethod:AntiScrollAccessibilityService.kt$AntiScrollAccessibilityService$private fun scanShortsShelf(root: AccessibilityNodeInfo)</ID>
+    <ID>LongMethod:ButtonBlockerOverlay.kt$ButtonBlockerOverlay$fun showOver(rect: Rect, packageName: String, iconRect: Rect? = null)</ID>
+    <ID>LongMethod:ExploreBlockerOverlay.kt$ExploreBlockerOverlay$private fun buildPanel(title: String, subtitle: String, compact: Boolean): View</ID>
+    <ID>LongMethod:FocusActivities.kt$FocusEditActivity$override fun render()</ID>
+    <ID>LongMethod:HomeScreen.kt$HomeScreen$override fun render(root: LinearLayout)</ID>
+    <ID>LongMethod:HomeScreen.kt$HomeScreen$private fun appCard(meta: AppMeta, today: StatsManager.DayStats): View</ID>
+    <ID>LongMethod:NightRecapActivity.kt$NightRecapActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
+    <ID>LongMethod:OnboardingActivity.kt$OnboardingActivity$private fun stepPause(c: LinearLayout)</ID>
+    <ID>LongMethod:OnboardingActivity.kt$OnboardingActivity$private fun stepPermissions(c: LinearLayout)</ID>
+    <ID>LongMethod:OnboardingActivity.kt$OnboardingActivity$private fun stepWelcome(c: LinearLayout)</ID>
+    <ID>LongMethod:ProtectionLockActivity.kt$ProtectionLockActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
+    <ID>LongMethod:ProtectionScreen.kt$ProtectionScreen$private fun appCard(meta: AppMeta): View</ID>
+    <ID>LongMethod:SessionTimerOverlay.kt$SessionTimerOverlay$private fun ensureViewAttached(style: Int)</ID>
+    <ID>LongMethod:StatsScreen.kt$StatsScreen$private fun timeCard(days: List&lt;StatsManager.DayStats&gt;): View</ID>
+    <ID>LongMethod:TimePromptActivity.kt$TimePromptActivity$private fun bindUi()</ID>
+    <ID>LongMethod:TimePromptActivity.kt$TimePromptActivity$private fun buildFocusBlock(content: LinearLayout, appName: String)</ID>
+    <ID>LongMethod:TimePromptActivity.kt$TimePromptActivity$private fun buildIntercept(content: LinearLayout)</ID>
+    <ID>LongMethod:TimePromptActivity.kt$TimePromptActivity$private fun buildOverGoal(content: LinearLayout)</ID>
+    <ID>LongMethod:TimePromptActivity.kt$TimePromptActivity$private fun buildVideoRounds(content: LinearLayout)</ID>
+    <ID>LongMethod:WeeklySummary.kt$WeeklyRecapActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
+    <ID>LongParameterList:OnboardingActivity.kt$OnboardingActivity$( index: Int, icon: Int, cornerIcon: Int, title: String, body: String, action: String, actionIcon: Int, note: String, granted: Boolean, open: () -&gt; Unit )</ID>
+    <ID>LongParameterList:Ui.kt$( w: Int = MATCH, h: Int = WRAP, weight: Float = 0f, top: Int = 0, bottom: Int = 0, start: Int = 0, end: Int = 0, gravity: Int = -1 )</ID>
+    <ID>LongParameterList:Ui.kt$Ui$( title: CharSequence, subtitle: CharSequence?, checked: Boolean, enabled: Boolean = true, subtitleColor: Int = Palette.ON_VARIANT, @DrawableRes trailingTitleIcon: Int? = null, onChange: (Boolean) -&gt; Unit )</ID>
+    <ID>LongParameterList:Ui.kt$Ui$( value: CharSequence, sp: Float = 14f, color: Int = Palette.ON_SURFACE, weight: W = W.REGULAR, lineSpacingSp: Float = 0f, letterSpacing: Float = 0f, caps: Boolean = false, maxLines: Int = Int.MAX_VALUE, gravity: Int = Gravity.START )</ID>
+    <ID>LongParameterList:Ui.kt$Ui$( value: CharSequence, textColor: Int = Palette.PRIMARY, bg: Int = Palette.HIGH, dotColor: Int? = null, @DrawableRes iconRes: Int? = null, sp: Float = 11f, caps: Boolean = false )</ID>
+    <ID>NestedBlockDepth:AntiScrollAccessibilityService.kt$AntiScrollAccessibilityService$override fun onAccessibilityEvent(event: AccessibilityEvent?)</ID>
+    <ID>NestedBlockDepth:AntiScrollAccessibilityService.kt$AntiScrollAccessibilityService$private fun extractCreatorSignature(root: AccessibilityNodeInfo, pkg: String): String?</ID>
+    <ID>NestedBlockDepth:AntiScrollAccessibilityService.kt$AntiScrollAccessibilityService$private fun isCommentsOrBottomSheetOpen(root: AccessibilityNodeInfo, pkg: String): Boolean</ID>
+    <ID>NestedBlockDepth:AntiScrollAccessibilityService.kt$AntiScrollAccessibilityService$private fun scanShortsShelf(root: AccessibilityNodeInfo)</ID>
+    <ID>NestedBlockDepth:ButtonBlockerOverlay.kt$ButtonBlockerOverlay$fun showOver(rect: Rect, packageName: String, iconRect: Rect? = null)</ID>
+    <ID>TooManyFunctions:AntiScrollAccessibilityService.kt$AntiScrollAccessibilityService : AccessibilityService</ID>
+    <ID>TooManyFunctions:AppTargets.kt$AppTargets</ID>
+    <ID>TooManyFunctions:HomeScreen.kt$HomeScreen : Screen</ID>
+    <ID>TooManyFunctions:MainActivity.kt$MainActivity : AppCompatActivity</ID>
+    <ID>TooManyFunctions:OnboardingActivity.kt$OnboardingActivity : AppCompatActivity</ID>
+    <ID>TooManyFunctions:PrefsManager.kt$PrefsManager</ID>
+    <ID>TooManyFunctions:SessionTimerOverlay.kt$SessionTimerOverlay</ID>
+    <ID>TooManyFunctions:StatsManager.kt$StatsManager</ID>
+    <ID>TooManyFunctions:StatsScreen.kt$StatsScreen : Screen</ID>
+    <ID>TooManyFunctions:TimePromptActivity.kt$TimePromptActivity : AppCompatActivity</ID>
+    <ID>TooManyFunctions:Ui.kt$Ui</ID>
+    <ID>UnusedPrivateMember:AntiScrollAccessibilityService.kt$AntiScrollAccessibilityService$private fun getStatusBarHeightPx(): Int</ID>
+  </CurrentIssues>
+</SmellBaseline>

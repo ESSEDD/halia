@@ -2,6 +2,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     alias(libs.plugins.kotlin.jvm)
+    alias(libs.plugins.kover)
 }
 
 java {
@@ -17,4 +18,15 @@ kotlin {
 
 dependencies {
     testImplementation(libs.junit)
+}
+
+// The rules are the part that must not break: the build fails if their tests thin out.
+kover {
+    reports {
+        verify {
+            rule("Line coverage of the rules") {
+                minBound(90)
+            }
+        }
+    }
 }
