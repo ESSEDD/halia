@@ -36,8 +36,8 @@ jobs:
       - name: Unit tests
         run: ./gradlew test
 
-      - name: Coverage of the rules
-        run: ./gradlew :domain:koverVerify
+      - name: Coverage of the rules and sensors
+        run: ./gradlew :domain:koverVerify :detection:koverVerify
 
       - name: Android Lint
         run: ./gradlew lint

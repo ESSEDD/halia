@@ -5,6 +5,7 @@ androidx-core = "1.15.0"
 androidx-appcompat = "1.7.0"
 material = "1.12.0"
 junit = "4.13.2"
+json = "20260814"
 ktlint-gradle = "13.1.0"
 ktlint-cli = "1.5.0"
 detekt = "1.23.8"
@@ -15,6 +16,7 @@ androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "androidx
 androidx-appcompat = { module = "androidx.appcompat:appcompat", version.ref = "androidx-appcompat" }
 material = { module = "com.google.android.material:material", version.ref = "material" }
 junit = { module = "junit:junit", version.ref = "junit" }
+json = { module = "org.json:json", version.ref = "json" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

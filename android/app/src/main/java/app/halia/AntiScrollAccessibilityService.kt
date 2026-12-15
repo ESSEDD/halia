@@ -14,6 +14,7 @@ import android.os.SystemClock
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import app.halia.detection.TikTokSensor
 import app.halia.domain.quota.FeedVideoCounter
 import app.halia.domain.quota.VideoQuota
 import app.halia.domain.schedule.FocusRules
@@ -546,18 +547,16 @@ class AntiScrollAccessibilityService : AccessibilityService() {
         if (!VideoQuota.isWatching(strict, quota)) return
 
         val source = event.source ?: return
-        val id = source.viewIdResourceName ?: return
-        if (!id.endsWith(":id/viewpager")) return
+        val pager = AccessibilityScreenNode(source)
+        if (!TikTokSensor.isFeedPager(pager)) return
         val dy = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) event.scrollDeltaY else 0
 
-        val rect = Rect()
-        source.getBoundsInScreen(rect)
         val outcome = ttCounter.onPagerScrolled(
             strictMode = strict,
             quota = quota,
             scrollY = event.scrollY,
             deltaY = dy,
-            pageHeight = rect.height(),
+            pageHeight = pager.bounds.height,
             screenHeight = getScreenHeight()
         )
         when (outcome) {
