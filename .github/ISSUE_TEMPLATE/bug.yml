@@ -1,0 +1,29 @@
+name: Bug
+description: Something does not work as it should.
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected and what happened instead.
+    validations:
+      required: true
+  - type: dropdown
+    id: piece
+    attributes:
+      label: Where
+      options:
+        - Android app
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and version
+      placeholder: e.g. Pixel 7, Android 14, Halia 1.3
+  - type: textarea
+    id: app
+    attributes:
+      label: Affected app and screen
+      placeholder: e.g. Instagram, Reels tab

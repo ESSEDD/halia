@@ -1,0 +1,15 @@
+name: Idea
+description: A feature or a change you would like to see.
+labels: ["idea"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: The idea
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Does it protect the social part or hold back the algorithmic part?
+      description: Every Halia feature answers this question (see AGENTS.md, section 3).
