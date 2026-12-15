@@ -20,6 +20,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import app.halia.domain.pause.PauseRules
 import app.halia.domain.quota.VideoQuota
 import app.halia.ui.BreathRingView
 import app.halia.ui.MATCH
@@ -259,12 +260,10 @@ class TimePromptActivity : AppCompatActivity() {
             }
         )
 
-        if (focusBlock) {
-            buildFocusBlock(content, appName)
-        } else if (overGoal && !untimed()) {
-            buildOverGoal(content)
-        } else {
-            buildStandard(content, appName)
+        when (PauseRules.screen(focusBlock, overGoal, untimed())) {
+            PauseRules.Screen.FOCUS_BLOCK -> buildFocusBlock(content, appName)
+            PauseRules.Screen.OVER_GOAL -> buildOverGoal(content)
+            PauseRules.Screen.STANDARD -> buildStandard(content, appName)
         }
 
         scroll.removeAllViews()
@@ -336,8 +335,11 @@ class TimePromptActivity : AppCompatActivity() {
     }
 
     /** Timer turned off for this app: breathe, then enter without a time limit (focus windows stay timed). */
-    private fun untimed(): Boolean =
-        !isPractice && focus == null && !prefs.isSessionTimerEnabled(targetPackage)
+    private fun untimed(): Boolean = PauseRules.isUntimed(
+        practice = isPractice,
+        focusActive = focus != null,
+        sessionTimerEnabled = prefs.isSessionTimerEnabled(targetPackage)
+    )
 
     private fun copyFor(appName: String): Pair<String, String> {
         val name = prefs.userName
@@ -494,7 +496,8 @@ class TimePromptActivity : AppCompatActivity() {
                 Triple(10, "Consulta", "Ver un perfil") to R.drawable.ic_person_search,
                 Triple(15, "Máximo", "Límite sano") to R.drawable.ic_hourglass_top
             )
-            val shown = if (focus != null) specs.filter { it.first.first == 5 } else specs
+            val offered = PauseRules.sessionMinutes(focusActive = focus != null)
+            val shown = specs.filter { it.first.first in offered }
             val row = ui.hbox(Gravity.TOP)
             tiles = shown.mapIndexed { i, (spec, icon) ->
                 val (minutes, title, sub) = spec
@@ -543,7 +546,7 @@ class TimePromptActivity : AppCompatActivity() {
             }
         content.addView(lockHint)
 
-        if (prefs.emergencyTolerance && focus == null) {
+        if (PauseRules.offersEmergencySkip(prefs.emergencyTolerance, focusActive = focus != null)) {
             emergencyLink = ui.hbox(Gravity.CENTER) {
                 setPadding(ui.dp(12), ui.dp(8), ui.dp(12), ui.dp(8))
                 addView(
@@ -780,15 +783,10 @@ class TimePromptActivity : AppCompatActivity() {
             ringView.setComplete()
             return
         }
-        val seconds = prefs.interceptPauseSeconds(repeatCount, overGoal).let {
-            if (focus !=
-                null
-            ) {
-                maxOf(it, 20)
-            } else {
-                it
-            }
-        }
+        val seconds = PauseRules.withFocus(
+            prefs.interceptPauseSeconds(repeatCount, overGoal),
+            focusActive = focus != null
+        )
         var remaining = seconds
         updateLockHint(remaining)
         val countdown = object : Runnable {

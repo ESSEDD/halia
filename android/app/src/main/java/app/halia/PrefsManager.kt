@@ -2,6 +2,9 @@ package app.halia
 
 import android.content.Context
 import android.content.SharedPreferences
+import app.halia.domain.pause.NightWindow
+import app.halia.domain.pause.PauseRules
+import app.halia.domain.pause.RepeatOpens
 import app.halia.domain.quota.VideoQuota
 import app.halia.domain.session.SessionRules
 
@@ -204,40 +207,27 @@ class PrefsManager(context: Context) {
     fun registerOpenAttempt(packageName: String): Int {
         val now = System.currentTimeMillis()
         val key = "recent_opens_${AppTargets.canonicalKey(packageName)}"
-        val recent = prefs.getString(key, "").orEmpty()
-            .split(',').mapNotNull { it.toLongOrNull() }
-            .filter { now - it < REPEAT_WINDOW_MS } + now
-        prefs.edit().putString(key, recent.takeLast(20).joinToString(",")).apply()
-        return recent.size
+        val history = RepeatOpens.parse(prefs.getString(key, "").orEmpty())
+        val registered = RepeatOpens.register(history, now)
+        prefs.edit().putString(key, RepeatOpens.format(registered.history)).apply()
+        return registered.count
     }
 
     /**
      * Breathing pause for an interception: base (doubled at night) plus escalation when the
      * app is reopened repeatedly, and a longer pause once the daily goal is exceeded.
      */
-    fun interceptPauseSeconds(repeatCount: Int, overGoal: Boolean): Int {
-        val base = effectivePauseSeconds()
-        val escalated = when {
-            repeatCount >= 3 -> maxOf(base + 8, 10)
-            repeatCount == 2 -> maxOf(base + 3, 5)
-            else -> base
-        }
-        return (if (overGoal) maxOf(escalated, 8) else escalated).coerceAtMost(20)
-    }
+    fun interceptPauseSeconds(repeatCount: Int, overGoal: Boolean): Int =
+        PauseRules.interceptSeconds(effectivePauseSeconds(), repeatCount, overGoal)
 
     fun isNightNow(): Boolean {
-        if (!nightModeEnabled) return false
         val now = java.time.LocalTime.now()
-        val minutes = now.hour * 60 + now.minute
-        val start = nightStartMinutes
-        val end = nightEndMinutes
-        return if (start <= end) minutes in start until end else minutes >= start || minutes < end
+        return NightWindow(nightModeEnabled, nightStartMinutes, nightEndMinutes)
+            .contains(NightWindow.minuteOfDay(now.hour, now.minute))
     }
 
-    fun effectivePauseSeconds(): Int {
-        val base = pauseSeconds.coerceIn(1, 10)
-        return if (isNightNow() && nightExtendedFriction) base * 2 else base
-    }
+    fun effectivePauseSeconds(): Int =
+        PauseRules.baseSeconds(pauseSeconds, isNightNow(), nightExtendedFriction)
 
     fun isAppProtected(packageName: String): Boolean =
         isShortFormBlockingEnabled(packageName) || isTimePromptEnabled(packageName)
@@ -444,7 +434,7 @@ class PrefsManager(context: Context) {
         private const val KEY_FEED_QUOTA = "feed_screen_quota"
         private const val KEY_TT_EXTRA = "tiktok_extra_quota"
         private const val KEY_TT_ROUNDS = "tiktok_extra_rounds"
-        const val REPEAT_WINDOW_MS = 10 * 60_000L
+        const val REPEAT_WINDOW_MS = RepeatOpens.WINDOW_MS
 
         const val TONE_EMPATHIC = 0
         const val TONE_DIRECT = 1
