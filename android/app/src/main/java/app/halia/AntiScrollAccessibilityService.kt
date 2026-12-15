@@ -18,6 +18,7 @@ import app.halia.domain.quota.FeedVideoCounter
 import app.halia.domain.quota.VideoQuota
 import app.halia.domain.session.SessionRules
 import app.halia.domain.session.TimeGate
+import app.halia.domain.usage.UsageMeter
 import kotlin.math.abs
 
 class AntiScrollAccessibilityService : AccessibilityService() {
@@ -428,17 +429,19 @@ class AntiScrollAccessibilityService : AccessibilityService() {
     private fun flushUsage() {
         val pkg = usagePkg ?: return
         val now = SystemClock.elapsedRealtime()
-        val elapsedMs = now - usageStartMs
         // Chunks are flushed every minute, so anything much longer means the process was frozen
         // or the timer stalled: cap it instead of inventing time, and leave a trace.
-        var seconds = (elapsedMs / 1000L).toInt()
-        if (seconds > MAX_CHUNK_SEC) {
-            DiagLog.log(this, "CAP   $pkg chunk ${seconds}s -> ${MAX_CHUNK_SEC}s")
-            seconds = MAX_CHUNK_SEC
+        val flush = UsageMeter.flush(elapsedMs = now - usageStartMs)
+        if (flush.capped) {
+            DiagLog.log(
+                this,
+                "CAP   $pkg chunk ${flush.measuredSeconds}s -> ${UsageMeter.MAX_CHUNK_SEC}s"
+            )
         }
+        val seconds = flush.recordedSeconds
         if (seconds > 0) StatsManager(this).recordUsage(pkg, seconds)
         usageRunSec += seconds
-        usageStartMs = now - (elapsedMs % 1000L)
+        usageStartMs = now - flush.carryMs
     }
 
     // -------------------------------------------------------------------------
@@ -1349,9 +1352,6 @@ class AntiScrollAccessibilityService : AccessibilityService() {
     }
 
     companion object {
-        /** Max seconds attributed by one flush (flushes run every 60 s). */
-        private const val MAX_CHUNK_SEC = 120
-
         private const val IG_ID = "com.instagram.android:id"
         private const val YT_ID = "com.google.android.youtube:id"
 

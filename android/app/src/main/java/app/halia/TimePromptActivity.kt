@@ -22,6 +22,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import app.halia.domain.pause.PauseRules
 import app.halia.domain.quota.VideoQuota
+import app.halia.domain.usage.DailyUsage
 import app.halia.ui.BreathRingView
 import app.halia.ui.MATCH
 import app.halia.ui.Palette
@@ -177,7 +178,7 @@ class TimePromptActivity : AppCompatActivity() {
         overGoal =
             !isPractice &&
             focus == null &&
-            stats.today().usedMinutes > prefs.dailyGoalMinutes
+            DailyUsage.isOverGoal(stats.today().usedMinutes, prefs.dailyGoalMinutes)
         val content = ui.vbox(Gravity.CENTER_HORIZONTAL)
 
         // --- Top pills ---------------------------------------------------------
@@ -402,7 +403,7 @@ class TimePromptActivity : AppCompatActivity() {
         val goal = prefs.dailyGoalMinutes
         val streak = stats.getStreakDays(goal)
         val today = stats.today()
-        val withinGoal = today.usedMinutes <= goal
+        val withinGoal = !DailyUsage.isOverGoal(today.usedMinutes, goal)
 
         if (repeatCount >= 2) content.addView(loopCard().apply { lp(bottom = ui.dp(14)) })
 

@@ -2,7 +2,9 @@ package app.halia
 
 import android.content.Context
 import android.content.SharedPreferences
+import app.halia.domain.usage.DailyUsage
 import java.time.LocalDate
+import java.time.LocalDateTime
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -29,7 +31,7 @@ class StatsManager(context: Context) {
         var usageSec: Int = 0,
         var prompts: Int = 0
     ) {
-        val usedMinutes: Int get() = (usageSec + 30) / 60
+        val usedMinutes: Int get() = DailyUsage.roundedMinutes(usageSec)
     }
 
     data class DayStats(
@@ -46,7 +48,7 @@ class StatsManager(context: Context) {
         var tracked: Boolean = false
     ) {
         /** Real minutes measured inside supervised apps. */
-        val usedMinutes: Int get() = (usageSec + 30) / 60
+        val usedMinutes: Int get() = DailyUsage.roundedMinutes(usageSec)
 
         fun appUsedMinutes(key: String): Int = apps[key]?.usedMinutes ?: 0
 
@@ -56,13 +58,7 @@ class StatsManager(context: Context) {
         val prompts: Int get() = hours.sum()
 
         /** Share of intercepted openings where the user chose to leave (0-100), or null without data. */
-        val exitRate: Int? get() = if (prompts >
-            0
-        ) {
-            (resists * 100 / prompts).coerceAtMost(100)
-        } else {
-            null
-        }
+        val exitRate: Int? get() = DailyUsage.exitRate(resists, prompts)
 
         fun app(key: String): AppDay = apps.getOrPut(key) { AppDay() }
 
@@ -208,14 +204,14 @@ class StatsManager(context: Context) {
         sums.forEach { (k, v) -> editor.putInt(KEY_LIFE_PREFIX + k, v) }
         editor.putString(
             KEY_LIFE_SINCE,
-            prefs.getString(KEY_FIRST_DATE, LocalDate.now().toString())
+            prefs.getString(KEY_FIRST_DATE, currentDay().toString())
         )
         editor.putBoolean(KEY_LIFE_SEEDED, true).commit()
     }
 
     /** Called every time the breathing pause intercepts an opening (not for time-up / quota stops). */
     fun recordPromptShown(packageName: String) = mutateToday { day ->
-        day.hours[java.time.LocalTime.now().hour]++
+        day.hours[DailyUsage.hourOf(LocalDateTime.now())]++
         day.app(appKey(packageName)).prompts++
     }
 
@@ -223,7 +219,7 @@ class StatsManager(context: Context) {
     // Today
     // ---------------------------------------------------------------------
 
-    fun today(): DayStats = loadDay(LocalDate.now())
+    fun today(): DayStats = loadDay(currentDay())
 
     fun getImpulsesResistedToday(): Int = today().resists
     fun getShortFormBlocksToday(): Int = today().blocks
@@ -238,27 +234,25 @@ class StatsManager(context: Context) {
     // ---------------------------------------------------------------------
 
     /** Last [count] days, oldest first, today included. */
-    fun lastDays(count: Int, endingAt: LocalDate = LocalDate.now()): List<DayStats> =
+    fun lastDays(count: Int, endingAt: LocalDate = currentDay()): List<DayStats> =
         (count - 1 downTo 0).map { loadDay(endingAt.minusDays(it.toLong())) }
 
     fun monthToDate(): List<DayStats> {
-        val today = LocalDate.now()
+        val today = currentDay()
         return lastDays(today.dayOfMonth, today)
     }
 
     fun allRecordedDays(): List<DayStats> {
         ensureInit()
         val first = firstDate()
-        val today = LocalDate.now()
-        val span = (java.time.temporal.ChronoUnit.DAYS.between(first, today) + 1)
-            .toInt().coerceIn(1, KEEP_DAYS)
-        return lastDays(span, today)
+        val today = currentDay()
+        return lastDays(DailyUsage.recordedSpanDays(first, today), today)
     }
 
     fun firstDate(): LocalDate {
         ensureInit()
         return runCatching { LocalDate.parse(prefs.getString(KEY_FIRST_DATE, null)) }
-            .getOrDefault(LocalDate.now())
+            .getOrDefault(currentDay())
     }
 
     /**
@@ -266,15 +260,9 @@ class StatsManager(context: Context) {
      */
     fun getStreakDays(goalMinutes: Int): Int {
         ensureInit()
-        val first = firstDate()
-        var date = LocalDate.now()
-        var streak = 0
-        while (!date.isBefore(first) && streak < KEEP_DAYS) {
-            if (loadDay(date).usedMinutes > goalMinutes) break
-            streak++
-            date = date.minusDays(1)
+        return DailyUsage.streakDays(currentDay(), firstDate(), goalMinutes) {
+            loadDay(it).usedMinutes
         }
-        return streak
     }
 
     fun resetAll() {
@@ -331,6 +319,9 @@ class StatsManager(context: Context) {
         HaliaWidget.requestUpdate(appContext)
     }
 
+    /** The stats day now, as v1 defines it (see [DailyUsage.dayOf]). */
+    private fun currentDay(): LocalDate = DailyUsage.dayOf(LocalDateTime.now())
+
     private fun dayKey(date: LocalDate) = "day_$date"
 
     private fun loadDay(date: LocalDate): DayStats {
@@ -349,7 +340,7 @@ class StatsManager(context: Context) {
             pruneIfNeeded()
             return
         }
-        val today = LocalDate.now()
+        val today = currentDay()
         val editor = prefs.edit().putString(KEY_FIRST_DATE, today.toString())
 
         // Migrate the legacy single-day counters (v1.0) into today's record.
@@ -369,9 +360,10 @@ class StatsManager(context: Context) {
     }
 
     private fun pruneIfNeeded() {
-        val today = LocalDate.now().toString()
+        val day = currentDay()
+        val today = day.toString()
         if (prefs.getString(KEY_LAST_PRUNE, null) == today) return
-        val cutoff = LocalDate.now().minusDays(KEEP_DAYS.toLong())
+        val cutoff = DailyUsage.pruneCutoff(day)
         val editor = prefs.edit()
         prefs.all.keys.filter { it.startsWith("day_") }.forEach { key ->
             val date = runCatching { LocalDate.parse(key.removePrefix("day_")) }.getOrNull()
@@ -393,7 +385,7 @@ class StatsManager(context: Context) {
         private const val KEY_FIRST_DATE = "first_date"
         private const val KEY_LAST_PRUNE = "last_prune"
         private const val KEY_LEGACY_LAST_DATE = "last_date"
-        private const val KEEP_DAYS = 120
+        private const val KEEP_DAYS = DailyUsage.KEEP_DAYS
         private const val KEY_LIFE_PREFIX = "life_usage_"
         private const val KEY_LIFE_SINCE = "life_since"
         private const val KEY_LIFE_SEEDED = "life_seeded"
