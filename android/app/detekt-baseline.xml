@@ -2,15 +2,8 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
-    <ID>ComplexCondition:AntiScrollAccessibilityService.kt$AntiScrollAccessibilityService$sourceId.contains("comment") || sourceId.contains("share") || sourceId.contains("direct") || sourceId.contains("engagement_panel")</ID>
-    <ID>ComplexCondition:AntiScrollAccessibilityService.kt$AntiScrollAccessibilityService$w in minSide..maxSide &amp;&amp; h in minSide..maxSide &amp;&amp; kotlin.math.abs(w - h) &lt;= minSide &amp;&amp; tabRect.contains(r)</ID>
     <ID>ComplexCondition:ButtonBlockerOverlay.kt$ButtonBlockerOverlay$overlayView != null &amp;&amp; lastRect != null &amp;&amp; isCloseEnough(lastRect!!, rect) &amp;&amp; sameIcon(lastIconRect, iconRect)</ID>
     <ID>CyclomaticComplexMethod:AntiScrollAccessibilityService.kt$AntiScrollAccessibilityService$override fun onAccessibilityEvent(event: AccessibilityEvent?)</ID>
-    <ID>CyclomaticComplexMethod:AntiScrollAccessibilityService.kt$AntiScrollAccessibilityService$private fun findTabIconRect(tab: AccessibilityNodeInfo, tabRect: Rect): Rect</ID>
-    <ID>CyclomaticComplexMethod:AntiScrollAccessibilityService.kt$AntiScrollAccessibilityService$private fun handleScrollEvent(pkg: String, event: AccessibilityEvent)</ID>
-    <ID>CyclomaticComplexMethod:AntiScrollAccessibilityService.kt$AntiScrollAccessibilityService$private fun handleTabClickBlock(pkg: String, event: AccessibilityEvent)</ID>
-    <ID>CyclomaticComplexMethod:AntiScrollAccessibilityService.kt$AntiScrollAccessibilityService$private fun scanExploreThrottled(force: Boolean)</ID>
-    <ID>CyclomaticComplexMethod:AntiScrollAccessibilityService.kt$AntiScrollAccessibilityService$private fun scanShortsShelf(root: AccessibilityNodeInfo)</ID>
     <ID>CyclomaticComplexMethod:AntiScrollAccessibilityService.kt$AntiScrollAccessibilityService$private fun scanViewerStateThrottled(pkg: String, force: Boolean)</ID>
     <ID>CyclomaticComplexMethod:ButtonBlockerOverlay.kt$ButtonBlockerOverlay$fun showOver(rect: Rect, packageName: String, iconRect: Rect? = null)</ID>
     <ID>CyclomaticComplexMethod:ExploreBlockerOverlay.kt$ExploreBlockerOverlay$private fun buildPanel(title: String, subtitle: String, compact: Boolean): View</ID>
@@ -55,8 +48,6 @@
     <ID>LargeClass:AntiScrollAccessibilityService.kt$AntiScrollAccessibilityService : AccessibilityService</ID>
     <ID>LargeClass:TimePromptActivity.kt$TimePromptActivity : AppCompatActivity</ID>
     <ID>LongMethod:AntiScrollAccessibilityService.kt$AntiScrollAccessibilityService$override fun onAccessibilityEvent(event: AccessibilityEvent?)</ID>
-    <ID>LongMethod:AntiScrollAccessibilityService.kt$AntiScrollAccessibilityService$private fun handleScrollEvent(pkg: String, event: AccessibilityEvent)</ID>
-    <ID>LongMethod:AntiScrollAccessibilityService.kt$AntiScrollAccessibilityService$private fun scanShortsShelf(root: AccessibilityNodeInfo)</ID>
     <ID>LongMethod:ButtonBlockerOverlay.kt$ButtonBlockerOverlay$fun showOver(rect: Rect, packageName: String, iconRect: Rect? = null)</ID>
     <ID>LongMethod:ExploreBlockerOverlay.kt$ExploreBlockerOverlay$private fun buildPanel(title: String, subtitle: String, compact: Boolean): View</ID>
     <ID>LongMethod:FocusActivities.kt$FocusEditActivity$override fun render()</ID>
@@ -82,9 +73,6 @@
     <ID>LongParameterList:Ui.kt$Ui$( value: CharSequence, sp: Float = 14f, color: Int = Palette.ON_SURFACE, weight: W = W.REGULAR, lineSpacingSp: Float = 0f, letterSpacing: Float = 0f, caps: Boolean = false, maxLines: Int = Int.MAX_VALUE, gravity: Int = Gravity.START )</ID>
     <ID>LongParameterList:Ui.kt$Ui$( value: CharSequence, textColor: Int = Palette.PRIMARY, bg: Int = Palette.HIGH, dotColor: Int? = null, @DrawableRes iconRes: Int? = null, sp: Float = 11f, caps: Boolean = false )</ID>
     <ID>NestedBlockDepth:AntiScrollAccessibilityService.kt$AntiScrollAccessibilityService$override fun onAccessibilityEvent(event: AccessibilityEvent?)</ID>
-    <ID>NestedBlockDepth:AntiScrollAccessibilityService.kt$AntiScrollAccessibilityService$private fun extractCreatorSignature(root: AccessibilityNodeInfo, pkg: String): String?</ID>
-    <ID>NestedBlockDepth:AntiScrollAccessibilityService.kt$AntiScrollAccessibilityService$private fun isCommentsOrBottomSheetOpen(root: AccessibilityNodeInfo, pkg: String): Boolean</ID>
-    <ID>NestedBlockDepth:AntiScrollAccessibilityService.kt$AntiScrollAccessibilityService$private fun scanShortsShelf(root: AccessibilityNodeInfo)</ID>
     <ID>NestedBlockDepth:ButtonBlockerOverlay.kt$ButtonBlockerOverlay$fun showOver(rect: Rect, packageName: String, iconRect: Rect? = null)</ID>
     <ID>TooManyFunctions:AntiScrollAccessibilityService.kt$AntiScrollAccessibilityService : AccessibilityService</ID>
     <ID>TooManyFunctions:AppTargets.kt$AppTargets</ID>
@@ -97,6 +85,5 @@
     <ID>TooManyFunctions:StatsScreen.kt$StatsScreen : Screen</ID>
     <ID>TooManyFunctions:TimePromptActivity.kt$TimePromptActivity : AppCompatActivity</ID>
     <ID>TooManyFunctions:Ui.kt$Ui</ID>
-    <ID>UnusedPrivateMember:AntiScrollAccessibilityService.kt$AntiScrollAccessibilityService$private fun getStatusBarHeightPx(): Int</ID>
   </CurrentIssues>
 </SmellBaseline>

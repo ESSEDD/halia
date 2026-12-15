@@ -14,7 +14,14 @@ import android.os.SystemClock
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import app.halia.detection.Bounds
+import app.halia.detection.InstagramSensor
+import app.halia.detection.ScreenNode
+import app.halia.detection.ScreenSize
+import app.halia.detection.ShortFormSensor
+import app.halia.detection.ShortFormSensor.ScrollSource
 import app.halia.detection.TikTokSensor
+import app.halia.detection.YouTubeSensor
 import app.halia.domain.quota.FeedVideoCounter
 import app.halia.domain.quota.VideoQuota
 import app.halia.domain.schedule.FocusRules
@@ -639,37 +646,15 @@ class AntiScrollAccessibilityService : AccessibilityService() {
     // -------------------------------------------------------------------------
 
     private fun handleTabClickBlock(pkg: String, event: AccessibilityEvent) {
-        val source = event.source
-        val id = source?.viewIdResourceName.orEmpty().lowercase()
-        val desc = (source?.contentDescription ?: event.contentDescription)
-            ?.toString().orEmpty().trim().lowercase()
-        val text = (source?.text?.toString() ?: event.text.joinToString(" ")).trim().lowercase()
-
-        val isShortFormTab = when (pkg) {
-            AppTargets.INSTAGRAM -> {
-                id.endsWith(":id/clips_tab") ||
-                    id.contains("clips_tab") ||
-                    desc == "reels" ||
-                    text == "reels"
-            }
-
-            AppTargets.YOUTUBE -> {
-                desc == "shorts" ||
-                    text == "shorts" ||
-                    id.contains("pivot_bar_shorts")
-            }
-
-            else -> false
-        }
-
-        if (!isShortFormTab) return
-
-        if (source != null) {
-            val rect = Rect()
-            source.getBoundsInScreen(rect)
-            if (!ShortFormRules.isInBottomNav(rect.top, getScreenHeight())) {
-                return
-            }
+        val source = event.source?.let(::AccessibilityScreenNode)
+        val isTab = shortFormSensor(pkg)?.isTab(
+            viewId = source?.viewId,
+            description = source?.contentDescription ?: event.contentDescription?.toString(),
+            text = source?.text ?: event.text.joinToString(" ")
+        )
+        if (isTab != true) return
+        if (source != null && !ShortFormRules.isInBottomNav(source.bounds.top, getScreenHeight())) {
+            return
         }
 
         val now = SystemClock.elapsedRealtime()
@@ -706,13 +691,11 @@ class AntiScrollAccessibilityService : AccessibilityService() {
         }
         lastTreeScanMs = now
 
-        val root = rootInActiveWindow ?: return
-        if (root.packageName?.toString() != pkg) {
-            return
-        }
+        val sensor = shortFormSensor(pkg) ?: return
+        val root = screenOf(pkg) ?: return
 
-        val commentsOrSheetOpen = isCommentsOrBottomSheetOpen(root, pkg)
-        val viewerVisible = isShortFormViewerVisible(root, pkg)
+        val commentsOrSheetOpen = sensor.isSheetOpen(root)
+        val viewerVisible = sensor.isViewerVisible(root)
 
         // 1. Steady non-flickering opaque X overlay over the Reels / Shorts tab button
         if (viewerVisible ||
@@ -722,10 +705,14 @@ class AntiScrollAccessibilityService : AccessibilityService() {
             consecutiveButtonMisses = 0
             buttonOverlay.hide()
         } else {
-            val buttonRect = findShortFormTabButtonFast(root, pkg)
-            if (buttonRect != null) {
+            val tab = sensor.findTab(
+                root = root,
+                screen = getScreenSize(),
+                isCovered = { buttonOverlay.isCovering(it.toRect()) }
+            )
+            if (tab != null) {
                 consecutiveButtonMisses = 0
-                buttonOverlay.showOver(buttonRect, pkg, lastTabIconRect)
+                buttonOverlay.showOver(tab.area.toRect(), pkg, tab.icon.toRect())
             } else {
                 buttonOverlay.hide()
             }
@@ -745,7 +732,7 @@ class AntiScrollAccessibilityService : AccessibilityService() {
 
         // 2. DM Reel / Short viewer tracking for scroll blocking
         val movedPast = shortFormViewer.onScan(viewerVisible, commentsOrSheetOpen, now) {
-            extractCreatorSignature(root, pkg)
+            sensor.creator(root)
         }
         if (movedPast) blockScrollAndExit(pkg)
     }
@@ -784,406 +771,79 @@ class AntiScrollAccessibilityService : AccessibilityService() {
         if (!force && now - lastExploreScanMs < 300L) return
         lastExploreScanMs = now
 
-        val root = rootInActiveWindow ?: return
-        if (root.packageName?.toString() != AppTargets.INSTAGRAM) return
-
-        val hint = root.findAccessibilityNodeInfosByViewId(
-            "$IG_ID/action_bar_search_hints_text_layout"
-        )
-            .firstOrNull { it.isVisibleToUser }
-        val gridVisible = hint != null &&
-            (
-                root.findAccessibilityNodeInfosByViewId("$IG_ID/grid_card_layout_container").any {
-                    it.isVisibleToUser
-                } ||
-                    root.findAccessibilityNodeInfosByViewId("$IG_ID/play_count_container").any {
-                        it.isVisibleToUser
-                    }
-                )
-        if (hint == null || !gridVisible) {
+        val root = screenOf(AppTargets.INSTAGRAM) ?: return
+        val grid = InstagramSensor.exploreGrid(root, getScreenSize())
+        if (grid == null) {
             exploreOverlay.hide()
             shelfOverlay.hide()
             return
         }
-        val searchRect = Rect().also { hint.getBoundsInScreen(it) }
-        val (screenW, screenH) = getScreenSize()
-        val tabTop = root.findAccessibilityNodeInfosByViewId("$IG_ID/tab_bar")
-            .firstOrNull { it.isVisibleToUser }
-            ?.let { Rect().also { r -> it.getBoundsInScreen(r) }.top }
-            ?: (screenH * 0.9f).toInt()
-        val top = searchRect.bottom + (12 * resources.displayMetrics.density).toInt()
         exploreOverlay.showOver(
-            Rect(0, top, screenW, tabTop),
+            grid.toRect(),
             "Explorar en pausa",
             "La cuadrícula de recomendaciones está oculta. Usa la búsqueda de arriba para encontrar algo concreto."
         )
     }
 
-    /**
-     * The Shorts shelf exposes no text, only its shape: a full-width header followed by
-     * half-width portrait cells (regular videos are full-width landscape cards). We cover the
-     * union of those cells + header, clamped between the top tabs bar and the bottom bar.
-     * Only bounds/classes are read — never titles or thumbnails.
-     */
-    private fun scanShortsShelf(root: AccessibilityNodeInfo) {
-        val feed = root.findAccessibilityNodeInfosByViewId("$YT_ID/results").firstOrNull {
-            it.isVisibleToUser
-        }
-        if (feed == null) {
+    /** Covers the Shorts shelf inside YouTube's feeds. */
+    private fun scanShortsShelf(root: ScreenNode) {
+        val shelf = YouTubeSensor.shortsShelf(root, getScreenSize())
+        if (shelf == null) {
             shelfOverlay.hide()
             return
         }
-        ytFeedNode = feed
-        val (screenW, screenH) = getScreenSize()
-        val cells = mutableListOf<Rect>()
-        val halfCells = mutableListOf<Rect>()
-        val headers = mutableListOf<Rect>()
-        val queue = ArrayDeque<Pair<AccessibilityNodeInfo, Int>>()
-        queue.add(feed to 0)
-        var visited = 0
-        while (queue.isNotEmpty() && visited < 500) {
-            val (node, depth) = queue.removeFirst()
-            visited++
-            val r = Rect().also { node.getBoundsInScreen(it) }
-            val w = r.width()
-            val h = r.height()
-            if (node !== feed && node.isVisibleToUser) {
-                if (w in (screenW * 0.38f).toInt()..(screenW * 0.62f).toInt() && h > 60) {
-                    // Half-width tile: a Short if it is portrait; partial ones (cut by the screen
-                    // edge) are added below only when they touch a confirmed portrait tile.
-                    if (h > w * 1.25f) cells.add(r) else halfCells.add(r)
-                    continue // no need to look inside a tile
-                }
-                if (w > screenW * 0.9f && h in 1..(screenH / 10)) headers.add(r)
-            }
-            if (depth <
-                9
-            ) {
-                for (i in 0 until node.childCount) {
-                    node.getChild(i)?.let {
-                        queue.add(
-                            it to depth + 1
-                        )
-                    }
-                }
-            }
-        }
-        // Two half-width tiles side by side (same row) are a Shorts row even when cut by a screen
-        // edge — regular YouTube videos are always full width.
-        for (i in halfCells.indices) {
-            for (j in i + 1 until halfCells.size) {
-                val a = halfCells[i]
-                val b = halfCells[j]
-                if (kotlin.math.abs(a.top - b.top) <= 8 &&
-                    kotlin.math.abs(a.bottom - b.bottom) <= 8 &&
-                    kotlin.math.abs(a.left - b.left) > screenW * 0.4f
-                ) {
-                    cells.add(a)
-                    cells.add(b)
-                }
-            }
-        }
-        halfCells.removeAll(cells.toSet())
-        if (cells.isEmpty()) {
-            shelfOverlay.hide()
-            return
-        }
-        val shelf = Rect(cells[0]).apply { cells.forEach { union(it) } }
-        // Grow with partial half-width tiles stacked directly above/below the shelf
-        var grew = true
-        while (grew) {
-            grew = false
-            val it = halfCells.iterator()
-            while (it.hasNext()) {
-                val c = it.next()
-                if (kotlin.math.abs(c.bottom - shelf.top) <= 24 ||
-                    kotlin.math.abs(c.top - shelf.bottom) <= 24
-                ) {
-                    shelf.union(c)
-                    it.remove()
-                    grew = true
-                }
-            }
-        }
-        if (cells.size < 2 && shelf.width() < screenW * 0.9f) {
-            shelfOverlay.hide() // a single portrait tile is not a shelf
-            return
-        }
-        headers.filter {
-            kotlin.math.abs(it.bottom - shelf.top) <= 16
-        }.minByOrNull { it.top }?.let {
-            shelf.top =
-                it.top
-        }
-
-        val tabsBottom = root.findAccessibilityNodeInfosByViewId("$YT_ID/home_tabs_bar")
-            .firstOrNull {
-                it.isVisibleToUser
-            }?.let { Rect().also { r -> it.getBoundsInScreen(r) }.bottom }
-            ?: 0
-        // YouTube draws edge-to-edge when its header collapses: then cover up to the very top
-        val topLimit = tabsBottom
-        val bottomLimit = buttonOverlayTop() ?: (screenH * 0.9f).toInt()
-        val clamped = Rect(0, maxOf(shelf.top, topLimit), screenW, minOf(shelf.bottom, bottomLimit))
-        if (clamped.height() <= 0) {
-            shelfOverlay.hide()
-            return
-        }
+        ytFeedNode = (shelf.feed as? AccessibilityScreenNode)?.info
         shelfOverlay.showOver(
-            clamped,
+            shelf.area.toRect(),
             "Shorts en pausa",
             "Esta estantería está oculta. Desliza para seguir con tus vídeos."
         )
     }
 
-    private fun buttonOverlayTop(): Int? {
-        val root = rootInActiveWindow ?: return null
-        val nav =
-            root.findAccessibilityNodeInfosByViewId("$YT_ID/pivot_bar").firstOrNull {
-                it.isVisibleToUser
-            }
-                ?: return null
-        return Rect().also { nav.getBoundsInScreen(it) }.top
+    private fun shortFormSensor(pkg: String): ShortFormSensor? = when (pkg) {
+        AppTargets.INSTAGRAM -> InstagramSensor
+        AppTargets.YOUTUBE -> YouTubeSensor
+        else -> null
     }
 
-    private fun getStatusBarHeightPx(): Int {
-        val id = resources.getIdentifier("status_bar_height", "dimen", "android")
-        return if (id > 0) resources.getDimensionPixelSize(id) else 0
-    }
+    /** The screen of [pkg], or null when another app is in the foreground. */
+    private fun screenOf(pkg: String): ScreenNode? = rootInActiveWindow
+        ?.takeIf { it.packageName?.toString() == pkg }
+        ?.let(::AccessibilityScreenNode)
 
-    private fun findShortFormTabButtonFast(root: AccessibilityNodeInfo, pkg: String): Rect? {
-        val (screenWidth, screenHeight) = getScreenSize()
-        val bottomThresholdY = ShortFormRules.bottomNavTop(screenHeight)
-        val maxButtonWidth = (screenWidth * 0.36f).toInt()
+    private fun Bounds.toRect() = Rect(left, top, right, bottom)
 
-        // Fast native ViewId lookup (zero BFS overhead)
-        if (pkg == AppTargets.INSTAGRAM) {
-            val clipsNodes = root.findAccessibilityNodeInfosByViewId(
-                "com.instagram.android:id/clips_tab"
-            )
-            for (node in clipsNodes) {
-                validateTabNodeBounds(
-                    node,
-                    bottomThresholdY,
-                    maxButtonWidth,
-                    screenWidth,
-                    screenHeight
-                )
-                    ?.let { return it }
-            }
-        }
-
-        // Fast native text lookup (finds both Reels and Shorts labels)
-        val targetLabel = if (pkg == AppTargets.INSTAGRAM) "Reels" else "Shorts"
-        val textNodes = root.findAccessibilityNodeInfosByText(targetLabel)
-        for (node in textNodes) {
-            val text = node.text?.toString().orEmpty().trim()
-            val desc = node.contentDescription?.toString().orEmpty().trim()
-            if (text.equals(targetLabel, ignoreCase = true) ||
-                desc.equals(targetLabel, ignoreCase = true)
-            ) {
-                validateTabNodeBounds(
-                    node,
-                    bottomThresholdY,
-                    maxButtonWidth,
-                    screenWidth,
-                    screenHeight
-                )
-                    ?.let { return it }
-            }
-        }
-
-        return null
-    }
-
-    private fun validateTabNodeBounds(
-        node: AccessibilityNodeInfo,
-        bottomThresholdY: Int,
-        maxButtonWidth: Int,
-        screenWidth: Int,
-        screenHeight: Int
-    ): Rect? {
-        val targetNode = resolveClickableTabContainer(node, bottomThresholdY, maxButtonWidth)
-        val rect = Rect()
-        targetNode.getBoundsInScreen(rect)
-        val inBottomBounds = rect.top >= bottomThresholdY &&
-            rect.width() in 24..maxButtonWidth &&
-            rect.height() in 24..(screenHeight / 5) &&
-            rect.left >= 0 &&
-            rect.right <= screenWidth + 10
-
-        if (!inBottomBounds) return null
-
-        // Keep top edge flush with the tab button; seal bottom all the way to the screen edge
-        val sealedRect = Rect(
-            (rect.left - 4).coerceAtLeast(0),
-            rect.top.coerceAtLeast(bottomThresholdY),
-            (rect.right + 4).coerceAtMost(screenWidth),
-            screenHeight
-        )
-
-        val visibleOrSelfCovered = node.isVisibleToUser ||
-            targetNode.isVisibleToUser ||
-            buttonOverlay.isCovering(sealedRect)
-
-        if (!visibleOrSelfCovered) return null
-        lastTabIconRect = findTabIconRect(targetNode, rect)
-        return sealedRect
-    }
-
-    /** Bounds of the visible icon inside the last validated tab button (the shield centres on it). */
-    private var lastTabIconRect: Rect? = null
-
-    /**
-     * Finds the icon glyph inside a tab button: the first small, roughly square descendant
-     * (max depth 3). Falls back to a square centred in the tab's own bounds. Bounded and cheap:
-     * only walks the few children of a single nav button.
-     */
-    private fun findTabIconRect(tab: AccessibilityNodeInfo, tabRect: Rect): Rect {
-        val density = resources.displayMetrics.density
-        val minSide = (12 * density).toInt()
-        val maxSide = (40 * density).toInt()
-        fun search(node: AccessibilityNodeInfo, depth: Int): Rect? {
-            if (depth > 3) return null
-            for (i in 0 until node.childCount) {
-                val child = node.getChild(i) ?: continue
-                val r = Rect().also { child.getBoundsInScreen(it) }
-                val w = r.width()
-                val h = r.height()
-                if (w in minSide..maxSide &&
-                    h in minSide..maxSide &&
-                    kotlin.math.abs(w - h) <= minSide &&
-                    tabRect.contains(r)
-                ) {
-                    return r
-                }
-                search(child, depth + 1)?.let { return it }
-            }
-            return null
-        }
-        search(tab, 1)?.let { return it }
-        // The glyph is "not important for accessibility" in some apps, so it isn't exposed
-        // (we deliberately don't request flagIncludeNotImportantViews: battery + privacy).
-        // Fall back to each app's measured layout: a 24dp icon.
-        val half = (12 * density).toInt()
-        val labelTop = (0 until tab.childCount).firstNotNullOfOrNull { i ->
-            tab.getChild(i)?.takeIf { !it.text.isNullOrBlank() }
-                ?.let { Rect().also { r -> it.getBoundsInScreen(r) }.top }
-        }
-        val centerY = if (labelTop != null && labelTop - half * 2 > tabRect.top) {
-            // Labelled tab: the icon sits right above its text
-            labelTop - (2 * density).toInt() - half
-        } else if (tab.packageName?.toString() == AppTargets.YOUTUBE) {
-            // YouTube: label-less tab, icon pinned ~4dp above the button's bottom edge
-            tabRect.bottom - (4 * density).toInt() - half
-        } else {
-            tabRect.centerY()
-        }
-        return Rect(
-            tabRect.centerX() - half,
-            centerY - half,
-            tabRect.centerX() + half,
-            centerY + half
-        )
-    }
-
-    private fun resolveClickableTabContainer(
-        node: AccessibilityNodeInfo,
-        bottomThresholdY: Int,
-        maxButtonWidth: Int
-    ): AccessibilityNodeInfo {
-        if (node.isClickable) return node
-        val parent = node.parent ?: return node
-        val parentRect = Rect()
-        parent.getBoundsInScreen(parentRect)
-        return if (parent.isClickable &&
-            parentRect.top >= bottomThresholdY &&
-            parentRect.width() <= maxButtonWidth
-        ) {
-            parent
-        } else {
-            node
-        }
-    }
-
-    private fun getScreenSize(): Pair<Int, Int> =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+    private fun getScreenSize(): ScreenSize {
+        val dm = resources.displayMetrics
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             val wm = getSystemService(Context.WINDOW_SERVICE) as WindowManager
             val bounds = wm.currentWindowMetrics.bounds
-            bounds.width() to bounds.height()
+            ScreenSize(bounds.width(), bounds.height(), dm.density)
         } else {
-            val dm = resources.displayMetrics
-            dm.widthPixels to dm.heightPixels
+            ScreenSize(dm.widthPixels, dm.heightPixels, dm.density)
         }
+    }
 
     private fun handleScrollEvent(pkg: String, event: AccessibilityEvent) {
-        val root = rootInActiveWindow
+        val sensor = shortFormSensor(pkg) ?: return
+        val root = rootInActiveWindow?.let(::AccessibilityScreenNode)
 
         // If the viewer isn't tracked yet, do a fast check on scroll so we never miss Shorts
         val judge = shortFormViewer.onScroll(
-            viewerVisible = { root != null && isShortFormViewerVisible(root, pkg) },
+            viewerVisible = { root != null && sensor.isViewerVisible(root) },
             nowMs = SystemClock.elapsedRealtime(),
             fromIndex = event.fromIndex
         )
         if (!judge) return
+        if (root != null && sensor.isSheetOpen(root)) return
 
-        if (root != null && isCommentsOrBottomSheetOpen(root, pkg)) {
-            return
-        }
-
-        val source = event.source
-        val sourceId = source?.viewIdResourceName.orEmpty().lowercase()
-        val sourceClass = (source?.className ?: event.className)?.toString().orEmpty().lowercase()
-
-        if (sourceId.contains("comment") ||
-            sourceId.contains("share") ||
-            sourceId.contains("direct") ||
-            sourceId.contains("engagement_panel")
-        ) {
-            return
-        }
-
-        val screenHeight = getScreenHeight()
-        var isLargeVerticalContainer = false
-
-        if (source != null) {
-            val bounds = Rect()
-            source.getBoundsInScreen(bounds)
-            if (bounds.height() >= screenHeight * 0.50f) {
-                isLargeVerticalContainer = true
-            }
-        }
-
-        val isKnownPager = when (pkg) {
-            AppTargets.INSTAGRAM -> {
-                sourceId.contains("clips_viewer_view_pager") ||
-                    sourceId.contains("clips_video") ||
-                    (
-                        isLargeVerticalContainer &&
-                            (
-                                sourceClass.contains("viewpager") ||
-                                    sourceClass.contains("recyclerview")
-                                )
-                        )
-            }
-
-            AppTargets.YOUTUBE -> {
-                sourceId.contains("reel_recycler") ||
-                    sourceId.contains("reel_") ||
-                    sourceId.contains("shorts") ||
-                    (
-                        isLargeVerticalContainer &&
-                            (
-                                sourceClass.contains("viewpager") ||
-                                    sourceClass.contains("recyclerview")
-                                )
-                        )
-            }
-
-            else -> false
-        }
-
-        if (!isKnownPager) return
+        val source = event.source?.let(::AccessibilityScreenNode)
+        val scrollSource = sensor.scrollSource(
+            source = source,
+            className = source?.className ?: event.className?.toString(),
+            screenHeight = getScreenHeight()
+        )
+        if (scrollSource == ScrollSource.OTHER) return
 
         val deltaY = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             event.scrollDeltaY
@@ -1196,10 +856,8 @@ class AntiScrollAccessibilityService : AccessibilityService() {
             0
         }
 
-        val isExactShortFormPager =
-            sourceId.contains("reel_recycler") || sourceId.contains("clips_viewer_view_pager")
         val movesOn = shortFormViewer.isMoveToNextVideo(
-            exactPager = isExactShortFormPager,
+            exactPager = scrollSource == ScrollSource.VIEWER_PAGER,
             deltaX = deltaX,
             deltaY = deltaY,
             scrollY = event.scrollY,
@@ -1220,91 +878,6 @@ class AntiScrollAccessibilityService : AccessibilityService() {
         buttonOverlay.showHint("Scroll detenido en $shortName · Tu atención vale más")
     }
 
-    private fun isShortFormViewerVisible(root: AccessibilityNodeInfo, pkg: String): Boolean {
-        val ids = when (pkg) {
-            AppTargets.INSTAGRAM -> IG_REELS_VIEWER_IDS
-            AppTargets.YOUTUBE -> YT_SHORTS_VIEWER_IDS
-            else -> return false
-        }
-        if (hasAnyVisibleViewId(root, ids)) {
-            return true
-        }
-
-        // Resilient fallback for newer YouTube Shorts (Litho UI without static viewIds):
-        // The "Remix" / "Remezclar" button is unique to the YouTube Shorts player.
-        if (pkg == AppTargets.YOUTUBE) {
-            for (keyword in YT_SHORTS_UNIQUE_KEYWORDS) {
-                val nodes = root.findAccessibilityNodeInfosByText(keyword)
-                if (nodes.any { it.isVisibleToUser }) {
-                    return true
-                }
-            }
-        }
-        return false
-    }
-
-    private fun isCommentsOrBottomSheetOpen(root: AccessibilityNodeInfo, pkg: String): Boolean {
-        val ids = when (pkg) {
-            AppTargets.INSTAGRAM -> IG_SHEET_IDS
-            AppTargets.YOUTUBE -> YT_SHEET_IDS
-            else -> return false
-        }
-        val rect = Rect()
-        for (viewId in ids) {
-            val nodes = root.findAccessibilityNodeInfosByViewId(viewId)
-            for (node in nodes) {
-                if (node.isVisibleToUser) {
-                    node.getBoundsInScreen(rect)
-                    if (rect.height() > 250 && rect.width() > 200) {
-                        return true
-                    }
-                }
-            }
-        }
-        return false
-    }
-
-    private fun hasAnyVisibleViewId(root: AccessibilityNodeInfo, viewIds: Array<String>): Boolean {
-        for (viewId in viewIds) {
-            val nodes = root.findAccessibilityNodeInfosByViewId(viewId)
-            if (nodes.any { it.isVisibleToUser }) {
-                return true
-            }
-        }
-        return false
-    }
-
-    private fun extractCreatorSignature(root: AccessibilityNodeInfo, pkg: String): String? {
-        val ids = when (pkg) {
-            AppTargets.INSTAGRAM -> IG_CREATOR_IDS
-            AppTargets.YOUTUBE -> YT_CREATOR_IDS
-            else -> return null
-        }
-        for (viewId in ids) {
-            val nodes = root.findAccessibilityNodeInfosByViewId(viewId)
-            for (node in nodes) {
-                if (node.isVisibleToUser) {
-                    val text = node.text?.toString().orEmpty().trim()
-                    if (text.length in 2..40) return text
-                }
-            }
-        }
-
-        // Fallback for YouTube Shorts Litho UI: channel handles always start with "@"
-        if (pkg == AppTargets.YOUTUBE) {
-            val handleNodes = root.findAccessibilityNodeInfosByText("@")
-            for (node in handleNodes) {
-                if (node.isVisibleToUser) {
-                    val text = node.text?.toString().orEmpty().trim()
-                    if (text.startsWith("@") && text.length in 2..40 && !text.contains(" ")) {
-                        return text
-                    }
-                }
-            }
-        }
-        return null
-    }
-
     private fun getScreenHeight(): Int = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
         val wm = getSystemService(Context.WINDOW_SERVICE) as WindowManager
         wm.currentWindowMetrics.bounds.height()
@@ -1317,53 +890,6 @@ class AntiScrollAccessibilityService : AccessibilityService() {
     }
 
     companion object {
-        private const val IG_ID = "com.instagram.android:id"
-        private const val YT_ID = "com.google.android.youtube:id"
-
-        private val IG_REELS_VIEWER_IDS = arrayOf(
-            "com.instagram.android:id/clips_viewer_view_pager",
-            "com.instagram.android:id/clips_ufi_component"
-        )
-
-        private val YT_SHORTS_VIEWER_IDS = arrayOf(
-            "com.google.android.youtube:id/reel_recycler",
-            "com.google.android.youtube:id/reel_watch_fragment_root",
-            "com.google.android.youtube:id/reel_player_page_container",
-            "com.google.android.youtube:id/reel_watch_player",
-            "com.google.android.youtube:id/reel_watch_player_view",
-            "com.google.android.youtube:id/reel_player_overlay_container",
-            "com.google.android.youtube:id/reel_dyn_remix",
-            "com.google.android.youtube:id/reel_progress_bar",
-            "com.google.android.youtube:id/shorts_player_view"
-        )
-
-        private val YT_SHORTS_UNIQUE_KEYWORDS = arrayOf(
-            "Remix",
-            "Remezclar"
-        )
-
-        private val IG_SHEET_IDS = arrayOf(
-            "com.instagram.android:id/layout_comment_thread_edittext",
-            "com.instagram.android:id/comment_composer_parent",
-            "com.instagram.android:id/direct_share_sheet_grid_view_pager",
-            "com.instagram.android:id/bottom_sheet_container"
-        )
-
-        private val YT_SHEET_IDS = arrayOf(
-            "com.google.android.youtube:id/engagement_panel_content",
-            "com.google.android.youtube:id/engagement_panel_wrapper"
-        )
-
-        private val IG_CREATOR_IDS = arrayOf(
-            "com.instagram.android:id/clips_author_username",
-            "com.instagram.android:id/clips_author_info_component"
-        )
-
-        private val YT_CREATOR_IDS = arrayOf(
-            "com.google.android.youtube:id/reel_player_channel_name",
-            "com.google.android.youtube:id/channel_name"
-        )
-
         @Volatile
         private var instance: AntiScrollAccessibilityService? = null
 

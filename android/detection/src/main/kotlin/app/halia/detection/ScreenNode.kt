@@ -30,3 +30,7 @@ interface ScreenNode {
     /** Nodes of this subtree whose text or description contains [text], ignoring case. */
     fun findByText(text: String): List<ScreenNode>
 }
+
+/** The first visible node with this [id]. */
+internal fun ScreenNode.firstVisible(id: String): ScreenNode? =
+    findByViewId(id).firstOrNull { it.isVisible }
