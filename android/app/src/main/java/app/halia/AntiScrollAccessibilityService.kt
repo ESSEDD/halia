@@ -16,6 +16,8 @@ import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import app.halia.domain.quota.FeedVideoCounter
 import app.halia.domain.quota.VideoQuota
+import app.halia.domain.session.SessionRules
+import app.halia.domain.session.TimeGate
 import kotlin.math.abs
 
 class AntiScrollAccessibilityService : AccessibilityService() {
@@ -444,13 +446,20 @@ class AntiScrollAccessibilityService : AccessibilityService() {
     // -------------------------------------------------------------------------
 
     /** The pause applies if the user enabled it, or a focus window currently covers this app. */
-    private fun isGated(pkg: String): Boolean =
-        prefs.isTimePromptEnabled(pkg) || FocusStore.activeFor(this, pkg) != null
+    private fun isGated(pkg: String): Boolean = TimeGate.isGated(
+        pauseEnabled = prefs.isTimePromptEnabled(pkg),
+        focusActive = FocusStore.activeFor(this, pkg) != null
+    )
 
     private fun handleTimeGate(pkg: String) {
         scheduleFocusBoundaryCheck(pkg)
         val focus = FocusStore.activeFor(this, pkg)
-        if (focus != null && focus.block) {
+        val entry = TimeGate.onEntry(
+            pauseEnabled = prefs.isTimePromptEnabled(pkg),
+            focusActive = focus != null,
+            focusBlocks = focus?.block == true
+        )
+        if (entry == TimeGate.Entry.FOCUS_BLOCK) {
             // Total block: no session can be granted during the window
             prefs.clearSession(pkg)
             cancelExpiryTimer()
@@ -458,7 +467,7 @@ class AntiScrollAccessibilityService : AccessibilityService() {
             launchTimePrompt(pkg, isTimeUp = false, focusBlock = true)
             return
         }
-        if (focus == null && !prefs.isTimePromptEnabled(pkg)) {
+        if (entry == TimeGate.Entry.NOT_GATED) {
             sessionTimerOverlay.hide()
             return
         }
@@ -475,17 +484,24 @@ class AntiScrollAccessibilityService : AccessibilityService() {
     }
 
     private fun scheduleExpiryCheck(pkg: String) {
-        if (prefs.isOpenSession(pkg)) {
-            // Session without timer: nothing to schedule, it ends when the user leaves the app
-            if (scheduledExpiryPackage == pkg) cancelExpiryTimer()
-            return
-        }
-        val remainingMs = prefs.getSessionExpiryMs(pkg) - System.currentTimeMillis()
-        if (remainingMs <= 0L) {
-            if (currentPackage == pkg && isGated(pkg)) {
-                launchTimePrompt(pkg, isTimeUp = true)
+        val check = SessionRules.expiryCheck(
+            isOpen = prefs.isOpenSession(pkg),
+            expiryMs = prefs.getSessionExpiryMs(pkg),
+            nowMs = System.currentTimeMillis()
+        )
+        val delayMs = when (check) {
+            SessionRules.ExpiryCheck.None -> {
+                // Session without timer: nothing to schedule, it ends when the user leaves the app
+                if (scheduledExpiryPackage == pkg) cancelExpiryTimer()
+                return
             }
-            return
+            SessionRules.ExpiryCheck.DueNow -> {
+                if (currentPackage == pkg && isGated(pkg)) {
+                    launchTimePrompt(pkg, isTimeUp = true)
+                }
+                return
+            }
+            is SessionRules.ExpiryCheck.After -> check.delayMs
         }
 
         if (scheduledExpiryPackage == pkg && expiryRunnable != null) {
@@ -503,7 +519,7 @@ class AntiScrollAccessibilityService : AccessibilityService() {
             }
         }
         expiryRunnable = runnable
-        mainHandler.postDelayed(runnable, remainingMs + 250L)
+        mainHandler.postDelayed(runnable, delayMs)
     }
 
     private fun cancelExpiryTimer() {

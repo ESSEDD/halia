@@ -3,6 +3,7 @@ package app.halia
 import android.content.Context
 import android.content.SharedPreferences
 import app.halia.domain.quota.VideoQuota
+import app.halia.domain.session.SessionRules
 
 class PrefsManager(context: Context) {
 
@@ -314,7 +315,7 @@ class PrefsManager(context: Context) {
 
     fun setSessionDurationMinutes(packageName: String, minutes: Int) {
         val now = System.currentTimeMillis()
-        val expiryMs = now + minutes * 60_000L
+        val expiryMs = SessionRules.timedExpiry(now, minutes)
         prefs.edit()
             .putLong(sessionStartKey(packageName), now)
             .putLong(sessionKey(packageName), expiryMs)
@@ -331,32 +332,40 @@ class PrefsManager(context: Context) {
         val now = System.currentTimeMillis()
         prefs.edit()
             .putLong(sessionStartKey(packageName), now)
-            .putLong(sessionKey(packageName), now + OPEN_SESSION_MS)
+            .putLong(sessionKey(packageName), SessionRules.openExpiry(now))
             .remove(lastLeftKey(packageName))
             .putBoolean(openKey(packageName), true)
             .apply()
     }
 
-    fun isOpenSession(packageName: String): Boolean =
-        prefs.getBoolean(openKey(packageName), false) && isSessionActive(packageName)
+    fun isOpenSession(packageName: String): Boolean = SessionRules.isOpen(
+        prefs.getBoolean(openKey(packageName), false),
+        getSessionExpiryMs(packageName),
+        System.currentTimeMillis()
+    )
 
     fun markAppLeft(packageName: String) {
-        if (isSessionActive(packageName)) {
-            prefs.edit().putLong(lastLeftKey(packageName), System.currentTimeMillis()).apply()
+        val now = System.currentTimeMillis()
+        if (SessionRules.recordsLeave(getSessionExpiryMs(packageName), now)) {
+            prefs.edit().putLong(lastLeftKey(packageName), now).apply()
         }
     }
 
-    fun expireSessionIfAwayTooLong(packageName: String, graceMs: Long = AWAY_GRACE_MS): Boolean {
+    fun expireSessionIfAwayTooLong(
+        packageName: String,
+        graceMs: Long = SessionRules.AWAY_GRACE_MS
+    ): Boolean {
         val leftAt = prefs.getLong(lastLeftKey(packageName), 0L)
-        if (leftAt <= 0L) return false
-
-        val elapsedAway = System.currentTimeMillis() - leftAt
-        return if (elapsedAway >= graceMs) {
-            clearSession(packageName)
-            true
-        } else {
-            prefs.edit().remove(lastLeftKey(packageName)).apply()
-            false
+        return when (SessionRules.onReturn(leftAt, System.currentTimeMillis(), graceMs)) {
+            SessionRules.Return.NOT_AWAY -> false
+            SessionRules.Return.EXPIRE -> {
+                clearSession(packageName)
+                true
+            }
+            SessionRules.Return.RESUME -> {
+                prefs.edit().remove(lastLeftKey(packageName)).apply()
+                false
+            }
         }
     }
 
@@ -365,20 +374,14 @@ class PrefsManager(context: Context) {
     fun getSessionProgress(packageName: String): Float {
         val start = prefs.getLong(sessionStartKey(packageName), 0L)
         val expiry = getSessionExpiryMs(packageName)
-        if (expiry <= 0L || expiry <= start) return 0f
-        val now = System.currentTimeMillis()
-        val total = (expiry - start).toFloat()
-        val elapsed = (now - start).toFloat().coerceIn(0f, total)
-        return (elapsed / total).coerceIn(0f, 1f)
+        return SessionRules.progress(start, expiry, System.currentTimeMillis())
     }
 
     fun isSessionActive(packageName: String): Boolean =
-        getSessionExpiryMs(packageName) > System.currentTimeMillis()
+        SessionRules.isActive(getSessionExpiryMs(packageName), System.currentTimeMillis())
 
-    fun getRemainingSeconds(packageName: String): Long {
-        val remainingMs = getSessionExpiryMs(packageName) - System.currentTimeMillis()
-        return if (remainingMs > 0L) (remainingMs + 999L) / 1000L else 0L
-    }
+    fun getRemainingSeconds(packageName: String): Long =
+        SessionRules.remainingSeconds(getSessionExpiryMs(packageName), System.currentTimeMillis())
 
     fun clearSession(packageName: String) {
         prefs.edit()
@@ -411,8 +414,6 @@ class PrefsManager(context: Context) {
 
     companion object {
         private const val PREFS_NAME = "antiscroll_prefs"
-        private const val AWAY_GRACE_MS = 60_000L
-        private const val OPEN_SESSION_MS = 12 * 3600_000L
         private const val KEY_ONBOARDING_DONE = "onboarding_done"
         private const val KEY_USER_NAME = "user_name"
         private const val KEY_PROFILE_TITLE = "profile_title"
