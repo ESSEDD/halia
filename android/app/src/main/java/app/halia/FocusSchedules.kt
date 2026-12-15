@@ -1,6 +1,8 @@
 package app.halia
 
 import android.content.Context
+import app.halia.domain.schedule.FocusRules
+import app.halia.domain.schedule.WeeklyWindow
 import java.time.LocalDateTime
 import java.util.UUID
 import org.json.JSONArray
@@ -25,34 +27,18 @@ data class FocusSchedule(
     var apps: MutableSet<String> = mutableSetOf(),
     var enabled: Boolean = true
 ) {
-    fun hasDay(day: Int) = days and (1 shl day) != 0
+    /** The time window itself (fields are mutable while editing, so built on demand). */
+    private fun window() = WeeklyWindow(days, start, end, enabled)
+
+    fun hasDay(day: Int) = window().hasDay(day)
 
     fun appliesTo(packageName: String) = AppTargets.canonicalKey(packageName) in apps
 
     /** Is this window active at [now]? Handles windows that cross midnight. */
-    fun isActiveAt(now: LocalDateTime): Boolean {
-        if (!enabled || start == end || days == 0) return false
-        val day = now.dayOfWeek.value - 1
-        val prev = (day + 6) % 7
-        val m = now.hour * 60 + now.minute
-        return if (start < end) {
-            hasDay(day) && m >= start && m < end
-        } else {
-            (hasDay(day) && m >= start) || (hasDay(prev) && m < end)
-        }
-    }
+    fun isActiveAt(now: LocalDateTime): Boolean = window().isActiveAt(now)
 
     /** Milliseconds until this window next starts (within 7 days), or null. */
-    fun millisUntilNextStart(now: LocalDateTime): Long? {
-        if (!enabled || start == end || days == 0) return null
-        for (offset in 0..7) {
-            val date = now.toLocalDate().plusDays(offset.toLong())
-            if (!hasDay(date.dayOfWeek.value - 1)) continue
-            val startAt = date.atStartOfDay().plusMinutes(start.toLong())
-            if (startAt.isAfter(now)) return java.time.Duration.between(now, startAt).toMillis()
-        }
-        return null
-    }
+    fun millisUntilNextStart(now: LocalDateTime): Long? = window().millisUntilNextStart(now)
 
     fun toJson(): JSONObject = JSONObject().apply {
         put("id", id)
@@ -140,12 +126,12 @@ object FocusStore {
         context: Context,
         packageName: String,
         now: LocalDateTime = LocalDateTime.now()
-    ): FocusSchedule? = load(context).filter {
-        it.appliesTo(packageName) && it.isActiveAt(now)
-    }.maxByOrNull { if (it.block) 1 else 0 }
+    ): FocusSchedule? = FocusRules.strongest(
+        load(context).filter { it.appliesTo(packageName) && it.isActiveAt(now) }
+    ) { it.block }
 
     fun activeAny(context: Context, now: LocalDateTime = LocalDateTime.now()): FocusSchedule? =
-        load(context).filter { it.isActiveAt(now) }.maxByOrNull { if (it.block) 1 else 0 }
+        FocusRules.strongest(load(context).filter { it.isActiveAt(now) }) { it.block }
 
     /** Next start among windows affecting [packageName], in ms (used to re-check while inside the app). */
     fun millisUntilNextStart(

@@ -16,6 +16,7 @@ import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import app.halia.domain.quota.FeedVideoCounter
 import app.halia.domain.quota.VideoQuota
+import app.halia.domain.schedule.FocusRules
 import app.halia.domain.session.SessionRules
 import app.halia.domain.session.TimeGate
 import app.halia.domain.usage.UsageMeter
@@ -598,10 +599,10 @@ class AntiScrollAccessibilityService : AccessibilityService() {
 
     private fun scheduleFocusBoundaryCheck(pkg: String) {
         mainHandler.removeCallbacks(focusBoundaryRunnable)
-        val ms = FocusStore.millisUntilNextStart(this, pkg) ?: return
-        if (ms > 12 * 3600_000L) return
+        val delayMs = FocusRules.boundaryCheckDelay(FocusStore.millisUntilNextStart(this, pkg))
+            ?: return
         focusCheckPkg = pkg
-        mainHandler.postDelayed(focusBoundaryRunnable, ms + 1500L)
+        mainHandler.postDelayed(focusBoundaryRunnable, delayMs)
     }
 
     private fun launchTimePrompt(
