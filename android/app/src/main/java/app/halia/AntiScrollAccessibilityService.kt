@@ -19,8 +19,10 @@ import app.halia.domain.quota.VideoQuota
 import app.halia.domain.schedule.FocusRules
 import app.halia.domain.session.SessionRules
 import app.halia.domain.session.TimeGate
+import app.halia.domain.shortform.ActionCooldown
+import app.halia.domain.shortform.ShortFormRules
+import app.halia.domain.shortform.ShortFormViewer
 import app.halia.domain.usage.UsageMeter
-import kotlin.math.abs
 
 class AntiScrollAccessibilityService : AccessibilityService() {
 
@@ -34,16 +36,13 @@ class AntiScrollAccessibilityService : AccessibilityService() {
     private val mainHandler = Handler(Looper.getMainLooper())
 
     private var currentPackage: String = ""
-    private var lastPromptLaunchMs: Long = 0L
+    private val promptCooldown = ActionCooldown()
     private var lastTreeScanMs: Long = 0L
     private var consecutiveButtonMisses: Int = 0
 
     // Short-form viewer (Reels / Shorts opened via DM or link) state
-    private var inShortFormViewer: Boolean = false
-    private var viewerEnteredMs: Long = 0L
-    private var initialScrollIndex: Int = -1
-    private var initialCreatorSignature: String? = null
-    private var lastBackActionMs: Long = 0L
+    private val shortFormViewer = ShortFormViewer()
+    private val backCooldown = ActionCooldown()
 
     // Real foreground-time measurement for statistics
     private var usagePkg: String? = null
@@ -570,8 +569,7 @@ class AntiScrollAccessibilityService : AccessibilityService() {
 
     private fun blockTikTokFeed(pkg: String) {
         val now = SystemClock.elapsedRealtime()
-        if (now - lastBackActionMs < 1300L) return
-        lastBackActionMs = now
+        if (!backCooldown.tryAcquire(now, ActionCooldown.EXIT_MS)) return
         ttCounter.onFeedBlocked()
         StatsManager(this).recordScrollBlocked(pkg)
         performGlobalAction(GLOBAL_ACTION_HOME)
@@ -612,8 +610,7 @@ class AntiScrollAccessibilityService : AccessibilityService() {
         focusBlock: Boolean = false
     ) {
         val now = SystemClock.elapsedRealtime()
-        if (now - lastPromptLaunchMs < 1500L) return
-        lastPromptLaunchMs = now
+        if (!promptCooldown.tryAcquire(now, ActionCooldown.PROMPT_MS)) return
 
         buttonOverlay.hide()
         exploreOverlay.hide()
@@ -671,15 +668,13 @@ class AntiScrollAccessibilityService : AccessibilityService() {
         if (source != null) {
             val rect = Rect()
             source.getBoundsInScreen(rect)
-            val screenHeight = getScreenHeight()
-            if (rect.top < (screenHeight * 0.78f).toInt()) {
+            if (!ShortFormRules.isInBottomNav(rect.top, getScreenHeight())) {
                 return
             }
         }
 
         val now = SystemClock.elapsedRealtime()
-        if (now - lastBackActionMs < 1200L) return
-        lastBackActionMs = now
+        if (!backCooldown.tryAcquire(now, ActionCooldown.TAB_TAP_MS)) return
 
         mainHandler.postDelayed({
             if (currentPackage == pkg) {
@@ -688,7 +683,7 @@ class AntiScrollAccessibilityService : AccessibilityService() {
                     "${AppTargets.getShortFormName(pkg)} bloqueados · Tu atención vale más"
                 )
             }
-        }, 160L)
+        }, ShortFormRules.TAB_BACK_DELAY_MS)
     }
 
     // -------------------------------------------------------------------------
@@ -750,25 +745,10 @@ class AntiScrollAccessibilityService : AccessibilityService() {
         }
 
         // 2. DM Reel / Short viewer tracking for scroll blocking
-        if (viewerVisible) {
-            if (!inShortFormViewer) {
-                inShortFormViewer = true
-                viewerEnteredMs = now
-                initialScrollIndex = -1
-                initialCreatorSignature = null
-            } else if (!commentsOrSheetOpen && now - viewerEnteredMs > 900L) {
-                val creator = extractCreatorSignature(root, pkg)
-                if (!creator.isNullOrBlank()) {
-                    if (initialCreatorSignature == null) {
-                        initialCreatorSignature = creator
-                    } else if (creator != initialCreatorSignature) {
-                        blockScrollAndExit(pkg)
-                    }
-                }
-            }
-        } else if (!commentsOrSheetOpen) {
-            resetShortFormState()
+        val movedPast = shortFormViewer.onScan(viewerVisible, commentsOrSheetOpen, now) {
+            extractCreatorSignature(root, pkg)
         }
+        if (movedPast) blockScrollAndExit(pkg)
     }
 
     // Apps like YouTube slide the bottom bar away while scrolling: keep the shield glued to it
@@ -974,7 +954,7 @@ class AntiScrollAccessibilityService : AccessibilityService() {
 
     private fun findShortFormTabButtonFast(root: AccessibilityNodeInfo, pkg: String): Rect? {
         val (screenWidth, screenHeight) = getScreenSize()
-        val bottomThresholdY = (screenHeight * 0.78f).toInt()
+        val bottomThresholdY = ShortFormRules.bottomNavTop(screenHeight)
         val maxButtonWidth = (screenWidth * 0.36f).toInt()
 
         // Fast native ViewId lookup (zero BFS overhead)
@@ -1140,23 +1120,13 @@ class AntiScrollAccessibilityService : AccessibilityService() {
     private fun handleScrollEvent(pkg: String, event: AccessibilityEvent) {
         val root = rootInActiveWindow
 
-        // If we haven't marked inShortFormViewer yet, do a fast check on scroll so we never miss Shorts
-        if (!inShortFormViewer) {
-            if (root != null && isShortFormViewerVisible(root, pkg)) {
-                inShortFormViewer = true
-                viewerEnteredMs = SystemClock.elapsedRealtime() - 700L
-            } else {
-                return
-            }
-        }
-
-        val now = SystemClock.elapsedRealtime()
-        if (now - viewerEnteredMs < 650L) {
-            if (initialScrollIndex == -1 && event.fromIndex >= 0) {
-                initialScrollIndex = event.fromIndex
-            }
-            return
-        }
+        // If the viewer isn't tracked yet, do a fast check on scroll so we never miss Shorts
+        val judge = shortFormViewer.onScroll(
+            viewerVisible = { root != null && isShortFormViewerVisible(root, pkg) },
+            nowMs = SystemClock.elapsedRealtime(),
+            fromIndex = event.fromIndex
+        )
+        if (!judge) return
 
         if (root != null && isCommentsOrBottomSheetOpen(root, pkg)) {
             return
@@ -1227,23 +1197,21 @@ class AntiScrollAccessibilityService : AccessibilityService() {
             0
         }
 
-        if (deltaX != 0 && deltaY == 0) return
-
         val isExactShortFormPager =
             sourceId.contains("reel_recycler") || sourceId.contains("clips_viewer_view_pager")
-        val indexChanged =
-            initialScrollIndex >= 0 && event.fromIndex >= 0 && event.fromIndex != initialScrollIndex
-        val verticalScrolled = abs(deltaY) > 5 || event.scrollY > 0
-
-        if (isExactShortFormPager || verticalScrolled || indexChanged) {
-            blockScrollAndExit(pkg)
-        }
+        val movesOn = shortFormViewer.isMoveToNextVideo(
+            exactPager = isExactShortFormPager,
+            deltaX = deltaX,
+            deltaY = deltaY,
+            scrollY = event.scrollY,
+            fromIndex = event.fromIndex
+        )
+        if (movesOn) blockScrollAndExit(pkg)
     }
 
     private fun blockScrollAndExit(pkg: String) {
         val now = SystemClock.elapsedRealtime()
-        if (now - lastBackActionMs < 1300L) return
-        lastBackActionMs = now
+        if (!backCooldown.tryAcquire(now, ActionCooldown.EXIT_MS)) return
 
         resetShortFormState()
         StatsManager(this).recordScrollBlocked(pkg)
@@ -1346,10 +1314,7 @@ class AntiScrollAccessibilityService : AccessibilityService() {
     }
 
     private fun resetShortFormState() {
-        inShortFormViewer = false
-        viewerEnteredMs = 0L
-        initialScrollIndex = -1
-        initialCreatorSignature = null
+        shortFormViewer.reset()
     }
 
     companion object {
