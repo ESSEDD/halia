@@ -59,7 +59,7 @@ class Notifications @Inject constructor(@ApplicationContext private val context:
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val notification = NotificationCompat.Builder(context, kind.id)
-            .setSmallIcon(R.drawable.ic_stat_spa)
+            .setSmallIcon(R.drawable.ic_notification)
             .setColor(context.getColor(R.color.accent))
             .setContentTitle(title)
             .setContentText(text)

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Obsidian background with a soft emerald halo behind the shield. -->
+<!-- The sky of the app by day. Only the 72dp in the middle are seen. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
@@ -9,13 +9,14 @@
     <path android:pathData="M0,0h108v108h-108z">
         <aapt:attr name="android:fillColor">
             <gradient
-                android:type="radial"
-                android:centerX="54"
-                android:centerY="50"
-                android:gradientRadius="64">
-                <item android:offset="0" android:color="#FF1A3D30" />
-                <item android:offset="0.55" android:color="#FF111614" />
-                <item android:offset="1" android:color="#FF0B0F0D" />
+                android:type="linear"
+                android:startX="54"
+                android:startY="18"
+                android:endX="54"
+                android:endY="90">
+                <item android:offset="0" android:color="#FFA9CBF2" />
+                <item android:offset="0.55" android:color="#FFDCE8F8" />
+                <item android:offset="1" android:color="#FFFBF3E8" />
             </gradient>
         </aapt:attr>
     </path>
