@@ -20,6 +20,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -151,6 +152,22 @@ class HistoryRepositoryTest {
         val history = inProcess().history
         history.record(HistoryEvent.PauseShown(A, now))
         assertEquals(1, history.day(monday).total.opens)
+    }
+
+    @Test
+    fun `a copy of the files on another phone has every event`() = runTest {
+        // What a transfer copies: history.db and history.db-wal, with the last events in the latter
+        val context = RuntimeEnvironment.getApplication()
+        fun file(name: String) = context.getDatabasePath(name)
+        val old = Room.databaseBuilder(context, HistoryDatabase::class.java, "old.db").build()
+        everyKind().forEach { old.dao().insert(EventFormat.toRow(it)) }
+        assertTrue(file("old.db-wal").length() > 0)
+        listOf("", "-wal").forEach { file("old.db$it").copyTo(file("history.db$it")) }
+        old.close()
+
+        val new = Room.databaseBuilder(context, HistoryDatabase::class.java, "history.db").build()
+        assertEquals(everyKind(), new.dao().events().map(EventFormat::toEvent))
+        new.close()
     }
 
     @Test
