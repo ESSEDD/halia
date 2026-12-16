@@ -39,6 +39,7 @@ class AppLooks @Inject constructor(
             AppTargets.INSTAGRAM,
             AppTargets.YOUTUBE,
             AppTargets.TIKTOK_GLOBAL,
+            AppTargets.FACEBOOK,
             AppTargets.X,
             AppTargets.REDDIT
         )

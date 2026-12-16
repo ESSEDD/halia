@@ -77,6 +77,7 @@ class SettingsFormatTest {
             assertFalse(pause || blockShortForm)
             assertEquals(10, videosPerSession)
         }
+        assertFalse(settings.app("com.facebook.katana").pause)
         assertFalse(settings.app("com.twitter.android").pause)
         assertFalse(settings.app("com.reddit.frontpage").pause)
         assertEquals(NightSettings(true, 23 * 60, 6 * 60), settings.night)

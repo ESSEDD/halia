@@ -1,7 +1,6 @@
 package app.halia.data.settings
 
 import app.halia.domain.pause.Level
-import app.halia.domain.usage.Goals
 import kotlinx.serialization.Serializable
 
 /**
@@ -34,7 +33,8 @@ data class Settings(
         chosen(packageName).let { if (it.enabled) it else AppSettings.OFF }
 
     /** What the user chose for an app, kept while it is off. */
-    fun chosen(packageName: String): AppSettings = apps[packageName] ?: AppSettings()
+    fun chosen(packageName: String): AppSettings =
+        apps[packageName] ?: AppSettings.BUILT_IN[packageName] ?: AppSettings()
 
     fun withApp(packageName: String, change: (AppSettings) -> AppSettings): Settings =
         copy(apps = apps + (packageName to change(chosen(packageName))))
@@ -42,21 +42,6 @@ data class Settings(
     /** The daily goals of these apps, in minutes: those that have one and are not off. */
     fun goals(packageNames: Iterable<String>): Map<String, Int> = buildMap {
         for (name in packageNames) app(name).goalMinutes?.let { put(name, it) }
-    }
-
-    /**
-     * Shares the old goal of all the apps together out, so that the general goal stays the same:
-     * by [recentUse], the seconds in each app, or equally among those with a pause if there is
-     * none.
-     */
-    internal fun withGoalPerApp(recentUse: Map<String, Int>): Settings {
-        val total = dailyGoalMinutes ?: return this
-        val known = (apps.keys + customApps.map { it.packageName }).filter { app(it).enabled }
-        val used = recentUse.filter { it.key in known && it.value > 0 }
-        val use = used.ifEmpty { known.filter { app(it).pause }.associateWith { 1 } }
-        return Goals.share(total, use).entries.fold(copy(dailyGoalMinutes = null)) { all, goal ->
-            all.withApp(goal.key) { it.copy(goalMinutes = goal.value) }
-        }
     }
 
     /** The level that applies in an app: its own or the general one. */
@@ -141,6 +126,7 @@ data class AppSettings(
             "com.instagram.android" to AppSettings(blockShortForm = true, blockExplore = true),
             "com.google.android.youtube" to AppSettings(blockShortForm = true),
             "com.zhiliaoapp.musically" to AppSettings(pause = false, videosPerSession = 10),
+            "com.facebook.katana" to AppSettings(pause = false),
             "com.twitter.android" to AppSettings(pause = false),
             "com.reddit.frontpage" to AppSettings(pause = false)
         )

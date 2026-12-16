@@ -42,6 +42,7 @@ data class AppLook(val packageName: String, val name: String, val light: Color, 
             AppTargets.INSTAGRAM -> HaliaIcon.CAMERA
             AppTargets.YOUTUBE -> HaliaIcon.PLAYER
             AppTargets.TIKTOK_GLOBAL -> HaliaIcon.NOTE
+            AppTargets.FACEBOOK -> HaliaIcon.LETTER_F
             else -> HaliaIcon.APPS
         }
 
@@ -50,9 +51,9 @@ data class AppLook(val packageName: String, val name: String, val light: Color, 
             AppTargets.INSTAGRAM to (0xFFEE8320 to 0xFFF59A3C),
             AppTargets.YOUTUBE to (0xFFE0261B to 0xFFF04A3E),
             AppTargets.TIKTOK_GLOBAL to (0xFF1E2433 to 0xFFD9DCE3),
+            AppTargets.FACEBOOK to (0xFF1877F2 to 0xFF4A95F5),
             AppTargets.X to (0xFF6B7A94 to 0xFF8FA0BC),
             AppTargets.REDDIT to (0xFF9C4A1A to 0xFFC97B4A),
-            "com.facebook.katana" to (0xFF1877F2 to 0xFF4A95F5),
             "com.android.chrome" to (0xFF1E8E3E to 0xFF3DAA5C)
         )
 

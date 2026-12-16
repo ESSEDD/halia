@@ -15,6 +15,7 @@ object Samples {
     val tikTok = AppLook.of(AppTargets.TIKTOK_GLOBAL, "TikTok")
     val reddit = AppLook.of(AppTargets.REDDIT, "Reddit")
     val forum = AppLook.of("org.example.forum", "Foro")
+    val facebook = AppLook.of(AppTargets.FACEBOOK, "Facebook")
     val apps = listOf(instagram, youtube, tikTok, reddit, forum)
 
     val date: LocalDate = LocalDate.of(2030, 5, 12)

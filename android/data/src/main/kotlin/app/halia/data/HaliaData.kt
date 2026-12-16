@@ -9,7 +9,10 @@ import app.halia.data.history.HistoryDatabase
 import app.halia.data.history.HistoryRepository
 import app.halia.data.session.AppSession
 import app.halia.data.session.SessionRepository
+import app.halia.data.settings.AppSettings
 import app.halia.data.settings.Settings
+import app.halia.data.settings.withGoalPerApp
+import app.halia.data.settings.withoutKnownAsAdded
 import app.halia.domain.usage.HaliaDay
 import java.time.ZoneId
 import kotlinx.coroutines.CoroutineScope
@@ -52,6 +55,9 @@ class HaliaData(private val context: Context) {
         settings.awaitLoaded()
         sessions.store.awaitLoaded()
         history.awaitLoaded()
+        if (settings.value.customApps.any { it.packageName in AppSettings.BUILT_IN }) {
+            settings.update { it.withoutKnownAsAdded() }
+        }
         if (settings.value.dailyGoalMinutes != null) {
             settings.update { it.withGoalPerApp(lastWeekSeconds()) }
         }

@@ -31,13 +31,16 @@ class HaliaDataTest {
     fun `an old file, with one goal for everything, is brought up to date`() = runBlocking {
         context.dataStoreFile("settings.json").apply { parentFile?.mkdirs() }
             .writeText(
-                """{"onboardingDone":true,"dailyGoalMinutes":40,"pause":{"seconds":4}}"""
+                """{"onboardingDone":true,"dailyGoalMinutes":40,"pause":{"seconds":4},
+                    "apps":{"com.instagram.android":{}},
+                    "customApps":[{"packageName":"com.facebook.katana","label":"Facebook"}]}"""
             )
         val data = HaliaData(context)
         data.awaitLoaded()
         val settings = data.settings.value
         assertTrue(settings.onboardingDone)
         assertNull(settings.dailyGoalMinutes)
+        assertTrue(settings.customApps.isEmpty() && settings.app("com.facebook.katana").pause)
         assertEquals(40, settings.goals(settings.apps.keys).values.sum())
     }
 

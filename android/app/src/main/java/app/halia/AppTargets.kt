@@ -11,10 +11,19 @@ object AppTargets {
     const val TIKTOK_GLOBAL = "com.zhiliaoapp.musically"
     const val TIKTOK_TRILL = "com.ss.android.ugc.trill"
 
+    const val FACEBOOK = "com.facebook.katana"
     const val X = "com.twitter.android"
     const val REDDIT = "com.reddit.frontpage"
 
-    val BUILT_IN = setOf(INSTAGRAM, YOUTUBE, TIKTOK_GLOBAL, TIKTOK_TRILL, X, REDDIT)
+    val BUILT_IN = setOf(
+        INSTAGRAM,
+        YOUTUBE,
+        TIKTOK_GLOBAL,
+        TIKTOK_TRILL,
+        FACEBOOK,
+        X,
+        REDDIT
+    )
 
     fun isTikTok(packageName: String): Boolean =
         packageName == TIKTOK_GLOBAL || packageName == TIKTOK_TRILL

@@ -69,6 +69,17 @@ class ServiceTest {
     }
 
     @Test
+    fun `Facebook has the pause and its time`() {
+        set(AppTargets.FACEBOOK) { it.copy(pause = true) }
+        phone.open(AppTargets.FACEBOOK)
+        assertNotNull(phone.openedPause())
+        data.sessions.startTimed(AppTargets.FACEBOOK, 10)
+        phone.open(AppTargets.FACEBOOK)
+        phone.wait(Duration.ofSeconds(125))
+        assertEquals(120, usedSeconds(AppTargets.FACEBOOK))
+    }
+
+    @Test
     fun `turning the screen off ends the sessions`() {
         data.sessions.startTimed(AppTargets.YOUTUBE, 5)
         phone.open(AppTargets.YOUTUBE)

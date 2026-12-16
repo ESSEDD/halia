@@ -79,6 +79,21 @@ class SettingsTest {
     }
 
     @Test
+    fun `an app the user had added goes on as it was when Halia gets to know it`() {
+        val notes = CustomApp("org.example", "Example")
+        val old = Settings(customApps = listOf(CustomApp(FACEBOOK, "Facebook"), notes))
+            .copy(apps = emptyMap())
+        val new = old.withoutKnownAsAdded()
+        assertEquals(listOf(notes), new.customApps)
+        assertEquals(AppSettings(), new.app(FACEBOOK))
+        assertFalse(old.copy(customApps = emptyList()).app(FACEBOOK).pause)
+
+        val mine = AppSettings(pause = false, goalMinutes = 15)
+        val changed = old.copy(apps = mapOf(FACEBOOK to mine)).withoutKnownAsAdded()
+        assertEquals(mine, changed.app(FACEBOOK))
+    }
+
+    @Test
     fun `a schedule does not apply to an app that is off nor to one it does not name`() {
         val settings = Settings().withSchedule(schedule)
         assertEquals(listOf(schedule), settings.schedules(app))
@@ -97,6 +112,7 @@ class SettingsTest {
 
     private companion object {
         const val YOUTUBE = "com.google.android.youtube"
+        const val FACEBOOK = "com.facebook.katana"
         const val TIKTOK = "com.zhiliaoapp.musically"
     }
 }

@@ -61,7 +61,12 @@ data class PauseState(
     val purposes: List<Purpose>
         get() = Purpose.offered(
             hasFriends = app.packageName in
-                listOf(AppTargets.INSTAGRAM, AppTargets.X, AppTargets.TIKTOK_GLOBAL)
+                listOf(
+                    AppTargets.INSTAGRAM,
+                    AppTargets.FACEBOOK,
+                    AppTargets.X,
+                    AppTargets.TIKTOK_GLOBAL
+                )
         )
 
     /** Opening an app grows with the [level], unless a schedule decides. */

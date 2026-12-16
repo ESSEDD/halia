@@ -52,7 +52,11 @@ enum class HaliaIcon(val path: String, val width: Float = 1.8f) {
         "M6.5 5h11a4 4 0 0 1 4 4v6a4 4 0 0 1-4 4h-11a4 4 0 0 1-4-4V9a4 4 0 0 1 4-4z" +
             "M10 9.5v5l4.5-2.5z"
     ),
-    NOTE("M14 4v10.5a3.5 3.5 0 1 1-3.5-3.5M14 4c.4 2.6 2.2 4.2 4.5 4.5");
+    NOTE("M14 4v10.5a3.5 3.5 0 1 1-3.5-3.5M14 4c.4 2.6 2.2 4.2 4.5 4.5"),
+    LETTER_F(
+        "M8 3h8a5 5 0 0 1 5 5v8a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V8a5 5 0 0 1 5-5z" +
+            "M14.5 8H13a2 2 0 0 0-2 2v11M9 13h5"
+    );
 
     val vector: ImageVector by lazy {
         ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).addPath(

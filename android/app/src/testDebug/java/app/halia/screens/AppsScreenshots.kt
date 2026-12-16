@@ -9,6 +9,7 @@ import app.halia.apps.AppScreen
 import app.halia.apps.AppState
 import app.halia.apps.AppsScreen
 import app.halia.apps.GeneralGoal
+import app.halia.data.settings.AppSettings
 import app.halia.data.settings.CustomApp
 import app.halia.design.AppLook
 import app.halia.design.Sky
@@ -71,6 +72,13 @@ class AppsScreenshots : Screenshots() {
     @Test
     fun `an app with a quota of videos`() = app("app-tiktok", height = 1_850) {
         One(state(Samples.tikTok).let { it.copy(settings = it.settings.copy(pause = true)) })
+    }
+
+    @Test
+    fun `Facebook, where there is no word of its Reels`() = app("app-facebook", height = 1_250) {
+        val settings = AppSettings(goalMinutes = 10)
+        val general = GeneralGoal(35, listOf("Instagram", "Facebook"))
+        One(AppState(Samples.facebook, 4, 1, 0, settings, generalGoal = general))
     }
 
     @Test
