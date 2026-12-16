@@ -11,11 +11,11 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
-import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import app.halia.ui.BreathRingView
+import app.halia.ui.HaliaActivity
 import app.halia.ui.MATCH
 import app.halia.ui.Palette
 import app.halia.ui.Ui
@@ -30,7 +30,7 @@ import app.halia.ui.rounded
  * "Candado consciente": lowering a protection requires a 30-second mindful wait.
  * RESULT_OK only when the user waits it out and explicitly confirms.
  */
-class ProtectionLockActivity : AppCompatActivity() {
+class ProtectionLockActivity : HaliaActivity() {
 
     private val handler = Handler(Looper.getMainLooper())
     private lateinit var ui: Ui
@@ -48,11 +48,11 @@ class ProtectionLockActivity : AppCompatActivity() {
         "Dejar de procrastinar con estímulos rápidos cuando una tarea me cuesta."
     )
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
+    override fun onReady(savedInstanceState: Bundle?) {
+        super.onReady(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         ui = Ui(this)
-        val prefs = PrefsManager(this)
+        val prefs = PrefsManager()
         val stats = StatsManager(this)
         val today = stats.today()
         val what = intent.getStringExtra(EXTRA_WHAT) ?: "tu protección"
@@ -132,7 +132,7 @@ class ProtectionLockActivity : AppCompatActivity() {
         }.apply { lp(top = ui.dp(22)) })
 
         // Personal motive
-        val pattern = prefs.attentionPatterns.mapNotNull { it.toIntOrNull() }.minOrNull()
+        val pattern = prefs.attentionPatterns.minOrNull()
         val motive = pattern?.let { patternTitles.getOrNull(it) } ?: "Recuperar mi atención y mi tiempo para lo que de verdad importa."
         content.addView(ui.hbox(Gravity.TOP) {
             background = rounded(Palette.SURFACE_LOW, ui.dp(24).toFloat())

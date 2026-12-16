@@ -2,9 +2,7 @@ package app.halia.domain.pause
 
 /**
  * Counts how often an app was opened recently, to make the pause longer on repeated opens.
- * Rules as in v1.
- *
- * v1 stores the history per app as comma-separated wall-clock timestamps (ms).
+ * Rules as in v1. The history is a list of wall-clock timestamps (ms) per app.
  */
 object RepeatOpens {
 
@@ -22,10 +20,4 @@ object RepeatOpens {
         val recent = history.filter { nowMs - it < WINDOW_MS } + nowMs
         return Registered(recent.takeLast(MAX_KEPT), recent.size)
     }
-
-    /** Parses the stored history; malformed entries are skipped. */
-    fun parse(stored: String): List<Long> = stored.split(',').mapNotNull { it.toLongOrNull() }
-
-    /** Formats the history for storage. */
-    fun format(history: List<Long>): String = history.joinToString(",")
 }

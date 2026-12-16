@@ -38,6 +38,12 @@ android {
         viewBinding = true
         buildConfig = true
     }
+
+    // DataStore brings a native library for sharing a file between processes. Halia has only one,
+    // and devices with 16 kB memory pages warn about the library when the app opens.
+    packaging {
+        jniLibs.excludes += "**/libdatastore_shared_counter.so"
+    }
 }
 
 dependencies {
@@ -48,6 +54,8 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)
     implementation(libs.material)
+    implementation(libs.androidx.lifecycle.runtime)
+    implementation(libs.kotlinx.coroutines.android)
 
     testDebugImplementation(libs.junit)
 }

@@ -31,6 +31,11 @@ import app.halia.domain.shortform.ActionCooldown
 import app.halia.domain.shortform.ShortFormRules
 import app.halia.domain.shortform.ShortFormViewer
 import app.halia.domain.usage.UsageMeter
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 
 class AntiScrollAccessibilityService : AccessibilityService() {
 
@@ -42,6 +47,7 @@ class AntiScrollAccessibilityService : AccessibilityService() {
     private var lastExploreScanMs: Long = 0L
     private lateinit var sessionTimerOverlay: SessionTimerOverlay
     private val mainHandler = Handler(Looper.getMainLooper())
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     private var currentPackage: String = ""
     private val promptCooldown = ActionCooldown()
@@ -105,8 +111,17 @@ class AntiScrollAccessibilityService : AccessibilityService() {
 
     override fun onServiceConnected() {
         super.onServiceConnected()
+        // Nothing can be decided before the stored data is in memory. Events are ignored until
+        // then, and start() picks up whatever app is open by that time.
+        scope.launch {
+            HaliaApp.data.awaitLoaded()
+            start()
+        }
+    }
+
+    private fun start() {
         instance = this
-        prefs = PrefsManager(this)
+        prefs = PrefsManager()
         HaliaGuard.clear(this)
         HaliaGuard.schedule(this)
         HaliaWidget.updateAll(this)
@@ -164,12 +179,15 @@ class AntiScrollAccessibilityService : AccessibilityService() {
 
     override fun onUnbind(intent: Intent?): Boolean {
         // Service turned off (by the user or the system): let the user know right away
-        HaliaGuard.notifyDisabled(this)
-        HaliaWidget.updateAll(this)
+        if (HaliaApp.data.isLoaded) {
+            HaliaGuard.notifyDisabled(this)
+            HaliaWidget.updateAll(this)
+        }
         return super.onUnbind(intent)
     }
 
     override fun onDestroy() {
+        scope.cancel()
         try {
             unregisterReceiver(screenOffReceiver)
         } catch (_: Exception) {
@@ -459,12 +477,12 @@ class AntiScrollAccessibilityService : AccessibilityService() {
     /** The pause applies if the user enabled it, or a focus window currently covers this app. */
     private fun isGated(pkg: String): Boolean = TimeGate.isGated(
         pauseEnabled = prefs.isTimePromptEnabled(pkg),
-        focusActive = FocusStore.activeFor(this, pkg) != null
+        focusActive = FocusStore.activeFor(pkg) != null
     )
 
     private fun handleTimeGate(pkg: String) {
         scheduleFocusBoundaryCheck(pkg)
-        val focus = FocusStore.activeFor(this, pkg)
+        val focus = FocusStore.activeFor(pkg)
         val entry = TimeGate.onEntry(
             pauseEnabled = prefs.isTimePromptEnabled(pkg),
             focusActive = focus != null,
@@ -603,7 +621,7 @@ class AntiScrollAccessibilityService : AccessibilityService() {
 
     private fun scheduleFocusBoundaryCheck(pkg: String) {
         mainHandler.removeCallbacks(focusBoundaryRunnable)
-        val delayMs = FocusRules.boundaryCheckDelay(FocusStore.millisUntilNextStart(this, pkg))
+        val delayMs = FocusRules.boundaryCheckDelay(FocusStore.millisUntilNextStart(pkg))
             ?: return
         focusCheckPkg = pkg
         mainHandler.postDelayed(focusBoundaryRunnable, delayMs)

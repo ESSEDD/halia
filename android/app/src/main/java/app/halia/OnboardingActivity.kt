@@ -17,11 +17,11 @@ import android.widget.ScrollView
 import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import app.halia.ui.AppMeta
+import app.halia.ui.HaliaActivity
 import app.halia.ui.MATCH
 import app.halia.ui.OrbView
 import app.halia.ui.Palette
@@ -35,9 +35,9 @@ import app.halia.ui.ripple
 import app.halia.ui.rounded
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
-class OnboardingActivity : AppCompatActivity() {
+class OnboardingActivity : HaliaActivity() {
 
-    private lateinit var prefs: PrefsManager
+    private val prefs by lazy { PrefsManager() }
     private lateinit var ui: Ui
     private val handler = Handler(Looper.getMainLooper())
 
@@ -68,15 +68,15 @@ class OnboardingActivity : AppCompatActivity() {
 
     private val notificationLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            if (!isReady) return@registerForActivityResult
             prefs.sereneNotifications = granted
             NightSummary.schedule(this)
             render(animate = false)
         }
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
+    override fun onReady(savedInstanceState: Bundle?) {
+        super.onReady(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        prefs = PrefsManager(this)
         ui = Ui(this)
         loadInitialChoices()
 
@@ -129,8 +129,8 @@ class OnboardingActivity : AppCompatActivity() {
         outState.putInt("step", step)
     }
 
-    override fun onResume() {
-        super.onResume()
+    override fun onReadyResume() {
+        super.onReadyResume()
         if (step == 4) render(animate = false)
     }
 
@@ -141,7 +141,7 @@ class OnboardingActivity : AppCompatActivity() {
 
     private fun loadInitialChoices() {
         userName = prefs.userName
-        patterns.addAll(prefs.attentionPatterns.mapNotNull { it.toIntOrNull() })
+        patterns.addAll(prefs.attentionPatterns)
         if (patterns.isEmpty()) patterns.addAll(listOf(0, 1, 2))
         val redo = prefs.onboardingCompleted
         AppMeta.ALL.forEach { meta ->
@@ -676,7 +676,7 @@ class OnboardingActivity : AppCompatActivity() {
     private fun finishOnboarding() {
         captureName()
         prefs.userName = userName
-        prefs.attentionPatterns = patterns.map { it.toString() }.toSet()
+        prefs.attentionPatterns = patterns.toSet()
         AppMeta.ALL.forEach { meta ->
             val installed = meta.isInstalled(this)
             prefs.setTimePrompt(meta.packageName, installed && pauseOn[meta.packageName] == true)

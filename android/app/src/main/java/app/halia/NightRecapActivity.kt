@@ -7,11 +7,11 @@ import android.view.View
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
-import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import app.halia.screens.HomeScreen
+import app.halia.ui.HaliaActivity
 import app.halia.ui.MATCH
 import app.halia.ui.OrbView
 import app.halia.ui.Palette
@@ -23,7 +23,7 @@ import app.halia.ui.onTap
 import app.halia.ui.rounded
 
 /** "Tu día en calma" — end-of-day recap opened from the serene notification or the dashboard. */
-class NightRecapActivity : AppCompatActivity() {
+class NightRecapActivity : HaliaActivity() {
 
     private val reflections = listOf(
         "«El scroll infinito solo promete lo que nunca entrega: plenitud. Deja que tu mente repose en lo que hoy ya fue suficiente.»",
@@ -32,11 +32,11 @@ class NightRecapActivity : AppCompatActivity() {
         "«El silencio también es contenido. Y es el único que descansa.»"
     )
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
+    override fun onReady(savedInstanceState: Bundle?) {
+        super.onReady(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         val ui = Ui(this)
-        val prefs = PrefsManager(this)
+        val prefs = PrefsManager()
         val stats = StatsManager(this)
         val today = stats.today()
         val yesterday = stats.lastDays(1, stats.currentDay().minusDays(1)).first()

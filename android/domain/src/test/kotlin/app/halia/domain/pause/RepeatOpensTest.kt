@@ -43,12 +43,4 @@ class RepeatOpensTest {
         assertEquals(now, r.history.last())
         assertEquals(now - 19_000L, r.history.first())
     }
-
-    @Test
-    fun `stored history round-trips and skips malformed entries`() {
-        assertEquals(emptyList<Long>(), RepeatOpens.parse(""))
-        assertEquals(listOf(1L, 3L), RepeatOpens.parse("1,x,3,"))
-        assertEquals("1,2,3", RepeatOpens.format(listOf(1L, 2L, 3L)))
-        assertEquals(listOf(5L, 6L), RepeatOpens.parse(RepeatOpens.format(listOf(5L, 6L))))
-    }
 }

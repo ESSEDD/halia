@@ -6,6 +6,7 @@ import app.halia.AppTargets
 import app.halia.CustomApps
 import app.halia.R
 import app.halia.StatsManager
+import app.halia.data.settings.CustomApp
 
 /** Presentation metadata for each supervised app. */
 data class AppMeta(
@@ -39,7 +40,7 @@ data class AppMeta(
         /** Built-in apps followed by the user's custom ones. */
         val ALL: List<AppMeta> get() = BUILT_IN + CustomApps.entries.map { custom(it) }
 
-        fun custom(e: CustomApps.Entry) = AppMeta(
+        fun custom(e: CustomApp) = AppMeta(
             e.packageName, StatsManager.customKey(e.packageName), e.label, "App personalizada", "scrolls",
             R.drawable.ic_apps, Palette.SECONDARY,
             "Temporizador de sesión", "La pausa al abrir y el tiempo que elijas",

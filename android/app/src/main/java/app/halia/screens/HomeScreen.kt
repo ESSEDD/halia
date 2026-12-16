@@ -65,14 +65,14 @@ class HomeScreen(act: MainActivity) : Screen(act) {
         }.apply { lp(top = dp(6), bottom = dp(24)) })
 
         // --- Active focus window -----------------------------------------------
-        app.halia.FocusStore.activeAny(act)?.let { f ->
+        app.halia.FocusStore.activeAny()?.let { f ->
             root.addView(ui.hbox {
                 background = rounded(Palette.alpha(Palette.TERTIARY, 0.12f), dp(20).toFloat(), Palette.alpha(Palette.TERTIARY, 0.35f), dp(1))
                 setPadding(dp(14), dp(12), dp(14), dp(12))
-                addView(ui.icon(app.halia.FocusSchedule.ICONS.getOrElse(f.icon) { R.drawable.ic_work }, Palette.TERTIARY, 20))
+                addView(ui.icon(app.halia.FocusStore.ICONS.getOrElse(f.icon) { R.drawable.ic_work }, Palette.TERTIARY, 20))
                 addView(ui.vbox {
                     addView(ui.text("Foco activo · ${f.name}", 14.5f, Palette.ON_SURFACE, W.SEMIBOLD))
-                    addView(ui.small((if (f.block) "Bloqueo total" else "Pausa larga") + " hasta las ${app.halia.FocusSchedule.fmt(f.end)}").apply { lp(top = dp(2)) })
+                    addView(ui.small((if (f.block) "Bloqueo total" else "Pausa larga") + " hasta las ${app.halia.FocusStore.fmt(f.end)}").apply { lp(top = dp(2)) })
                 }.apply { lp(0, WRAP, 1f, start = dp(12)) })
                 addView(ui.icon(R.drawable.ic_chevron_right, Palette.ON_VARIANT, 18))
                 onTap { act.startActivity(Intent(act, app.halia.FocusSchedulesActivity::class.java)) }

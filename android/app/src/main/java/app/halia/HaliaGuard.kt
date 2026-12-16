@@ -30,7 +30,7 @@ object HaliaGuard {
         val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val pending = tickIntent(context)
         alarm.cancel(pending)
-        if (!PrefsManager(context).onboardingCompleted) return
+        if (!PrefsManager().onboardingCompleted) return
         // ELAPSED_REALTIME (no _WAKEUP): never wakes the phone, fires when it's next awake
         alarm.setInexactRepeating(
             AlarmManager.ELAPSED_REALTIME,
@@ -47,12 +47,12 @@ object HaliaGuard {
         )
 
     fun check(context: Context) {
-        if (!PrefsManager(context).onboardingCompleted) return
+        if (!PrefsManager().onboardingCompleted) return
         if (Perms.isAccessibilityEnabled(context)) clear(context) else notifyDisabled(context)
     }
 
     fun notifyDisabled(context: Context) {
-        if (!PrefsManager(context).onboardingCompleted || !Perms.notificationsGranted(context)) return
+        if (!PrefsManager().onboardingCompleted || !Perms.notificationsGranted(context)) return
         val manager = context.getSystemService(NotificationManager::class.java)
         if (manager.getNotificationChannel(CHANNEL_ID) == null) {
             manager.createNotificationChannel(
@@ -94,8 +94,10 @@ object HaliaGuard {
 
 class HaliaGuardReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
-        HaliaGuard.check(context)
-        HaliaWidget.updateAll(context)
-        WeeklySummary.schedule(context)
+        whenDataLoaded {
+            HaliaGuard.check(context)
+            HaliaWidget.updateAll(context)
+            WeeklySummary.schedule(context)
+        }
     }
 }

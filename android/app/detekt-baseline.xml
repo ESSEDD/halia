@@ -16,7 +16,7 @@
     <ID>CyclomaticComplexMethod:HomeScreen.kt$HomeScreen$private fun appCard(meta: AppMeta, today: StatsManager.DayStats): View</ID>
     <ID>CyclomaticComplexMethod:HomeScreen.kt$HomeScreen$private fun heroCard(today: StatsManager.DayStats, goal: Int): View</ID>
     <ID>CyclomaticComplexMethod:HomeScreen.kt$HomeScreen$private fun statusLine(meta: AppMeta): String</ID>
-    <ID>CyclomaticComplexMethod:NightRecapActivity.kt$NightRecapActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
+    <ID>CyclomaticComplexMethod:NightRecapActivity.kt$NightRecapActivity$override fun onReady(savedInstanceState: Bundle?)</ID>
     <ID>CyclomaticComplexMethod:OnboardingActivity.kt$OnboardingActivity$private fun permissionCard( index: Int, icon: Int, cornerIcon: Int, title: String, body: String, action: String, actionIcon: Int, note: String, granted: Boolean, open: () -&gt; Unit ): View</ID>
     <ID>CyclomaticComplexMethod:OnboardingActivity.kt$OnboardingActivity$private fun renderHeader()</ID>
     <ID>CyclomaticComplexMethod:OnboardingActivity.kt$OnboardingActivity$private fun stepApps(c: LinearLayout)</ID>
@@ -24,7 +24,7 @@
     <ID>CyclomaticComplexMethod:OnboardingActivity.kt$OnboardingActivity$private fun stepPause(c: LinearLayout)</ID>
     <ID>CyclomaticComplexMethod:OnboardingActivity.kt$OnboardingActivity$private fun stepPermissions(c: LinearLayout)</ID>
     <ID>CyclomaticComplexMethod:OnboardingActivity.kt$OnboardingActivity$private fun stepWelcome(c: LinearLayout)</ID>
-    <ID>CyclomaticComplexMethod:ProtectionLockActivity.kt$ProtectionLockActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
+    <ID>CyclomaticComplexMethod:ProtectionLockActivity.kt$ProtectionLockActivity$override fun onReady(savedInstanceState: Bundle?)</ID>
     <ID>CyclomaticComplexMethod:ProtectionScreen.kt$ProtectionScreen$private fun appCard(meta: AppMeta): View</ID>
     <ID>CyclomaticComplexMethod:SessionTimerOverlay.kt$SessionTimerOverlay$private fun ensureViewAttached(style: Int)</ID>
     <ID>CyclomaticComplexMethod:SettingsScreen.kt$SettingsScreen$private fun appsCard()</ID>
@@ -38,26 +38,25 @@
     <ID>CyclomaticComplexMethod:TimePromptActivity.kt$TimePromptActivity$private fun buildOverGoal(content: LinearLayout)</ID>
     <ID>CyclomaticComplexMethod:TimePromptActivity.kt$TimePromptActivity$private fun buildVideoRounds(content: LinearLayout)</ID>
     <ID>CyclomaticComplexMethod:TimePromptActivity.kt$TimePromptActivity$private fun copyFor(appName: String): Pair&lt;String, String&gt;</ID>
-    <ID>CyclomaticComplexMethod:WeeklySummary.kt$WeeklyRecapActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
+    <ID>CyclomaticComplexMethod:WeeklySummary.kt$WeeklyRecapActivity$override fun onReady(savedInstanceState: Bundle?)</ID>
     <ID>EmptyFunctionBlock:ProtectionScreen.kt$ProtectionScreen.&lt;no name provided&gt;${}</ID>
-    <ID>ImplicitDefaultLocale:FocusSchedules.kt$FocusSchedule.Companion$String.format("%02d:%02d", min / 60, min % 60)</ID>
     <ID>ImplicitDefaultLocale:HomeScreen.kt$HomeScreen$String.format("Sesión activa · quedan %dm %02ds", remaining / 60, remaining % 60)</ID>
     <ID>ImplicitDefaultLocale:HomeScreen.kt$HomeScreen.Companion$String.format("%02d:%02d", minutes / 60, minutes % 60)</ID>
     <ID>ImplicitDefaultLocale:ProtectionScreen.kt$ProtectionScreen$String.format("Sesión activa · quedan %dm %02ds", r / 60, r % 60)</ID>
     <ID>ImplicitDefaultLocale:SessionTimerOverlay.kt$SessionTimerOverlay$String.format("%02d:%02d", remainingSec / 60, remainingSec % 60)</ID>
     <ID>LargeClass:AntiScrollAccessibilityService.kt$AntiScrollAccessibilityService : AccessibilityService</ID>
-    <ID>LargeClass:TimePromptActivity.kt$TimePromptActivity : AppCompatActivity</ID>
+    <ID>LargeClass:TimePromptActivity.kt$TimePromptActivity : HaliaActivity</ID>
     <ID>LongMethod:AntiScrollAccessibilityService.kt$AntiScrollAccessibilityService$override fun onAccessibilityEvent(event: AccessibilityEvent?)</ID>
     <ID>LongMethod:ButtonBlockerOverlay.kt$ButtonBlockerOverlay$fun showOver(rect: Rect, packageName: String, iconRect: Rect? = null)</ID>
     <ID>LongMethod:ExploreBlockerOverlay.kt$ExploreBlockerOverlay$private fun buildPanel(title: String, subtitle: String, compact: Boolean): View</ID>
     <ID>LongMethod:FocusActivities.kt$FocusEditActivity$override fun render()</ID>
     <ID>LongMethod:HomeScreen.kt$HomeScreen$override fun render(root: LinearLayout)</ID>
     <ID>LongMethod:HomeScreen.kt$HomeScreen$private fun appCard(meta: AppMeta, today: StatsManager.DayStats): View</ID>
-    <ID>LongMethod:NightRecapActivity.kt$NightRecapActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
+    <ID>LongMethod:NightRecapActivity.kt$NightRecapActivity$override fun onReady(savedInstanceState: Bundle?)</ID>
     <ID>LongMethod:OnboardingActivity.kt$OnboardingActivity$private fun stepPause(c: LinearLayout)</ID>
     <ID>LongMethod:OnboardingActivity.kt$OnboardingActivity$private fun stepPermissions(c: LinearLayout)</ID>
     <ID>LongMethod:OnboardingActivity.kt$OnboardingActivity$private fun stepWelcome(c: LinearLayout)</ID>
-    <ID>LongMethod:ProtectionLockActivity.kt$ProtectionLockActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
+    <ID>LongMethod:ProtectionLockActivity.kt$ProtectionLockActivity$override fun onReady(savedInstanceState: Bundle?)</ID>
     <ID>LongMethod:ProtectionScreen.kt$ProtectionScreen$private fun appCard(meta: AppMeta): View</ID>
     <ID>LongMethod:SessionTimerOverlay.kt$SessionTimerOverlay$private fun ensureViewAttached(style: Int)</ID>
     <ID>LongMethod:StatsScreen.kt$StatsScreen$private fun timeCard(days: List&lt;StatsManager.DayStats&gt;): View</ID>
@@ -66,7 +65,7 @@
     <ID>LongMethod:TimePromptActivity.kt$TimePromptActivity$private fun buildIntercept(content: LinearLayout)</ID>
     <ID>LongMethod:TimePromptActivity.kt$TimePromptActivity$private fun buildOverGoal(content: LinearLayout)</ID>
     <ID>LongMethod:TimePromptActivity.kt$TimePromptActivity$private fun buildVideoRounds(content: LinearLayout)</ID>
-    <ID>LongMethod:WeeklySummary.kt$WeeklyRecapActivity$override fun onCreate(savedInstanceState: Bundle?)</ID>
+    <ID>LongMethod:WeeklySummary.kt$WeeklyRecapActivity$override fun onReady(savedInstanceState: Bundle?)</ID>
     <ID>LongParameterList:OnboardingActivity.kt$OnboardingActivity$( index: Int, icon: Int, cornerIcon: Int, title: String, body: String, action: String, actionIcon: Int, note: String, granted: Boolean, open: () -&gt; Unit )</ID>
     <ID>LongParameterList:Ui.kt$( w: Int = MATCH, h: Int = WRAP, weight: Float = 0f, top: Int = 0, bottom: Int = 0, start: Int = 0, end: Int = 0, gravity: Int = -1 )</ID>
     <ID>LongParameterList:Ui.kt$Ui$( title: CharSequence, subtitle: CharSequence?, checked: Boolean, enabled: Boolean = true, subtitleColor: Int = Palette.ON_VARIANT, @DrawableRes trailingTitleIcon: Int? = null, onChange: (Boolean) -&gt; Unit )</ID>
@@ -77,13 +76,13 @@
     <ID>TooManyFunctions:AntiScrollAccessibilityService.kt$AntiScrollAccessibilityService : AccessibilityService</ID>
     <ID>TooManyFunctions:AppTargets.kt$AppTargets</ID>
     <ID>TooManyFunctions:HomeScreen.kt$HomeScreen : Screen</ID>
-    <ID>TooManyFunctions:MainActivity.kt$MainActivity : AppCompatActivity</ID>
-    <ID>TooManyFunctions:OnboardingActivity.kt$OnboardingActivity : AppCompatActivity</ID>
+    <ID>TooManyFunctions:MainActivity.kt$MainActivity : HaliaActivity</ID>
+    <ID>TooManyFunctions:OnboardingActivity.kt$OnboardingActivity : HaliaActivity</ID>
     <ID>TooManyFunctions:PrefsManager.kt$PrefsManager</ID>
     <ID>TooManyFunctions:SessionTimerOverlay.kt$SessionTimerOverlay</ID>
     <ID>TooManyFunctions:StatsManager.kt$StatsManager</ID>
     <ID>TooManyFunctions:StatsScreen.kt$StatsScreen : Screen</ID>
-    <ID>TooManyFunctions:TimePromptActivity.kt$TimePromptActivity : AppCompatActivity</ID>
+    <ID>TooManyFunctions:TimePromptActivity.kt$TimePromptActivity : HaliaActivity</ID>
     <ID>TooManyFunctions:Ui.kt$Ui</ID>
   </CurrentIssues>
 </SmellBaseline>

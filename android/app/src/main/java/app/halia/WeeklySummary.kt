@@ -13,7 +13,6 @@ import android.view.View
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
-import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.view.ViewCompat
@@ -21,6 +20,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import app.halia.ui.AppMeta
 import app.halia.ui.BarChartView
+import app.halia.ui.HaliaActivity
 import app.halia.ui.MATCH
 import app.halia.ui.Palette
 import app.halia.ui.Ui
@@ -71,7 +71,7 @@ object WeeklySummary {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         alarm.cancel(pending)
-        val prefs = PrefsManager(context)
+        val prefs = PrefsManager()
         if (!prefs.onboardingCompleted || !prefs.sereneNotifications || !Perms.notificationsGranted(context)) return
         var next = LocalDate.now().with(TemporalAdjusters.nextOrSame(DayOfWeek.SUNDAY)).atTime(20, 0)
         if (!next.isAfter(LocalDateTime.now())) next = next.plusWeeks(1)
@@ -81,7 +81,7 @@ object WeeklySummary {
     }
 
     fun post(context: Context) {
-        val prefs = PrefsManager(context)
+        val prefs = PrefsManager()
         if (!prefs.sereneNotifications || !Perms.notificationsGranted(context)) return
         val stats = StatsManager(context)
         val goal = prefs.dailyGoalMinutes
@@ -126,16 +126,17 @@ object WeeklySummary {
 }
 
 class WeeklySummaryReceiver : BroadcastReceiver() {
-    override fun onReceive(context: Context, intent: Intent?) = WeeklySummary.post(context)
+    override fun onReceive(context: Context, intent: Intent?) =
+        whenDataLoaded { WeeklySummary.post(context) }
 }
 
-class WeeklyRecapActivity : AppCompatActivity() {
+class WeeklyRecapActivity : HaliaActivity() {
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
+    override fun onReady(savedInstanceState: Bundle?) {
+        super.onReady(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         val ui = Ui(this)
-        val prefs = PrefsManager(this)
+        val prefs = PrefsManager()
         val stats = StatsManager(this)
         val goal = prefs.dailyGoalMinutes
         val today = stats.currentDay()

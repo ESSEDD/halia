@@ -17,7 +17,7 @@ import android.widget.RemoteViews
 class HaliaWidget : AppWidgetProvider() {
 
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
-        render(context, manager, ids)
+        whenDataLoaded { render(context, manager, ids) }
     }
 
     companion object {
@@ -39,7 +39,7 @@ class HaliaWidget : AppWidgetProvider() {
 
         private fun render(context: Context, manager: AppWidgetManager, ids: IntArray) {
             lastUpdateMs = SystemClock.elapsedRealtime()
-            val prefs = PrefsManager(context)
+            val prefs = PrefsManager()
             val today = StatsManager(context).today()
             val goal = prefs.dailyGoalMinutes.coerceAtLeast(1)
             val used = today.usedMinutes

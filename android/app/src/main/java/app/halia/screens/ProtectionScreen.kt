@@ -76,11 +76,11 @@ class ProtectionScreen(act: MainActivity) : Screen(act) {
     }
 
     private fun focusCard() = ui.card(Palette.SURFACE_LOW, 28, 20) {
-        val list = app.halia.FocusStore.load(act)
-        val active = app.halia.FocusStore.activeAny(act)
+        val list = app.halia.FocusStore.load()
+        val active = app.halia.FocusStore.activeAny()
         cardHeader(R.drawable.ic_event_repeat, "Horarios de foco",
             when {
-                active != null -> "Foco activo · ${active.name} · hasta las ${app.halia.FocusSchedule.fmt(active.end)}"
+                active != null -> "Foco activo · ${active.name} · hasta las ${app.halia.FocusStore.fmt(active.end)}"
                 list.isEmpty() -> "Franjas para trabajar o estudiar sin redes"
                 else -> "${list.count { it.enabled }} de ${list.size} activos"
             },
@@ -257,7 +257,7 @@ class ProtectionScreen(act: MainActivity) : Screen(act) {
             if (meta.isCustom) {
                 addView(ui.secondaryButton("Quitar de Halia", R.drawable.ic_delete, Palette.ON_VARIANT, Palette.CONTAINER) {
                     act.guardDisable("la protección de ${meta.name}") {
-                        prefs.removeCustomApp(act, pkg)
+                        prefs.removeCustomApp(pkg)
                         AntiScrollAccessibilityService.onSessionsCleared()
                     }
                 }.apply { lp(top = dp(14)) })
@@ -297,7 +297,7 @@ class ProtectionScreen(act: MainActivity) : Screen(act) {
             .setNegativeButton("Cancelar", null)
             .show()
 
-        var all: List<app.halia.CustomApps.Entry> = emptyList()
+        var all: List<app.halia.data.settings.CustomApp> = emptyList()
         fun renderList(query: String) {
             list.removeAllViews()
             val q = query.trim().lowercase()
@@ -313,7 +313,7 @@ class ProtectionScreen(act: MainActivity) : Screen(act) {
                     addView(ui.text(e.label, 15f, Palette.ON_SURFACE, W.MEDIUM, maxLines = 1).apply { lp(0, WRAP, 1f, start = dp(12), end = dp(8)) })
                     addView(ui.icon(R.drawable.ic_add, Palette.PRIMARY, 20))
                     onTap {
-                        prefs.addCustomApp(act, e.packageName, e.label)
+                        prefs.addCustomApp(e.packageName, e.label)
                         dialog.dismiss()
                         Toast.makeText(act, "${e.label} añadida · la pausa saltará al abrirla", Toast.LENGTH_SHORT).show()
                         act.refreshAll()

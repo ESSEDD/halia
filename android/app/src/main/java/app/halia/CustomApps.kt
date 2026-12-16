@@ -3,103 +3,72 @@ package app.halia
 import android.content.Context
 import android.content.Intent
 import android.graphics.drawable.Drawable
-import org.json.JSONArray
-import org.json.JSONObject
+import app.halia.data.settings.CustomApp
 
 /**
  * Apps the user adds to Halia on their own. They get the general protections only
  * (mindful pause on opening + session time limit + focus schedules), exactly like the
  * text feeds: the accessibility service only reads their package name on window changes,
  * never their content, so battery and privacy stay as they are.
- *
- * Stored locally in the app prefs; cached in memory (UI and service share the process).
  */
 object CustomApps {
 
-    data class Entry(val packageName: String, val label: String)
-
-    @Volatile var entries: List<Entry> = emptyList()
-        private set
-
-    @Volatile var packages: Set<String> = emptySet()
-        private set
-
-    /** Built-in targets + custom apps, precomputed so the service's per-event check stays cheap. */
-    @Volatile var supervised: Set<String> = AppTargets.BUILT_IN
-        private set
-
-    @Volatile private var loaded = false
-
-    fun ensureLoaded(context: Context) {
-        if (loaded) return
-        synchronized(this) {
-            if (loaded) return
-            val raw = prefs(context).getString(KEY, null)
-            val list = runCatching {
-                val arr = JSONArray(raw ?: "[]")
-                (0 until arr.length()).mapNotNull { i ->
-                    val o = arr.optJSONObject(i) ?: return@mapNotNull null
-                    val pkg = o.optString("pkg")
-                    if (pkg.isBlank() || pkg in AppTargets.BUILT_IN) null else Entry(pkg, o.optString("label", pkg))
-                }
-            }.getOrDefault(emptyList())
-            publish(list)
-            loaded = true
-        }
+    /** Sets derived from the stored list, so the service's per-event check stays cheap. */
+    private class Derived(val entries: List<CustomApp>) {
+        val packages: Set<String> = entries.map { it.packageName }.toSet()
+        val supervised: Set<String> = AppTargets.BUILT_IN + packages
     }
 
-    fun isCustom(packageName: String): Boolean = packageName in packages
+    @Volatile private var cache = Derived(emptyList())
 
-    fun label(packageName: String): String? = entries.firstOrNull { it.packageName == packageName }?.label
-
-    @Synchronized
-    fun add(context: Context, packageName: String, label: String) {
-        ensureLoaded(context)
-        if (packageName in AppTargets.BUILT_IN || isCustom(packageName)) return
-        save(context, entries + Entry(packageName, label))
+    private fun derived(): Derived {
+        val stored = HaliaApp.data.settings.value.customApps
+        return cache.takeIf { it.entries === stored } ?: Derived(stored).also { cache = it }
     }
 
-    @Synchronized
-    fun remove(context: Context, packageName: String) {
-        ensureLoaded(context)
-        save(context, entries.filterNot { it.packageName == packageName })
+    val entries: List<CustomApp> get() = derived().entries
+
+    /** Built-in targets + custom apps. */
+    val supervised: Set<String> get() = derived().supervised
+
+    fun isCustom(packageName: String): Boolean = packageName in derived().packages
+
+    fun label(packageName: String): String? =
+        entries.firstOrNull { it.packageName == packageName }?.label
+
+    fun add(packageName: String, label: String) {
+        if (packageName in supervised) return
+        change { it + CustomApp(packageName, label) }
     }
+
+    fun remove(packageName: String) = change { list ->
+        list.filterNot { it.packageName == packageName }
+    }
+
+    private fun change(change: (List<CustomApp>) -> List<CustomApp>) =
+        HaliaApp.data.settings.update { it.copy(customApps = change(it.customApps)) }
 
     /** Launchable apps the user can pick (no Halia itself, no built-ins, no launcher/settings). */
-    fun candidates(context: Context): List<Entry> {
-        ensureLoaded(context)
+    fun candidates(context: Context): List<CustomApp> {
         val pm = context.packageManager
-        val homes = pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0)
-            .map { it.activityInfo.packageName }.toSet()
-        val excluded = homes + AppTargets.BUILT_IN + packages + setOf(context.packageName, "com.android.settings")
-        return pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
+        val homes = pm.queryIntentActivities(
+            Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME),
+            0
+        ).map { it.activityInfo.packageName }.toSet()
+        val excluded = homes + supervised + setOf(context.packageName, "com.android.settings")
+        return pm.queryIntentActivities(
+            Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER),
+            0
+        )
             .asSequence()
             .map { it.activityInfo.packageName to it.loadLabel(pm).toString() }
             .filter { it.first !in excluded }
             .distinctBy { it.first }
-            .map { Entry(it.first, it.second) }
+            .map { CustomApp(it.first, it.second) }
             .sortedBy { it.label.lowercase() }
             .toList()
     }
 
     fun icon(context: Context, packageName: String): Drawable? =
         runCatching { context.packageManager.getApplicationIcon(packageName) }.getOrNull()
-
-    private fun save(context: Context, list: List<Entry>) {
-        val arr = JSONArray()
-        list.forEach { arr.put(JSONObject().put("pkg", it.packageName).put("label", it.label)) }
-        prefs(context).edit().putString(KEY, arr.toString()).apply()
-        publish(list)
-    }
-
-    private fun publish(list: List<Entry>) {
-        entries = list
-        packages = list.map { it.packageName }.toSet()
-        supervised = AppTargets.BUILT_IN + packages
-    }
-
-    private fun prefs(context: Context) =
-        context.applicationContext.getSharedPreferences("antiscroll_prefs", Context.MODE_PRIVATE)
-
-    private const val KEY = "custom_apps"
 }

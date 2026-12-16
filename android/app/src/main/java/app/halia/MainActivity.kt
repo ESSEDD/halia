@@ -14,7 +14,6 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
-import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -23,6 +22,7 @@ import app.halia.screens.ProtectionScreen
 import app.halia.screens.Screen
 import app.halia.screens.SettingsScreen
 import app.halia.screens.StatsScreen
+import app.halia.ui.HaliaActivity
 import app.halia.ui.MATCH
 import app.halia.ui.Palette
 import app.halia.ui.Ui
@@ -34,7 +34,7 @@ import app.halia.ui.onTap
 import app.halia.ui.rounded
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
-class MainActivity : AppCompatActivity() {
+class MainActivity : HaliaActivity() {
 
     lateinit var prefs: PrefsManager
         private set
@@ -99,9 +99,9 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        prefs = PrefsManager(this)
+    override fun onReady(savedInstanceState: Bundle?) {
+        super.onReady(savedInstanceState)
+        prefs = PrefsManager()
         stats = StatsManager(this)
         ui = Ui(this)
 
@@ -138,8 +138,8 @@ class MainActivity : AppCompatActivity() {
         outState.putInt(STATE_TAB, currentTab)
     }
 
-    override fun onResume() {
-        super.onResume()
+    override fun onReadyResume() {
+        super.onReadyResume()
         if (!::screens.isInitialized) return
         NightSummary.schedule(this)
         WeeklySummary.schedule(this)
@@ -188,7 +188,7 @@ class MainActivity : AppCompatActivity() {
 
     /** Posted so it is safe to call from inside a view's own click/check listener. */
     fun refreshAll() {
-        scrolls[currentTab].post { renderCurrent() }
+        if (isReady) scrolls[currentTab].post { renderCurrent() }
     }
 
     // ---------------------------------------------------------------------

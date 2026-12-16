@@ -1,441 +1,251 @@
 package app.halia
 
-import android.content.Context
-import android.content.SharedPreferences
+import app.halia.data.settings.AppSettings
+import app.halia.data.settings.NightSettings
+import app.halia.data.settings.PauseSettings
+import app.halia.data.settings.Settings
 import app.halia.domain.pause.NightWindow
 import app.halia.domain.pause.PauseRules
-import app.halia.domain.pause.RepeatOpens
 import app.halia.domain.quota.VideoQuota
-import app.halia.domain.session.SessionRules
+import java.time.LocalTime
 
-class PrefsManager(context: Context) {
+/**
+ * The settings and sessions in the shape the v1 screens expect. It stores nothing: everything
+ * lives in [app.halia.data.HaliaData]. It goes away with those screens (phase 5).
+ */
+class PrefsManager {
 
-    private val prefs: SharedPreferences =
-        context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    private val settings = HaliaApp.data.settings
+    private val sessions = HaliaApp.data.sessions
 
-    init {
-        CustomApps.ensureLoaded(context)
-    }
+    private val pause get() = settings.value.pause
+    private val night get() = settings.value.night
 
-    private fun customPromptKey(packageName: String) = "prompt_custom_$packageName"
+    private fun key(packageName: String) = AppTargets.canonicalKey(packageName)
 
-    /** Adds a custom app with the pause + session timer on. */
-    fun addCustomApp(context: Context, packageName: String, label: String) {
-        CustomApps.add(context, packageName, label)
-        prefs.edit().putBoolean(customPromptKey(packageName), true).apply()
-    }
+    private fun app(packageName: String): AppSettings = settings.value.app(key(packageName))
 
-    fun removeCustomApp(context: Context, packageName: String) {
-        clearSession(packageName)
-        prefs.edit()
-            .remove(customPromptKey(packageName))
-            .remove("session_timer_$packageName")
-            .remove("recent_opens_$packageName")
-            .apply()
-        CustomApps.remove(context, packageName)
-    }
+    private fun change(change: Settings.() -> Settings) = settings.update(change)
+
+    private fun changePause(change: PauseSettings.() -> PauseSettings) =
+        change { copy(pause = pause.change()) }
+
+    private fun changeNight(change: NightSettings.() -> NightSettings) =
+        change { copy(night = night.change()) }
+
+    private fun changeApp(packageName: String, change: AppSettings.() -> AppSettings) =
+        change { withApp(key(packageName), change) }
+
+    // ---------------------------------------------------------------------
+    // General settings
+    // ---------------------------------------------------------------------
 
     var onboardingCompleted: Boolean
-        get() = prefs.getBoolean(KEY_ONBOARDING_DONE, false)
-        set(value) = prefs.edit().putBoolean(KEY_ONBOARDING_DONE, value).apply()
+        get() = settings.value.onboardingDone
+        set(value) = change { copy(onboardingDone = value) }
 
     var userName: String
-        get() = prefs.getString(KEY_USER_NAME, "").orEmpty()
-        set(value) = prefs.edit().putString(KEY_USER_NAME, value.trim()).apply()
+        get() = settings.value.userName
+        set(value) = change { copy(userName = value.trim()) }
 
     var profileTitle: String
-        get() = prefs.getString(KEY_PROFILE_TITLE, "Pausa Consciente").orEmpty()
-        set(value) = prefs.edit().putString(KEY_PROFILE_TITLE, value).apply()
+        get() = settings.value.profileTitle
+        set(value) = change { copy(profileTitle = value) }
 
     var dailyGoalMinutes: Int
-        get() = prefs.getInt(KEY_DAILY_GOAL_MIN, 30)
-        set(value) = prefs.edit().putInt(KEY_DAILY_GOAL_MIN, value).apply()
-
-    var blockInstagramReels: Boolean
-        get() = prefs.getBoolean(KEY_BLOCK_IG_REELS, true)
-        set(value) = prefs.edit().putBoolean(KEY_BLOCK_IG_REELS, value).apply()
-
-    var promptInstagramTime: Boolean
-        get() = prefs.getBoolean(KEY_PROMPT_IG_TIME, true)
-        set(value) = prefs.edit().putBoolean(KEY_PROMPT_IG_TIME, value).apply()
-
-    var blockYouTubeShorts: Boolean
-        get() = prefs.getBoolean(KEY_BLOCK_YT_SHORTS, true)
-        set(value) = prefs.edit().putBoolean(KEY_BLOCK_YT_SHORTS, value).apply()
-
-    var promptYouTubeTime: Boolean
-        get() = prefs.getBoolean(KEY_PROMPT_YT_TIME, true)
-        set(value) = prefs.edit().putBoolean(KEY_PROMPT_YT_TIME, value).apply()
-
-    var blockTikTokScroll: Boolean
-        get() = prefs.getBoolean(KEY_BLOCK_TT_SCROLL, false)
-        set(value) = prefs.edit().putBoolean(KEY_BLOCK_TT_SCROLL, value).apply()
-
-    var promptTikTokTime: Boolean
-        get() = prefs.getBoolean(KEY_PROMPT_TT_TIME, false)
-        set(value) = prefs.edit().putBoolean(KEY_PROMPT_TT_TIME, value).apply()
+        get() = settings.value.dailyGoalMinutes
+        set(value) = change { copy(dailyGoalMinutes = value) }
 
     /** Patterns picked in the onboarding diagnosis (indices into OnboardingActivity patterns). */
-    var attentionPatterns: Set<String>
-        get() = prefs.getStringSet(KEY_PATTERNS, emptySet()).orEmpty()
-        set(value) = prefs.edit().putStringSet(KEY_PATTERNS, value).apply()
+    var attentionPatterns: Set<Int>
+        get() = settings.value.attentionPatterns
+        set(value) = change { copy(attentionPatterns = value) }
 
     /** Mandatory breathing pause shown before the time options unlock (2 / 4 / 6 s). */
     var pauseSeconds: Int
-        get() = prefs.getInt(KEY_PAUSE_SECONDS, 2)
-        set(value) = prefs.edit().putInt(KEY_PAUSE_SECONDS, value).apply()
+        get() = pause.seconds
+        set(value) = changePause { copy(seconds = value) }
 
     var breathingOrbEnabled: Boolean
-        get() = prefs.getBoolean(KEY_BREATHING_ORB, true)
-        set(value) = prefs.edit().putBoolean(KEY_BREATHING_ORB, value).apply()
+        get() = pause.breathingOrb
+        set(value) = changePause { copy(breathingOrb = value) }
 
     /** 0 = empático y sereno, 1 = directo, 2 = mantra personalizado. */
     var promptTone: Int
-        get() = prefs.getInt(KEY_PROMPT_TONE, TONE_EMPATHIC)
-        set(value) = prefs.edit().putInt(KEY_PROMPT_TONE, value).apply()
+        get() = pause.tone
+        set(value) = changePause { copy(tone = value) }
 
     var customMantra: String
-        get() = prefs.getString(KEY_CUSTOM_MANTRA, "").orEmpty()
-        set(value) = prefs.edit().putString(KEY_CUSTOM_MANTRA, value.trim()).apply()
+        get() = pause.mantra
+        set(value) = changePause { copy(mantra = value.trim()) }
 
     /** Lets the user skip the breathing pause with one tap when in a real hurry. */
     var emergencyTolerance: Boolean
-        get() = prefs.getBoolean(KEY_EMERGENCY, true)
-        set(value) = prefs.edit().putBoolean(KEY_EMERGENCY, value).apply()
+        get() = pause.emergencySkip
+        set(value) = changePause { copy(emergencySkip = value) }
 
     /** 0 = línea sutil superior, 1 = píldora flotante, 2 = oculta. */
     var timerIndicatorStyle: Int
-        get() = prefs.getInt(KEY_TIMER_STYLE, INDICATOR_LINE)
-        set(value) = prefs.edit().putInt(KEY_TIMER_STYLE, value).apply()
+        get() = settings.value.timerIndicator
+        set(value) = change { copy(timerIndicator = value) }
 
     var nightModeEnabled: Boolean
-        get() = prefs.getBoolean(KEY_NIGHT_ENABLED, false)
-        set(value) = prefs.edit().putBoolean(KEY_NIGHT_ENABLED, value).apply()
+        get() = night.enabled
+        set(value) = changeNight { copy(enabled = value) }
 
     /** Minutes from midnight. */
     var nightStartMinutes: Int
-        get() = prefs.getInt(KEY_NIGHT_START, 23 * 60)
-        set(value) = prefs.edit().putInt(KEY_NIGHT_START, value).apply()
+        get() = night.startMinutes
+        set(value) = changeNight { copy(startMinutes = value) }
 
     var nightEndMinutes: Int
-        get() = prefs.getInt(KEY_NIGHT_END, 8 * 60)
-        set(value) = prefs.edit().putInt(KEY_NIGHT_END, value).apply()
+        get() = night.endMinutes
+        set(value) = changeNight { copy(endMinutes = value) }
 
     /** Doubles the breathing pause during the night window. */
     var nightExtendedFriction: Boolean
-        get() = prefs.getBoolean(KEY_NIGHT_FRICTION, true)
-        set(value) = prefs.edit().putBoolean(KEY_NIGHT_FRICTION, value).apply()
+        get() = night.longerPause
+        set(value) = changeNight { copy(longerPause = value) }
 
     var sereneNotifications: Boolean
-        get() = prefs.getBoolean(KEY_NOTIFICATIONS, false)
-        set(value) = prefs.edit().putBoolean(KEY_NOTIFICATIONS, value).apply()
-
-    /** Instagram: cover the Explore recommendation grid (search stays usable). */
-    var blockInstagramExplore: Boolean
-        get() = prefs.getBoolean(KEY_BLOCK_IG_EXPLORE, true)
-        set(value) = prefs.edit().putBoolean(KEY_BLOCK_IG_EXPLORE, value).apply()
-
-    /** TikTok: videos allowed per session before the pause interrupts (0 = no quota). */
-    var tiktokVideoQuota: Int
-        get() = prefs.getInt(KEY_TT_QUOTA, 10)
-        set(value) = prefs.edit().putInt(KEY_TT_QUOTA, value).apply()
-
-    var promptXTime: Boolean
-        get() = prefs.getBoolean(KEY_PROMPT_X_TIME, false)
-        set(value) = prefs.edit().putBoolean(KEY_PROMPT_X_TIME, value).apply()
-
-    var promptRedditTime: Boolean
-        get() = prefs.getBoolean(KEY_PROMPT_RD_TIME, false)
-        set(value) = prefs.edit().putBoolean(KEY_PROMPT_RD_TIME, value).apply()
-
-    /** X / Reddit: screens of scroll allowed per session before the pause interrupts (0 = no quota). */
-    var feedScreenQuota: Int
-        get() = prefs.getInt(KEY_FEED_QUOTA, 20)
-        set(value) = prefs.edit().putInt(KEY_FEED_QUOTA, value).apply()
-
-    /** Extra round granted after a quota stop (videos for TikTok, screens for text feeds). */
-    fun extraQuota(packageName: String): Int =
-        prefs.getInt("extra_quota_${AppTargets.canonicalKey(packageName)}", 0)
-
-    fun extraRounds(packageName: String): Int =
-        prefs.getInt("extra_rounds_${AppTargets.canonicalKey(packageName)}", 0)
-
-    fun grantExtraRound(packageName: String, amount: Int) {
-        val key = AppTargets.canonicalKey(packageName)
-        prefs.edit()
-            .putInt("extra_quota_$key", amount)
-            .putInt("extra_rounds_$key", extraRounds(packageName) + 1)
-            .apply()
-    }
-
-    fun resetExtraRounds(packageName: String) {
-        val key = AppTargets.canonicalKey(packageName)
-        prefs.edit().remove("extra_quota_$key").remove("extra_rounds_$key").apply()
-    }
-
-    /** Units allowed before the next interruption in the current session (0 = unlimited). */
-    fun effectiveQuota(packageName: String): Int {
-        val base = when {
-            AppTargets.isTikTok(packageName) -> tiktokVideoQuota
-            else -> 0
-        }
-        return VideoQuota.effective(base, extraQuota(packageName))
-    }
-
-    /** TikTok: videos granted for the current extra round (0 = use the normal quota). */
-    var tiktokExtraQuota: Int
-        get() = prefs.getInt(KEY_TT_EXTRA, 0)
-        set(value) = prefs.edit().putInt(KEY_TT_EXTRA, value).apply()
-
-    /** TikTok: extra rounds already taken since the last regular session. */
-    var tiktokExtraRounds: Int
-        get() = prefs.getInt(KEY_TT_ROUNDS, 0)
-        set(value) = prefs.edit().putInt(KEY_TT_ROUNDS, value).apply()
-
-    /** Videos allowed before the next interruption in the current TikTok session. */
-    fun effectiveTikTokQuota(): Int = effectiveQuota(AppTargets.TIKTOK_GLOBAL)
+        get() = settings.value.summaries
+        set(value) = change { copy(summaries = value) }
 
     /** "Candado consciente": lowering any protection requires a 30 s mindful wait. */
     var protectionLock: Boolean
-        get() = prefs.getBoolean(KEY_PROTECTION_LOCK, true)
-        set(value) = prefs.edit().putBoolean(KEY_PROTECTION_LOCK, value).apply()
-
-    /**
-     * Registers an interception for [packageName] and returns how many happened in the last
-     * [REPEAT_WINDOW_MS] (this one included). Used for escalating friction on repeated opens.
-     */
-    fun registerOpenAttempt(packageName: String): Int {
-        val now = System.currentTimeMillis()
-        val key = "recent_opens_${AppTargets.canonicalKey(packageName)}"
-        val history = RepeatOpens.parse(prefs.getString(key, "").orEmpty())
-        val registered = RepeatOpens.register(history, now)
-        prefs.edit().putString(key, RepeatOpens.format(registered.history)).apply()
-        return registered.count
-    }
+        get() = settings.value.protectionLock
+        set(value) = change { copy(protectionLock = value) }
 
     /**
      * Breathing pause for an interception: base (doubled at night) plus escalation when the
      * app is reopened repeatedly, and a longer pause once the daily goal is exceeded.
      */
-    fun interceptPauseSeconds(repeatCount: Int, overGoal: Boolean): Int =
-        PauseRules.interceptSeconds(effectivePauseSeconds(), repeatCount, overGoal)
+    fun interceptPauseSeconds(repeatCount: Int, overGoal: Boolean): Int {
+        val base = PauseRules.baseSeconds(pauseSeconds, isNightNow(), nightExtendedFriction)
+        return PauseRules.interceptSeconds(base, repeatCount, overGoal)
+    }
 
-    fun isNightNow(): Boolean {
-        val now = java.time.LocalTime.now()
+    private fun isNightNow(): Boolean {
+        val now = LocalTime.now()
         return NightWindow(nightModeEnabled, nightStartMinutes, nightEndMinutes)
             .contains(NightWindow.minuteOfDay(now.hour, now.minute))
     }
 
-    fun effectivePauseSeconds(): Int =
-        PauseRules.baseSeconds(pauseSeconds, isNightNow(), nightExtendedFriction)
+    // ---------------------------------------------------------------------
+    // Each app
+    // ---------------------------------------------------------------------
+
+    /** Adds a custom app with the pause + session timer on. */
+    fun addCustomApp(packageName: String, label: String) {
+        CustomApps.add(packageName, label)
+        setTimePrompt(packageName, true)
+    }
+
+    fun removeCustomApp(packageName: String) {
+        sessions.forget(packageName)
+        change { copy(apps = apps - packageName) }
+        CustomApps.remove(packageName)
+    }
+
+    var blockInstagramReels: Boolean
+        get() = isShortFormBlockingEnabled(AppTargets.INSTAGRAM)
+        set(value) = setShortFormBlocking(AppTargets.INSTAGRAM, value)
+
+    /** Instagram: cover the Explore recommendation grid (search stays usable). */
+    var blockInstagramExplore: Boolean
+        get() = app(AppTargets.INSTAGRAM).blockExplore
+        set(value) = changeApp(AppTargets.INSTAGRAM) { copy(blockExplore = value) }
+
+    var blockYouTubeShorts: Boolean
+        get() = isShortFormBlockingEnabled(AppTargets.YOUTUBE)
+        set(value) = setShortFormBlocking(AppTargets.YOUTUBE, value)
+
+    var blockTikTokScroll: Boolean
+        get() = isShortFormBlockingEnabled(AppTargets.TIKTOK_GLOBAL)
+        set(value) = setShortFormBlocking(AppTargets.TIKTOK_GLOBAL, value)
+
+    val promptTikTokTime: Boolean get() = isTimePromptEnabled(AppTargets.TIKTOK_GLOBAL)
+
+    /** TikTok: videos allowed per session before the pause interrupts (0 = no quota). */
+    var tiktokVideoQuota: Int
+        get() = app(AppTargets.TIKTOK_GLOBAL).videosPerSession
+        set(value) = changeApp(AppTargets.TIKTOK_GLOBAL) { copy(videosPerSession = value) }
 
     fun isAppProtected(packageName: String): Boolean =
         isShortFormBlockingEnabled(packageName) || isTimePromptEnabled(packageName)
 
     fun setAppProtected(packageName: String, enabled: Boolean) {
-        when {
-            packageName == AppTargets.INSTAGRAM -> {
-                blockInstagramReels = enabled
-                promptInstagramTime = enabled
-            }
-            packageName == AppTargets.YOUTUBE -> {
-                blockYouTubeShorts = enabled
-                promptYouTubeTime = enabled
-            }
-            AppTargets.isTikTok(packageName) -> {
-                blockTikTokScroll = enabled
-                promptTikTokTime = enabled
-            }
-            packageName == AppTargets.X -> promptXTime = enabled
-            packageName == AppTargets.REDDIT -> promptRedditTime = enabled
-            AppTargets.isCustom(
-                packageName
-            ) -> prefs.edit().putBoolean(customPromptKey(packageName), enabled).apply()
-        }
+        setShortFormBlocking(packageName, enabled)
+        setTimePrompt(packageName, enabled)
     }
 
+    /** Only Instagram, YouTube and TikTok have short-form video to block. */
     fun setShortFormBlocking(packageName: String, enabled: Boolean) {
-        when {
-            packageName == AppTargets.INSTAGRAM -> blockInstagramReels = enabled
-            packageName == AppTargets.YOUTUBE -> blockYouTubeShorts = enabled
-            AppTargets.isTikTok(packageName) -> blockTikTokScroll = enabled
-        }
+        if (packageName !in AppTargets.ALL || AppTargets.isTextFeed(packageName)) return
+        changeApp(packageName) { copy(blockShortForm = enabled) }
     }
 
     fun setTimePrompt(packageName: String, enabled: Boolean) {
-        when {
-            packageName == AppTargets.INSTAGRAM -> promptInstagramTime = enabled
-            packageName == AppTargets.YOUTUBE -> promptYouTubeTime = enabled
-            AppTargets.isTikTok(packageName) -> promptTikTokTime = enabled
-            packageName == AppTargets.X -> promptXTime = enabled
-            packageName == AppTargets.REDDIT -> promptRedditTime = enabled
-            AppTargets.isCustom(
-                packageName
-            ) -> prefs.edit().putBoolean(customPromptKey(packageName), enabled).apply()
-        }
+        if (packageName !in AppTargets.ALL) return
+        changeApp(packageName) { copy(pause = enabled) }
     }
 
-    fun isShortFormBlockingEnabled(packageName: String): Boolean = when {
-        packageName == AppTargets.INSTAGRAM -> blockInstagramReels
-        packageName == AppTargets.YOUTUBE -> blockYouTubeShorts
-        AppTargets.isTikTok(packageName) -> blockTikTokScroll
-        else -> false
-    }
+    fun isShortFormBlockingEnabled(packageName: String): Boolean = app(packageName).blockShortForm
 
-    fun isTimePromptEnabled(packageName: String): Boolean = when {
-        packageName == AppTargets.INSTAGRAM -> promptInstagramTime
-        packageName == AppTargets.YOUTUBE -> promptYouTubeTime
-        AppTargets.isTikTok(packageName) -> promptTikTokTime
-        packageName == AppTargets.X -> promptXTime
-        packageName == AppTargets.REDDIT -> promptRedditTime
-        AppTargets.isCustom(packageName) -> prefs.getBoolean(customPromptKey(packageName), true)
-        else -> false
-    }
+    fun isTimePromptEnabled(packageName: String): Boolean =
+        packageName in AppTargets.ALL && app(packageName).pause
 
-    /** Session timer: when off, the pause only asks to breathe and the session has no time limit. */
-    fun isSessionTimerEnabled(packageName: String): Boolean =
-        prefs.getBoolean("session_timer_${AppTargets.canonicalKey(packageName)}", true)
+    /** Session timer: when off, the pause only asks to breathe and the session has no limit. */
+    fun isSessionTimerEnabled(packageName: String): Boolean = app(packageName).sessionTimer
 
-    fun setSessionTimerEnabled(packageName: String, enabled: Boolean) {
-        prefs.edit().putBoolean(
-            "session_timer_${AppTargets.canonicalKey(packageName)}",
-            enabled
-        ).apply()
-    }
+    fun setSessionTimerEnabled(packageName: String, enabled: Boolean) =
+        changeApp(packageName) { copy(sessionTimer = enabled) }
 
-    fun setSessionDurationMinutes(packageName: String, minutes: Int) {
-        val now = System.currentTimeMillis()
-        val expiryMs = SessionRules.timedExpiry(now, minutes)
-        prefs.edit()
-            .putLong(sessionStartKey(packageName), now)
-            .putLong(sessionKey(packageName), expiryMs)
-            .remove(lastLeftKey(packageName))
-            .remove(openKey(packageName))
-            .apply()
-    }
-
-    /**
-     * Session without timer: stays valid while the user is in the app. Leaving for more than
-     * the grace period ends it (as with timed sessions), so the next open asks to breathe again.
-     */
-    fun startOpenSession(packageName: String) {
-        val now = System.currentTimeMillis()
-        prefs.edit()
-            .putLong(sessionStartKey(packageName), now)
-            .putLong(sessionKey(packageName), SessionRules.openExpiry(now))
-            .remove(lastLeftKey(packageName))
-            .putBoolean(openKey(packageName), true)
-            .apply()
-    }
-
-    fun isOpenSession(packageName: String): Boolean = SessionRules.isOpen(
-        prefs.getBoolean(openKey(packageName), false),
-        getSessionExpiryMs(packageName),
-        System.currentTimeMillis()
+    /** Units allowed before the next interruption in the current session (0 = unlimited). */
+    fun effectiveQuota(packageName: String): Int = VideoQuota.effective(
+        app(packageName).videosPerSession,
+        sessions.extraQuota(key(packageName))
     )
 
-    fun markAppLeft(packageName: String) {
-        val now = System.currentTimeMillis()
-        if (SessionRules.recordsLeave(getSessionExpiryMs(packageName), now)) {
-            prefs.edit().putLong(lastLeftKey(packageName), now).apply()
-        }
-    }
+    // ---------------------------------------------------------------------
+    // Sessions
+    // ---------------------------------------------------------------------
 
-    fun expireSessionIfAwayTooLong(
-        packageName: String,
-        graceMs: Long = SessionRules.AWAY_GRACE_MS
-    ): Boolean {
-        val leftAt = prefs.getLong(lastLeftKey(packageName), 0L)
-        return when (SessionRules.onReturn(leftAt, System.currentTimeMillis(), graceMs)) {
-            SessionRules.Return.NOT_AWAY -> false
-            SessionRules.Return.EXPIRE -> {
-                clearSession(packageName)
-                true
-            }
-            SessionRules.Return.RESUME -> {
-                prefs.edit().remove(lastLeftKey(packageName)).apply()
-                false
-            }
-        }
-    }
+    /** Extra rounds already taken since the last regular session. */
+    fun extraRounds(packageName: String): Int = sessions.extraRounds(key(packageName))
 
-    fun getSessionExpiryMs(packageName: String): Long = prefs.getLong(sessionKey(packageName), 0L)
+    fun grantExtraRound(packageName: String, amount: Int) =
+        sessions.grantExtraRound(key(packageName), amount)
 
-    fun getSessionProgress(packageName: String): Float {
-        val start = prefs.getLong(sessionStartKey(packageName), 0L)
-        val expiry = getSessionExpiryMs(packageName)
-        return SessionRules.progress(start, expiry, System.currentTimeMillis())
-    }
+    fun resetExtraRounds(packageName: String) = sessions.resetExtraRounds(key(packageName))
 
-    fun isSessionActive(packageName: String): Boolean =
-        SessionRules.isActive(getSessionExpiryMs(packageName), System.currentTimeMillis())
+    /** Registers an interception and returns how many there were in the last 10 minutes. */
+    fun registerOpenAttempt(packageName: String): Int = sessions.registerOpen(key(packageName))
 
-    fun getRemainingSeconds(packageName: String): Long =
-        SessionRules.remainingSeconds(getSessionExpiryMs(packageName), System.currentTimeMillis())
+    fun setSessionDurationMinutes(packageName: String, minutes: Int) =
+        sessions.startTimed(key(packageName), minutes)
 
-    fun clearSession(packageName: String) {
-        prefs.edit()
-            .remove(sessionStartKey(packageName))
-            .remove(sessionKey(packageName))
-            .remove(lastLeftKey(packageName))
-            .remove(openKey(packageName))
-            .apply()
-    }
+    fun startOpenSession(packageName: String) = sessions.startOpen(key(packageName))
 
-    fun clearAllSessions() {
-        val editor = prefs.edit()
-        for (pkg in AppTargets.ALL) {
-            editor.remove(sessionStartKey(pkg))
-            editor.remove(sessionKey(pkg))
-            editor.remove(lastLeftKey(pkg))
-            editor.remove(openKey(pkg))
-        }
-        editor.apply()
-    }
+    fun isOpenSession(packageName: String): Boolean = sessions.isOpen(key(packageName))
 
-    private fun sessionKey(packageName: String) =
-        "session_expiry_${AppTargets.canonicalKey(packageName)}"
-    private fun sessionStartKey(packageName: String) =
-        "session_start_${AppTargets.canonicalKey(packageName)}"
-    private fun lastLeftKey(packageName: String) =
-        "session_left_${AppTargets.canonicalKey(packageName)}"
-    private fun openKey(packageName: String) =
-        "session_open_${AppTargets.canonicalKey(packageName)}"
+    fun markAppLeft(packageName: String) = sessions.markLeft(key(packageName))
+
+    fun expireSessionIfAwayTooLong(packageName: String) = sessions.onReturn(key(packageName))
+
+    fun getSessionExpiryMs(packageName: String): Long = sessions.expiryMs(key(packageName))
+
+    fun getSessionProgress(packageName: String): Float = sessions.progress(key(packageName))
+
+    fun isSessionActive(packageName: String): Boolean = sessions.isActive(key(packageName))
+
+    fun getRemainingSeconds(packageName: String): Long = sessions.remainingSeconds(key(packageName))
+
+    fun clearSession(packageName: String) = sessions.end(key(packageName))
+
+    fun clearAllSessions() = sessions.endAll()
 
     companion object {
-        private const val PREFS_NAME = "antiscroll_prefs"
-        private const val KEY_ONBOARDING_DONE = "onboarding_done"
-        private const val KEY_USER_NAME = "user_name"
-        private const val KEY_PROFILE_TITLE = "profile_title"
-        private const val KEY_DAILY_GOAL_MIN = "daily_goal_minutes"
-        private const val KEY_BLOCK_IG_REELS = "block_ig_reels"
-        private const val KEY_PROMPT_IG_TIME = "prompt_ig_time"
-        private const val KEY_BLOCK_YT_SHORTS = "block_yt_shorts"
-        private const val KEY_PROMPT_YT_TIME = "prompt_yt_time"
-        private const val KEY_BLOCK_TT_SCROLL = "block_tt_scroll"
-        private const val KEY_PROMPT_TT_TIME = "prompt_tt_time"
-        private const val KEY_PATTERNS = "attention_patterns"
-        private const val KEY_PAUSE_SECONDS = "pause_seconds"
-        private const val KEY_BREATHING_ORB = "breathing_orb"
-        private const val KEY_PROMPT_TONE = "prompt_tone"
-        private const val KEY_CUSTOM_MANTRA = "custom_mantra"
-        private const val KEY_EMERGENCY = "emergency_tolerance"
-        private const val KEY_TIMER_STYLE = "timer_indicator_style"
-        private const val KEY_NIGHT_ENABLED = "night_enabled"
-        private const val KEY_NIGHT_START = "night_start_min"
-        private const val KEY_NIGHT_END = "night_end_min"
-        private const val KEY_NIGHT_FRICTION = "night_friction"
-        private const val KEY_NOTIFICATIONS = "serene_notifications"
-        private const val KEY_PROTECTION_LOCK = "protection_lock"
-        private const val KEY_TT_QUOTA = "tiktok_video_quota"
-        private const val KEY_BLOCK_IG_EXPLORE = "block_ig_explore"
-        private const val KEY_PROMPT_X_TIME = "prompt_x_time"
-        private const val KEY_PROMPT_RD_TIME = "prompt_reddit_time"
-        private const val KEY_FEED_QUOTA = "feed_screen_quota"
-        private const val KEY_TT_EXTRA = "tiktok_extra_quota"
-        private const val KEY_TT_ROUNDS = "tiktok_extra_rounds"
-        const val REPEAT_WINDOW_MS = RepeatOpens.WINDOW_MS
-
         const val TONE_EMPATHIC = 0
         const val TONE_DIRECT = 1
         const val TONE_CUSTOM = 2

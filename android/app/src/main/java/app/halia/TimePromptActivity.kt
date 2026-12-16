@@ -16,14 +16,15 @@ import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
-import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import app.halia.data.settings.FocusSchedule
 import app.halia.domain.pause.PauseRules
 import app.halia.domain.quota.VideoQuota
 import app.halia.domain.usage.DailyUsage
 import app.halia.ui.BreathRingView
+import app.halia.ui.HaliaActivity
 import app.halia.ui.MATCH
 import app.halia.ui.Palette
 import app.halia.ui.Ui
@@ -38,7 +39,7 @@ import app.halia.ui.rounded
  * Mindful interception shown before opening a supervised app (and when its time runs out).
  * A short breathing countdown must finish before the 5 / 10 / 15 min options unlock.
  */
-class TimePromptActivity : AppCompatActivity() {
+class TimePromptActivity : HaliaActivity() {
 
     private lateinit var prefs: PrefsManager
     private lateinit var stats: StatsManager
@@ -74,10 +75,10 @@ class TimePromptActivity : AppCompatActivity() {
     /** Real usage today already exceeds the daily goal. */
     private var overGoal = false
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
+    override fun onReady(savedInstanceState: Bundle?) {
+        super.onReady(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        prefs = PrefsManager(this)
+        prefs = PrefsManager()
         stats = StatsManager(this)
         ui = Ui(this)
 
@@ -123,6 +124,7 @@ class TimePromptActivity : AppCompatActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        if (!isReady) return // onReady will read it
         readIntent(intent)
         if (!isPractice) registerPrompt()
         bindUi()
@@ -173,7 +175,7 @@ class TimePromptActivity : AppCompatActivity() {
         ringSeconds = null
         unlockLabel = null
         val appName = AppTargets.getDisplayName(targetPackage)
-        focus = if (isPractice) null else FocusStore.activeFor(this, targetPackage)
+        focus = if (isPractice) null else FocusStore.activeFor(targetPackage)
         if (focusBlock && focus?.block != true) focusBlock = false // window ended meanwhile
         overGoal =
             !isPractice &&
@@ -241,7 +243,7 @@ class TimePromptActivity : AppCompatActivity() {
                             "Foco · ${f.name}",
                             Palette.TERTIARY,
                             Palette.alpha(Palette.TERTIARY, 0.15f),
-                            iconRes = FocusSchedule.ICONS.getOrElse(f.icon) {
+                            iconRes = FocusStore.ICONS.getOrElse(f.icon) {
                                 R.drawable.ic_work
                             },
                             sp = 12f
@@ -354,7 +356,7 @@ class TimePromptActivity : AppCompatActivity() {
                 return "Horario de foco · ${f.name}" to
                     "${prefix.replaceFirstChar {
                         it.uppercase()
-                    }}estás en tu franja de foco hasta las ${FocusSchedule.fmt(
+                    }}estás en tu franja de foco hasta las ${FocusStore.fmt(
                         f.end
                     )}. ¿De verdad lo necesitas ahora?"
             }
@@ -638,7 +640,7 @@ class TimePromptActivity : AppCompatActivity() {
             ui.vbox(Gravity.CENTER) {
                 addView(
                     ui.icon(
-                        FocusSchedule.ICONS.getOrElse(f.icon) {
+                        FocusStore.ICONS.getOrElse(f.icon) {
                             R.drawable.ic_work
                         },
                         Palette.TERTIARY,
@@ -681,7 +683,7 @@ class TimePromptActivity : AppCompatActivity() {
         content.addView(
             ui.text(
                 (if (name.isNotBlank()) "$name, " else "") +
-                    "$appName descansa hasta las ${FocusSchedule.fmt(
+                    "$appName descansa hasta las ${FocusStore.fmt(
                         f.end
                     )}. Es la franja que elegiste para tu foco.",
                 16f,
@@ -696,7 +698,7 @@ class TimePromptActivity : AppCompatActivity() {
                 setPadding(ui.dp(18), ui.dp(16), ui.dp(16), ui.dp(16))
                 addView(
                     ui.iconCircle(
-                        FocusSchedule.ICONS.getOrElse(f.icon) {
+                        FocusStore.ICONS.getOrElse(f.icon) {
                             R.drawable.ic_work
                         },
                         Palette.TERTIARY,
@@ -709,7 +711,7 @@ class TimePromptActivity : AppCompatActivity() {
                     ui.vbox {
                         addView(
                             ui.text(
-                                "${FocusSchedule.fmt(f.start)} — ${FocusSchedule.fmt(f.end)}",
+                                "${FocusStore.fmt(f.start)} — ${FocusStore.fmt(f.end)}",
                                 18f,
                                 Palette.ON_SURFACE,
                                 W.BOLD
@@ -721,7 +723,7 @@ class TimePromptActivity : AppCompatActivity() {
                                     (0..6).filter {
                                         f.hasDay(it)
                                     }.joinToString(" ") {
-                                        FocusSchedule.DAY_LETTERS[it]
+                                        FocusStore.DAY_LETTERS[it]
                                     }
                             ).apply { lp(top = ui.dp(3)) }
                         )

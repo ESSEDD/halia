@@ -23,7 +23,7 @@ object NightSummary {
     private const val REQUEST_CODE = 2230
 
     fun schedule(context: Context) {
-        val prefs = PrefsManager(context)
+        val prefs = PrefsManager()
         val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val pending = alarmIntent(context)
         alarm.cancel(pending)
@@ -43,7 +43,7 @@ object NightSummary {
         )
 
     fun post(context: Context) {
-        val prefs = PrefsManager(context)
+        val prefs = PrefsManager()
         if (!prefs.sereneNotifications || !Perms.notificationsGranted(context)) return
         val today = StatsManager(context).today()
 
@@ -88,6 +88,6 @@ object NightSummary {
 
 class NightSummaryReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
-        NightSummary.post(context)
+        whenDataLoaded { NightSummary.post(context) }
     }
 }
