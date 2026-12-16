@@ -76,8 +76,7 @@ class PauseTest {
         data.history.record(HistoryEvent.PauseShown(APP, System.currentTimeMillis()))
     }
 
-    private fun timeUp(videos: Int = 0): Intent.() -> Unit = {
-        putExtra(TimePromptActivity.EXTRA_IS_TIME_UP, true)
+    private fun videosUp(videos: Int): Intent.() -> Unit = {
         putExtra(TimePromptActivity.EXTRA_VIDEO_QUOTA, videos)
     }
 
@@ -289,17 +288,8 @@ class PauseTest {
     }
 
     @Test
-    fun `when the time is up there can be 5 minutes more`() {
-        open(reason = timeUp())
-        isShown("Tu tiempo en YouTube ha terminado.")
-        waitFor(2)
-        press("5 minutos más")
-        assertEquals(5, minutesLeft())
-    }
-
-    @Test
     fun `when the videos run out there can be some more, but not forever`() {
-        open(AppTargets.TIKTOK_GLOBAL, timeUp(videos = 10))
+        open(AppTargets.TIKTOK_GLOBAL, videosUp(videos = 10))
         isShown("Cupo gastado")
         isShown("Has visto 10 vídeos.")
         waitFor(2)
@@ -307,7 +297,7 @@ class PauseTest {
         assertEquals(1, data.sessions.extraRounds(AppTargets.TIKTOK_GLOBAL))
         assertEquals(10, minutesLeft(AppTargets.TIKTOK_GLOBAL))
         repeat(2) { data.sessions.grantExtraRound(AppTargets.TIKTOK_GLOBAL, 3) }
-        open(AppTargets.TIKTOK_GLOBAL, timeUp(videos = 3))
+        open(AppTargets.TIKTOK_GLOBAL, videosUp(videos = 3))
         isShown("Ya has usado las tandas extra")
     }
 

@@ -20,12 +20,11 @@ import java.time.LocalTime
  */
 data class PauseRequest(
     val app: String,
-    val isTimeUp: Boolean = false,
     val videos: Int = 0,
     val isBlocked: Boolean = false,
     val isHidden: Boolean = false
 ) {
-    val isOpening: Boolean get() = !isTimeUp && !isBlocked && !isHidden
+    val isOpening: Boolean get() = videos == 0 && !isBlocked && !isHidden
 }
 
 /**
@@ -70,7 +69,7 @@ data class PauseState(
         get() = focus == null &&
             when (screen) {
                 Screen.GREETING, Screen.QUESTION, Screen.WAIT, Screen.CHALLENGE -> true
-                Screen.FOCUS_BLOCK, Screen.HIDDEN, Screen.QUOTA, Screen.TIME_UP -> false
+                Screen.FOCUS_BLOCK, Screen.HIDDEN, Screen.QUOTA -> false
             }
 
     /** The session after a challenge: the shorter one, or without a limit if the app has none. */

@@ -17,6 +17,7 @@ class AppGuard @Inject constructor(
     private val supervised: SupervisedApps,
     private val overlays: ServiceOverlays,
     private val gate: SessionGate,
+    private val timeUp: TimeUp,
     private val shortForm: ShortFormGuard,
     private val tikTok: TikTokGuard
 ) {
@@ -33,6 +34,7 @@ class AppGuard @Inject constructor(
             return
         }
         if (entry.isNew) {
+            gate.onLeft()
             overlays.hideBlockers()
             shortForm.reset()
             if (AppTargets.isTikTok(pkg)) tikTok.onEntered(pkg)
@@ -79,6 +81,7 @@ class AppGuard @Inject constructor(
 
     fun onConfigurationChanged(config: Configuration) {
         overlays.timer.onOrientationChanged()
+        timeUp.onOrientationChanged()
         if (config.orientation == Configuration.ORIENTATION_LANDSCAPE) {
             overlays.hideBlockers()
         } else {
@@ -91,7 +94,7 @@ class AppGuard @Inject constructor(
     fun onScreenOff() {
         data.sessions.endAll()
         overlays.hideAll()
-        gate.cancelExpiry()
+        gate.onLeft()
         shortForm.reset()
     }
 

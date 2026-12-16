@@ -28,8 +28,8 @@ import javax.inject.Inject
 import kotlinx.coroutines.launch
 
 /**
- * The pause that the service puts on top of an app: on opening it, when its time or its videos run
- * out, during a schedule and where Reels or Shorts would open. It leads back to the app or to the home screen.
+ * The pause that the service puts on top of an app: on opening it, when its videos run out,
+ * during a schedule and where Reels or Shorts would open. It leads back to the app or to the home screen.
  */
 @AndroidEntryPoint
 class TimePromptActivity : ComponentActivity() {
@@ -60,7 +60,6 @@ class TimePromptActivity : ComponentActivity() {
 
     private fun request(intent: Intent) = PauseRequest(
         app = intent.getStringExtra(EXTRA_PACKAGE) ?: AppTargets.INSTAGRAM,
-        isTimeUp = intent.getBooleanExtra(EXTRA_IS_TIME_UP, false),
         videos = intent.getIntExtra(EXTRA_VIDEO_QUOTA, 0),
         isBlocked = intent.getBooleanExtra(EXTRA_FOCUS_BLOCK, false),
         isHidden = intent.getBooleanExtra(EXTRA_HIDDEN, false)
@@ -128,7 +127,6 @@ class TimePromptActivity : ComponentActivity() {
 
     companion object {
         const val EXTRA_PACKAGE = "extra_package"
-        const val EXTRA_IS_TIME_UP = "extra_is_time_up"
         const val EXTRA_FOCUS_BLOCK = "extra_focus_block"
         const val EXTRA_HIDDEN = "extra_hidden"
         const val EXTRA_VIDEO_QUOTA = "extra_video_quota"

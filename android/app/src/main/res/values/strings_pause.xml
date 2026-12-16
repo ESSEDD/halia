@@ -109,8 +109,13 @@
     <!-- The time or the videos ran out -->
     <string name="time_up">Tiempo cumplido</string>
     <string name="time_up_title">Tu tiempo en %1$s ha terminado.</string>
+    <plurals name="time_up_minutes">
+        <item quantity="one">Tu minuto en %2$s ha terminado.</item>
+        <item quantity="other">Tus %1$d minutos en %2$s han terminado.</item>
+    </plurals>
+    <string name="time_up_calm">Termina con calma lo que estás viendo. No te corto nada.</string>
+    <string name="time_up_leave">Salir</string>
     <string name="time_up_more">5 minutos más</string>
-    <string name="time_up_go_on">Seguir</string>
     <string name="quota_spent">Cupo gastado</string>
     <string name="quota_title">Has visto %1$d vídeos.</string>
     <string name="quota_more">%1$d vídeos más</string>
@@ -141,7 +146,6 @@
     <string name="why_challenge">Es tu <b>%1$d.ª apertura de %2$s</b> hoy. A partir de la %3$d.ª, Halia te pide un pequeño reto antes de entrar.</string>
     <string name="why_challenge_night">Es tu <b>%1$d.ª apertura de %2$s</b> hoy. De %3$s a %4$s, Halia te pide un pequeño reto antes de entrar.</string>
     <string name="why_schedule">Estás en tu horario <b>%1$s</b>. Mientras dura, esperas %2$d segundos y entras 5 minutos.</string>
-    <string name="why_time_up">Se ha acabado <b>el tiempo que elegiste</b> en %1$s.</string>
     <string name="why_quota">Has visto <b>%1$d vídeos</b> en %2$s, el cupo de una sesión.</string>
     <string name="why_blocked">Estás en tu horario <b>%1$s</b>. Mientras dura, %2$s no se abre.</string>
     <string name="why_open">%1$d.ª vez</string>

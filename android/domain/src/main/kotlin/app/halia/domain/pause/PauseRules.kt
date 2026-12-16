@@ -9,7 +9,7 @@ object PauseRules {
     /** The wait during a focus window that does not block. */
     const val FOCUS_SECONDS = 20
 
-    /** Before going on when the time or the videos ran out. */
+    /** Before going on when the videos ran out. */
     const val GO_ON_SECONDS = 2
 
     /** The shorter session: for something quick, or with the goal exceeded. */
@@ -37,7 +37,6 @@ object PauseRules {
 
         /** The videos of the session ran out. */
         QUOTA,
-        TIME_UP,
 
         /** A long wait, with something to think about. */
         WAIT,

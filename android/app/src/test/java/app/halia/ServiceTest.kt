@@ -105,6 +105,65 @@ class ServiceTest {
         assertNotNull(phone.openedPause())
     }
 
+    private fun useUpTime() {
+        data.sessions.startTimed(AppTargets.YOUTUBE, 5)
+        phone.open(AppTargets.YOUTUBE)
+        waitForTheEnd()
+    }
+
+    /** The timers of the test do not move the clock that sessions are stored with. */
+    private fun waitForTheEnd() {
+        data.sessions.startTimed(AppTargets.YOUTUBE, 0)
+        phone.wait(Duration.ofMillis(5 * 60_000L + 500))
+    }
+
+    @Test
+    fun `when the time is over there is a card, then a chip, and nothing is cut`() {
+        useUpTime()
+        assertTrue("Tu tiempo en YouTube ha terminado." in phone.overlayTexts)
+        phone.wait(Duration.ofSeconds(9))
+        assertTrue("Tiempo cumplido" in phone.overlayTexts)
+        assertTrue("5 minutos más" !in phone.overlayTexts)
+        // Its own windows and whatever it shows are still the same stay
+        phone.wait(Duration.ofMinutes(3))
+        phone.open(AppTargets.YOUTUBE)
+        phone.content(AppTargets.YOUTUBE)
+        assertNull(phone.openedPause())
+        assertEquals(emptyList<Int>(), phone.globalActions)
+        assertTrue("Tiempo cumplido" in phone.overlayTexts)
+    }
+
+    @Test
+    @Config(qualifiers = "w918dp-h411dp-land-420dpi")
+    fun `in landscape there is only the chip`() {
+        useUpTime()
+        assertTrue("Tiempo cumplido" in phone.overlayTexts)
+        assertTrue("5 minutos más" !in phone.overlayTexts)
+    }
+
+    @Test
+    fun `once the app is left with the time over, the pause is back`() {
+        useUpTime()
+        phone.open(LAUNCHER)
+        assertTrue("${phone.overlayTexts}", phone.overlayTexts.isEmpty())
+        assertNull(phone.openedPause())
+        phone.open(AppTargets.YOUTUBE)
+        assertNotNull(phone.openedPause())
+    }
+
+    @Test
+    fun `the card has a way out and 5 minutes more`() {
+        useUpTime()
+        phone.pressOverlay("5 minutos más")
+        assertEquals(5 * 60L, data.sessions.remainingSeconds(AppTargets.YOUTUBE))
+        assertTrue("Tiempo cumplido" !in phone.overlayTexts)
+        waitForTheEnd()
+        phone.pressOverlay("Salir de YouTube")
+        assertEquals(listOf(GLOBAL_ACTION_HOME), phone.globalActions)
+        assertTrue("${phone.overlayTexts}", phone.overlayTexts.isEmpty())
+        assertEquals(1, today().getValue(AppTargets.YOUTUBE).sessions)
+    }
+
     // --- Usage ---
 
     @Test

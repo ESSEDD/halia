@@ -88,11 +88,7 @@ class PauseViewModel @Inject constructor(
 
     private fun letIn(minutes: Int?) {
         val request = request ?: return
-        val after = when {
-            request.videos > 0 -> Stop.QUOTA
-            request.isTimeUp -> Stop.TIME_UP
-            else -> Stop.OPENING
-        }
+        val after = if (request.videos > 0) Stop.QUOTA else Stop.OPENING
         recorder.record(request.app) { app, at -> HistoryEvent.WentIn(app, at, after, minutes) }
         signals.send(ServiceSignal.SessionGranted(request.app))
     }

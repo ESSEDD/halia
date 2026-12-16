@@ -21,8 +21,6 @@ internal fun Resources.context(state: PauseState, time: TimeOfDay): String = whe
 
     Screen.QUOTA -> getString(R.string.quota_spent)
 
-    Screen.TIME_UP -> getString(R.string.time_up)
-
     Screen.GREETING -> getString(
         when (time) {
             TimeOfDay.MORNING -> R.string.good_morning
@@ -63,8 +61,6 @@ internal fun Resources.title(state: PauseState): String {
 
         Screen.QUOTA -> getString(R.string.quota_title, state.videos)
 
-        Screen.TIME_UP -> getString(R.string.time_up_title, name)
-
         Screen.GREETING -> getString(R.string.greeting, name)
 
         Screen.WAIT -> getString(R.string.wait_question)
@@ -90,7 +86,7 @@ internal fun Resources.details(state: PauseState): List<String> = when (state.sc
     Screen.QUOTA ->
         listOfNotNull(getString(R.string.quota_none).takeIf { state.moreVideos.isEmpty() })
 
-    Screen.TIME_UP, Screen.WAIT -> listOfNotNull(minutesHere(state.minutesToday), limit(state))
+    Screen.WAIT -> listOfNotNull(minutesHere(state.minutesToday), limit(state))
 
     Screen.GREETING, Screen.QUESTION -> listOfNotNull(limit(state))
 

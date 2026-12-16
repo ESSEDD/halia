@@ -32,6 +32,9 @@ class ServiceOverlays @Inject constructor(
     /** The time left in the session. */
     val timer = TimeLeft(service, data, colors)
 
+    /** The time of the session is over. */
+    val timeUp = TimeUpNotice(service, colors, barTop = { tab.top })
+
     /** Hides everything but the time left. */
     fun hideBlockers() {
         tab.hide()
@@ -42,6 +45,7 @@ class ServiceOverlays @Inject constructor(
     fun hideAll() {
         hideBlockers()
         timer.hide()
+        timeUp.hide()
     }
 
     private companion object {

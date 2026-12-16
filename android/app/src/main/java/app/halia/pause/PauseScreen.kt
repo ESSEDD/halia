@@ -133,7 +133,7 @@ private fun wayOut(state: PauseState) = when (state.screen) {
         LocalContext.current.resources.shortForm(state)
     )
 
-    Screen.FOCUS_BLOCK, Screen.QUOTA, Screen.TIME_UP ->
+    Screen.FOCUS_BLOCK, Screen.QUOTA ->
         stringResource(R.string.leave_app, state.app.name)
 }
 

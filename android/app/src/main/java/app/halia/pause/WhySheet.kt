@@ -132,8 +132,6 @@ private fun explanation(state: PauseState): AnnotatedString {
 
         Screen.QUOTA -> styledText(R.string.why_quota, state.videos, name)
 
-        Screen.TIME_UP -> styledText(R.string.why_time_up, name)
-
         Screen.GREETING -> styledText(R.string.why_greeting, opens, name)
 
         Screen.QUESTION -> styledText(R.string.why_question, opens, name)

@@ -122,12 +122,6 @@ internal fun AfterWaitPill(text: String, wait: Wait, onClick: () -> Unit) {
 @Composable
 internal fun EnterButtons(state: PauseState, wait: Wait, onGoIn: (Int?) -> Unit) {
     when {
-        state.screen == Screen.TIME_UP -> {
-            val minutes = if (state.isTimed) PauseRules.SHORT_MINUTES else null
-            val text = if (state.isTimed) R.string.time_up_more else R.string.time_up_go_on
-            WaitingPill(stringResource(text), wait, R.string.go_on_waiting) { onGoIn(minutes) }
-        }
-
         !state.isTimed -> WaitingPill(stringResource(R.string.go_in), wait) { onGoIn(null) }
 
         state.screen == Screen.GREETING ->

@@ -6,8 +6,10 @@ import android.os.Build
 import android.provider.Settings
 import android.view.Gravity
 import android.view.View
+import android.view.WindowInsets
 import android.view.WindowManager
 import android.view.WindowManager.LayoutParams
+import app.halia.design.dp
 
 /** One view at a time over the other apps. */
 internal class OverlayWindow(private val context: Context) {
@@ -79,6 +81,15 @@ internal class OverlayWindow(private val context: Context) {
             context.resources.displayMetrics.widthPixels
         }
 
+    /** An overlay gets no insets: its own buttons have to stay off those of the phone. */
+    val navigationBarHeight: Int
+        get() = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            windows.currentWindowMetrics.windowInsets
+                .getInsetsIgnoringVisibility(WindowInsets.Type.navigationBars()).bottom
+        } else {
+            context.dp(NAVIGATION_BAR_DP)
+        }
+
     /** The kind of window that needs the permission to draw over other apps, if it was given. */
     val appType: Int
         get() = if (Settings.canDrawOverlays(context)) {
@@ -86,4 +97,8 @@ internal class OverlayWindow(private val context: Context) {
         } else {
             LayoutParams.TYPE_ACCESSIBILITY_OVERLAY
         }
+
+    private companion object {
+        const val NAVIGATION_BAR_DP = 48f
+    }
 }

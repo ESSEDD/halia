@@ -50,7 +50,7 @@ class PauseReader @Inject constructor(
                 Screen.WAIT ->
                     if (focus == null) level.waitSeconds(here.opens) else PauseRules.FOCUS_SECONDS
 
-                Screen.QUOTA, Screen.TIME_UP -> PauseRules.GO_ON_SECONDS
+                Screen.QUOTA -> PauseRules.GO_ON_SECONDS
 
                 else -> 0
             },
@@ -82,8 +82,6 @@ class PauseReader @Inject constructor(
             request.isBlocked && focus?.block == true -> Screen.FOCUS_BLOCK
 
             request.videos > 0 -> Screen.QUOTA
-
-            request.isTimeUp -> Screen.TIME_UP
 
             focus != null -> Screen.WAIT
 

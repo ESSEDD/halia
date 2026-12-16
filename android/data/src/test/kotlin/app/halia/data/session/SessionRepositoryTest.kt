@@ -15,6 +15,7 @@ import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -37,6 +38,7 @@ class SessionRepositoryTest {
         assertEquals(0L, sessions.expiryMs(app))
         assertEquals(0L, sessions.remainingSeconds(app))
         assertEquals(0f, sessions.progress(app))
+        assertNull(sessions.minutes(app))
     }
 
     @Test
@@ -50,6 +52,7 @@ class SessionRepositoryTest {
         assertEquals(0.6f, sessions.progress(app), 0.001f)
         now += 2 * MINUTE
         assertFalse(sessions.isActive(app))
+        assertEquals(5, sessions.minutes(app))
     }
 
     @Test
@@ -57,6 +60,7 @@ class SessionRepositoryTest {
         sessions.startOpen(app)
         now += 60 * MINUTE
         assertTrue(sessions.isOpen(app))
+        assertNull(sessions.minutes(app))
         sessions.startTimed(app, 5)
         assertFalse(sessions.isOpen(app))
     }

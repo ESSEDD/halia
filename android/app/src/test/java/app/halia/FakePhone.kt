@@ -75,6 +75,18 @@ class FakePhone {
         idle()
     }
 
+    /** Presses the button that says [text] in an overlay. */
+    fun pressOverlay(text: String) {
+        overlays.firstNotNullOf { it.find(text) }.performClick()
+        idle()
+    }
+
+    private fun View.find(text: String): View? = when (this) {
+        is TextView -> takeIf { "${it.text}" == text }
+        is ViewGroup -> (0 until childCount).firstNotNullOfOrNull { getChildAt(it).find(text) }
+        else -> null
+    }
+
     /** Puts [root] on screen without any event. Null: there is no active window. */
     fun show(root: AccessibilityNodeInfo?) = shadow.setRootInActiveWindow(root)
 

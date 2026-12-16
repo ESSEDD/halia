@@ -13,8 +13,7 @@ import dagger.hilt.android.scopes.ServiceScoped
 import javax.inject.Inject
 
 /**
- * Opens the pause when a supervised app has no session: on entering, when its time runs out and
- * when a focus schedule starts. Shows the time left while there is one.
+ * Opens the pause when a supervised app has no session: on entering and when a focus schedule starts. Shows the time left while there is one, and says when it is over.
  */
 @ServiceScoped
 class SessionGate @Inject constructor(
@@ -23,7 +22,8 @@ class SessionGate @Inject constructor(
     private val focusNow: FocusNow,
     private val foreground: ForegroundTracker,
     private val overlays: ServiceOverlays,
-    private val pause: PauseOpener
+    private val pause: PauseOpener,
+    private val timeUp: TimeUp
 ) {
 
     private val sessions = data.sessions
@@ -36,8 +36,7 @@ class SessionGate @Inject constructor(
         val pkg = expiringApp ?: return@Runnable
         expiringApp = null
         if (foreground.app == pkg && isGated(pkg) && !sessions.isActive(key(pkg))) {
-            overlays.timer.hide()
-            pause.open(pkg, isTimeUp = true)
+            timeUp.start(pkg)
         }
     }
 
@@ -61,18 +60,25 @@ class SessionGate @Inject constructor(
             TimeGate.Entry.FOCUS_BLOCK -> {
                 // Total block: no session can be granted during the window
                 endSession(pkg)
-                pause.open(pkg, isTimeUp = false, focusBlock = true)
+                pause.open(pkg, focusBlock = true)
             }
 
-            TimeGate.Entry.NOT_GATED -> overlays.timer.hide()
+            TimeGate.Entry.NOT_GATED -> {
+                overlays.timer.hide()
+                timeUp.stop()
+            }
 
             TimeGate.Entry.NEEDS_SESSION -> {
                 sessions.onReturn(key(pkg))
-                if (sessions.isActive(key(pkg))) {
-                    showTimeLeft(pkg)
-                } else {
-                    overlays.timer.hide()
-                    pause.open(pkg, isTimeUp = false)
+                when {
+                    sessions.isActive(key(pkg)) -> showTimeLeft(pkg)
+
+                    timeUp.isFinishing(pkg) -> timeUp.remind(pkg)
+
+                    else -> {
+                        overlays.timer.hide()
+                        pause.open(pkg)
+                    }
                 }
             }
         }
@@ -80,13 +86,15 @@ class SessionGate @Inject constructor(
 
     /** [pkg] is still on screen, maybe after the pause: the time left has to be too. */
     fun onStillOpen(pkg: String) {
+        timeUp.remind(pkg)
         if (isGated(pkg) && sessions.isActive(key(pkg)) && !overlays.timer.isShowingFor(pkg)) {
             showTimeLeft(pkg)
         }
     }
 
-    /** No supervised app is on screen. */
+    /** The app that was on screen is not there any more. */
     fun onLeft() {
+        timeUp.stop()
         handler.removeCallbacks(focusStart)
         cancelExpiry()
     }
@@ -94,7 +102,7 @@ class SessionGate @Inject constructor(
     /** The session of [pkg] is over because of the [videos] watched, whatever its time. */
     fun onQuotaReached(pkg: String, videos: Int) {
         endSession(pkg)
-        pause.open(pkg, isTimeUp = true, videoQuota = videos)
+        pause.open(pkg, videoQuota = videos)
     }
 
     fun scheduleExpiry(pkg: String) {
@@ -108,7 +116,7 @@ class SessionGate @Inject constructor(
             SessionRules.ExpiryCheck.None -> if (expiringApp == pkg) cancelExpiry()
 
             SessionRules.ExpiryCheck.DueNow -> if (foreground.app == pkg && isGated(pkg)) {
-                pause.open(pkg, isTimeUp = true)
+                timeUp.start(pkg)
             }
 
             is SessionRules.ExpiryCheck.After -> if (expiringApp != pkg) {
@@ -136,6 +144,7 @@ class SessionGate @Inject constructor(
     }
 
     private fun endSession(pkg: String) {
+        timeUp.stop()
         sessions.end(key(pkg))
         cancelExpiry()
         overlays.timer.hide()

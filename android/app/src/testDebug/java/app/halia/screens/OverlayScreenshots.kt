@@ -12,6 +12,7 @@ import app.halia.AppTargets
 import app.halia.HaliaApp
 import app.halia.R
 import app.halia.Recorder
+import app.halia.Samples
 import app.halia.design.HaliaColors
 import app.halia.design.skyColors
 import app.halia.domain.pause.TimeOfDay
@@ -22,6 +23,7 @@ import app.halia.service.TabCover
 import app.halia.service.TimeLeftLine
 import app.halia.service.TimeLeftPill
 import app.halia.service.TimeLeftView
+import app.halia.service.TimeUpNotice
 import app.halia.words.hidden
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Test
@@ -66,6 +68,17 @@ class OverlayScreenshots {
             tab.showOver(Rect(78, 788, 156, 844), AppTargets.YOUTUBE, Rect(105, 796, 129, 820), "")
             Hint(app, colors) { tab.top }.show(app.getString(R.string.next_video))
         }
+
+    @Test
+    fun `the time is over`() {
+        val name = Samples.instagram.name
+        draw("overlay-time-up") { TimeUpNotice(app, it) { -1 }.showCard(name, 10) }
+        draw("overlay-time-up-chip") { TimeUpNotice(app, it) { -1 }.showChip(name) }
+        RuntimeEnvironment.setFontScale(2f)
+        draw("overlay-time-up-large-text") { TimeUpNotice(app, it) { -1 }.showCard(name, 10) }
+        draw("overlay-time-up-chip-large-text") { TimeUpNotice(app, it) { -1 }.showChip(name) }
+        RuntimeEnvironment.setFontScale(1f)
+    }
 
     private fun words(name: Int, title: Int, text: Int) = PanelCover.Words(
         app.resources.hidden(name),

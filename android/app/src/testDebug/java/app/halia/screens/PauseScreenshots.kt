@@ -136,14 +136,6 @@ class PauseScreenshots : Screenshots() {
     }
 
     @Test
-    fun `the time is up`() = shot(
-        "5-time-up",
-        TimeOfDay.AFTERNOON,
-        state(Screen.TIME_UP, opens = 4, seconds = 2),
-        leftMs = 1_000
-    )
-
-    @Test
     fun `the videos ran out`() = sky("pause-6-videos", TimeOfDay.AFTERNOON) {
         Pause(
             state(Screen.QUOTA, opens = 2, Samples.tikTok).copy(videos = 10),

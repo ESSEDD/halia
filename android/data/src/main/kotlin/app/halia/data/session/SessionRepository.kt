@@ -37,6 +37,11 @@ class SessionRepository internal constructor(
 
     fun expiryMs(app: String): Long = session(app).expiryMs
 
+    /** How long the last session was, also once it is over; null if it had no limit. */
+    fun minutes(app: String): Int? = session(app)
+        .takeUnless { it.open || it.expiryMs <= it.startMs }
+        ?.let { ((it.expiryMs - it.startMs) / 60_000).toInt() }
+
     fun remainingSeconds(app: String): Long =
         SessionRules.remainingSeconds(session(app).expiryMs, nowMs())
 
