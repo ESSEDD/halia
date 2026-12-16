@@ -49,6 +49,26 @@ fun BigNumber(figures: List<Figure>, spoken: String, modifier: Modifier = Modifi
     )
 }
 
+/** A word as large as the figures, on one line. */
+@Composable
+fun BigWord(word: String, modifier: Modifier = Modifier) {
+    val colors = Halia.colors
+    val scale = LocalDensity.current.fontScale.coerceAtLeast(1f)
+    BasicText(
+        text = word.uppercase(),
+        // In capitals it could be read letter by letter
+        modifier = modifier.clearAndSetSemantics { contentDescription = word },
+        style = HaliaType.number.copy(
+            color = colors.ink,
+            fontWeight = FontWeight(if (colors.isInkLight) 250 else 200),
+            letterSpacing = 0.04.em
+        ),
+        maxLines = 1,
+        softWrap = false,
+        autoSize = TextAutoSize.StepBased(24.sp, (96 / scale).sp, 1.sp)
+    )
+}
+
 private fun List<Figure>.toText(): AnnotatedString = buildAnnotatedString {
     this@toText.forEachIndexed { i, (value, unit) ->
         if (i > 0) withStyle(SpanStyle(fontSize = 0.6.em)) { append(" ") }

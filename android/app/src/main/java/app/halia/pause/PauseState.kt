@@ -5,6 +5,7 @@ import app.halia.AppTargets
 import app.halia.data.settings.AppSettings
 import app.halia.data.settings.FocusSchedule
 import app.halia.design.AppLook
+import app.halia.domain.pause.Level
 import app.halia.domain.pause.PauseRules
 import app.halia.domain.pause.PauseRules.Screen
 import app.halia.domain.pause.Purpose
@@ -31,7 +32,7 @@ data class PauseRequest(
  * Everything the pause shows.
  *
  * @property opensToday this one included, and [minutesToday] only in this app.
- * @property repeatCount opens in the last minutes, this one included.
+ * @property isNight the challenge is because of the hour, which is in [night].
  * @property focus the window in force, if any.
  * @property moreVideos the extra rounds that can still be had.
  */
@@ -46,13 +47,17 @@ data class PauseState(
     val onlyShort: Boolean,
     val opensToday: Int,
     val minutesToday: Int,
-    val repeatCount: Int = 1,
+    val level: Level = Level.BALANCED,
+    /** The hours with a challenge, if this app has them. */
+    val night: NightHours? = null,
+    val isNight: Boolean = false,
     val isOverGoal: Boolean = false,
     val focus: FocusSchedule? = null,
     val videos: Int = 0,
     val moreVideos: List<Int> = emptyList(),
-    val rules: WaitRules = WaitRules(),
-    val now: LocalTime = LocalTime.now()
+    val now: LocalTime = LocalTime.now(),
+    /** Which word is asked for first, from a list that goes round. */
+    val wordSeed: Int = opensToday
 ) {
     val purposes: List<Purpose>
         get() = Purpose.offered(
@@ -60,24 +65,20 @@ data class PauseState(
                 listOf(AppTargets.INSTAGRAM, AppTargets.X, AppTargets.TIKTOK_GLOBAL)
         )
 
-    /** Going in is possible, later. */
-    val hasWait: Boolean get() = screen != Screen.FOCUS_BLOCK && screen != Screen.HIDDEN
+    /** Opening an app grows with the [level], unless a schedule decides. */
+    val isByLevel: Boolean
+        get() = focus == null &&
+            when (screen) {
+                Screen.GREETING, Screen.QUESTION, Screen.WAIT, Screen.CHALLENGE -> true
+                Screen.FOCUS_BLOCK, Screen.HIDDEN, Screen.QUOTA, Screen.TIME_UP -> false
+            }
+
+    /** The session after a challenge: the shorter one, or without a limit if the app has none. */
+    val challengeMinutes: Int? get() = if (isTimed) PauseRules.SHORT_MINUTES else null
 
     /** The longest session on offer. */
     val minutes: Int get() = if (onlyShort) PauseRules.SHORT_MINUTES else PauseRules.LONG_MINUTES
 }
-
-/** How long the wait is in each case, for the explanation. */
-@Immutable
-data class WaitRules(
-    val usual: Int = 2,
-    val second: Int = 5,
-    val third: Int = 10,
-    val overGoal: Int = 8,
-    /** When the night makes the wait longer, or null. */
-    val night: NightHours? = null,
-    val isNight: Boolean = false
-)
 
 /** Minutes from midnight. */
 @Immutable

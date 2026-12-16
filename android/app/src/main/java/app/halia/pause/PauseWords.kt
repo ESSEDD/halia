@@ -3,6 +3,7 @@ package app.halia.pause
 import android.content.res.Resources
 import app.halia.AppTargets
 import app.halia.R
+import app.halia.domain.pause.Challenge
 import app.halia.domain.pause.PauseRules.Screen
 import app.halia.domain.pause.Purpose
 import app.halia.domain.pause.TimeOfDay
@@ -11,6 +12,7 @@ import app.halia.words.clock
 import app.halia.words.duration
 import app.halia.words.equivalence
 import app.halia.words.hidden
+import java.time.LocalTime
 
 /** The small line over the title. */
 internal fun Resources.context(state: PauseState, time: TimeOfDay): String = when (state.screen) {
@@ -31,6 +33,20 @@ internal fun Resources.context(state: PauseState, time: TimeOfDay): String = whe
     )
 
     Screen.WAIT, Screen.QUESTION -> timeToday(state.opensToday.coerceAtLeast(1))
+
+    Screen.CHALLENGE -> {
+        val opens = getString(R.string.time_today, state.opensToday.coerceAtLeast(1))
+        if (state.isNight) getString(nightHour(state.now)) + separator + opens else opens
+    }
+}
+
+private val Resources.separator get() = getString(R.string.separator)
+
+private fun nightHour(now: LocalTime): Int = when (now.hour) {
+    22, 23 -> R.string.night_before
+    0 -> R.string.night_after
+    in 1..5 -> R.string.night_late
+    else -> R.string.night_any
 }
 
 /** "Tercera vez hoy". */
@@ -56,6 +72,13 @@ internal fun Resources.title(state: PauseState): String {
 
         Screen.WAIT -> getString(R.string.wait_question)
 
+        Screen.CHALLENGE -> getString(
+            when (Challenge.of(state.opensToday)) {
+                Challenge.WORD -> R.string.challenge_word
+                Challenge.PURPOSE -> R.string.challenge_purpose
+            }
+        )
+
         // One question and then another, so that they do not become part of the furniture
         Screen.QUESTION -> getStringArray(R.array.questions).let { it[state.opensToday % it.size] }
     }
@@ -73,7 +96,9 @@ internal fun Resources.details(state: PauseState): List<String> = when (state.sc
 
     Screen.TIME_UP, Screen.WAIT -> listOfNotNull(minutesHere(state.minutesToday), limit(state))
 
-    Screen.GREETING, Screen.QUESTION -> emptyList()
+    Screen.GREETING, Screen.QUESTION -> listOfNotNull(limit(state))
+
+    Screen.CHALLENGE -> emptyList()
 }
 
 /** "Reels", "Shorts". */

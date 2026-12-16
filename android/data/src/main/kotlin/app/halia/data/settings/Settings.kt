@@ -1,5 +1,6 @@
 package app.halia.data.settings
 
+import app.halia.domain.pause.Level
 import kotlinx.serialization.Serializable
 
 /**
@@ -37,6 +38,20 @@ data class Settings(
     fun withApp(packageName: String, change: (AppSettings) -> AppSettings): Settings =
         copy(apps = apps + (packageName to change(chosen(packageName))))
 
+    /** The level that applies in an app: its own or the general one. */
+    fun level(packageName: String): Level = chosen(packageName).level ?: pause.level
+
+    /** Changes the level of an app, or the general one without a [packageName]. */
+    fun withLevel(packageName: String?, level: Level?): Settings = if (packageName == null) {
+        copy(pause = pause.copy(level = checkNotNull(level)))
+    } else {
+        withApp(packageName) { it.copy(level = level) }
+    }
+
+    /** Whether the pause of an app asks for a challenge during the night. */
+    fun hasNightChallenge(packageName: String): Boolean =
+        night.enabled && chosen(packageName).nightChallenge && level(packageName).hasChallenge
+
     /** The schedules that can apply to an app: none while it is off. */
     fun schedules(packageName: String): List<FocusSchedule> =
         focusSchedules.filter { packageName in it.apps && app(packageName).enabled }
@@ -55,19 +70,18 @@ enum class Theme { SYSTEM, LIGHT, DARK }
 /** The pause before opening an app. */
 @Serializable
 data class PauseSettings(
-    val seconds: Int = 2,
+    /** The general one: each app can have its own. */
+    val level: Level = Level.BALANCED,
     /** Offers skipping the wait when in a real hurry. */
     val emergencySkip: Boolean = true
 )
 
-/** The night window, in minutes from midnight. */
+/** The hours, in minutes from midnight, in which the pause asks for a challenge. */
 @Serializable
 data class NightSettings(
-    val enabled: Boolean = false,
+    val enabled: Boolean = true,
     val startMinutes: Int = 23 * 60,
-    val endMinutes: Int = 8 * 60,
-    /** Doubles the pause inside the window. */
-    val longerPause: Boolean = true
+    val endMinutes: Int = 6 * 60
 )
 
 /**
@@ -85,7 +99,11 @@ data class AppSettings(
     val blockShortForm: Boolean = false,
     val blockExplore: Boolean = false,
     /** Videos per session before the pause comes back (0 = no limit). */
-    val videosPerSession: Int = 0
+    val videosPerSession: Int = 0,
+    /** How much the pause grows here, or null for the general level. */
+    val level: Level? = null,
+    /** The challenge at night, if there is one (see [NightSettings]). */
+    val nightChallenge: Boolean = true
 ) {
     internal companion object {
         val OFF = AppSettings(enabled = false, pause = false, sessionTimer = false)

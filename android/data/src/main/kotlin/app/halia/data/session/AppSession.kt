@@ -16,10 +16,8 @@ internal data class AppSession(
     val open: Boolean = false,
     /** Videos granted in the current extra round. */
     val extraQuota: Int = 0,
-    val extraRounds: Int = 0,
-    /** Opens in the last minutes (see `RepeatOpens`). */
-    val recentOpensMs: List<Long> = emptyList()
+    val extraRounds: Int = 0
 ) {
-    /** Ends the session; the rounds taken and the recent opens outlive it. */
+    /** Ends the session; the rounds taken outlive it. */
     fun ended() = copy(startMs = 0, expiryMs = 0, leftAtMs = 0, open = false)
 }

@@ -16,12 +16,9 @@ import app.halia.R
 import app.halia.data.settings.Settings
 import app.halia.design.BackHeader
 import app.halia.design.Gap
-import app.halia.design.GroupTitle
 import app.halia.design.Halia
 import app.halia.design.HaliaCard
 import app.halia.design.Label
-import app.halia.design.RadioGroup
-import app.halia.design.RadioRow
 import app.halia.design.RowsCard
 import app.halia.design.ScrollingScreen
 import app.halia.design.Stepper
@@ -52,75 +49,6 @@ internal fun Page(
 internal fun PageNote(text: String) =
     Label(text, Modifier.padding(start = 4.dp, end = 4.dp, top = 12.dp))
 
-private val PAUSE_SECONDS = listOf(2, 4, 6)
-
-@Composable
-fun PausesPage(settings: Settings, actions: PageActions) = Page(
-    stringResource(R.string.pauses),
-    stringResource(R.string.pauses_text),
-    actions.onBack
-) {
-    val pause = settings.pause
-    RowsCard(
-        note = stringResource(R.string.pauses_note),
-        rows = arrayOf(
-            {
-                RadioGroup(
-                    stringResource(R.string.pauses_wait),
-                    PAUSE_SECONDS.map<Int, @Composable () -> Unit> { seconds ->
-                        {
-                            RadioRow(
-                                stringResource(R.string.pauses_seconds, seconds),
-                                null,
-                                seconds == pause.seconds
-                            ) {
-                                when {
-                                    seconds < pause.seconds ->
-                                        actions.onLower(Lowering.ShorterPause(seconds))
-
-                                    seconds > pause.seconds -> actions.onChange {
-                                        it.copy(pause = it.pause.copy(seconds = seconds))
-                                    }
-                                }
-                            }
-                        }
-                    }
-                )
-            },
-            {
-                SwitchRow(
-                    stringResource(R.string.pauses_skip),
-                    stringResource(R.string.pauses_skip_text),
-                    pause.emergencySkip
-                ) { isOn ->
-                    actions.onChange { it.copy(pause = it.pause.copy(emergencySkip = isOn)) }
-                }
-            }
-        )
-    )
-    GroupTitle(stringResource(R.string.inside))
-    RowsCard(rows = arrayOf({ TimeInSight(settings.timerIndicator, actions) }))
-}
-
-/** In the order in which they are stored. */
-private val INDICATORS = listOf(
-    R.string.inside_line to R.string.inside_line_text,
-    R.string.inside_pill to R.string.inside_pill_text,
-    R.string.inside_hidden to R.string.inside_hidden_text
-)
-
-@Composable
-private fun TimeInSight(current: Int, actions: PageActions) = RadioGroup(
-    stringResource(R.string.inside_time),
-    INDICATORS.mapIndexed<Pair<Int, Int>, @Composable () -> Unit> { i, (name, text) ->
-        {
-            RadioRow(stringResource(name), stringResource(text), i == current) {
-                actions.onChange { it.copy(timerIndicator = i) }
-            }
-        }
-    }
-)
-
 @Composable
 fun NightPage(settings: Settings, actions: PageActions) = Page(
     stringResource(R.string.night),
@@ -128,17 +56,15 @@ fun NightPage(settings: Settings, actions: PageActions) = Page(
     actions.onBack
 ) {
     val night = settings.night
-    val isOn = night.enabled && night.longerPause
+    val isOn = night.enabled
     RowsCard(
         rows = arrayOf(
             {
-                SwitchRow(stringResource(R.string.night_longer), null, isOn) { turnOn ->
+                SwitchRow(stringResource(R.string.night_challenge), null, isOn) { turnOn ->
                     if (turnOn) {
-                        actions.onChange {
-                            it.copy(night = it.night.copy(enabled = true, longerPause = true))
-                        }
+                        actions.onChange { it.copy(night = it.night.copy(enabled = true)) }
                     } else {
-                        actions.onLower(Lowering.ShorterNight)
+                        actions.onLower(Lowering.RemoveNightChallenge())
                     }
                 }
             },
@@ -162,6 +88,7 @@ fun NightPage(settings: Settings, actions: PageActions) = Page(
             }
         )
     )
+    PageNote(stringResource(R.string.night_note))
 }
 
 /** Steps of five minutes, from five minutes to four hours. */

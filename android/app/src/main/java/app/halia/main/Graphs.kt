@@ -25,10 +25,11 @@ import app.halia.progress.ProgressScreen
 import app.halia.progress.ProgressViewModel
 import app.halia.progress.partOfDay
 import app.halia.settings.AboutPage
+import app.halia.settings.AppLevelPage
 import app.halia.settings.GoalPage
+import app.halia.settings.LevelPage
 import app.halia.settings.NightPage
 import app.halia.settings.PageActions
-import app.halia.settings.PausesPage
 import app.halia.settings.SchedulePage
 import app.halia.settings.SchedulesPage
 import app.halia.settings.SettingsState
@@ -68,7 +69,17 @@ internal fun NavGraphBuilder.apps(nav: NavController, onLower: (Lowering) -> Uni
         }
     }
     composable<AppRoute> { entry ->
-        OneApp(entry.toRoute<AppRoute>().packageName, { nav.popBackStack() }, onLower)
+        OneApp(entry.toRoute<AppRoute>().packageName, nav, onLower)
+    }
+    composable<AppLevelRoute> { entry ->
+        WithSettings { state, viewModel ->
+            val app = state.apps.firstOrNull {
+                it.packageName == entry.toRoute<AppLevelRoute>().packageName
+            }
+            if (app != null) {
+                AppLevelPage(state.settings, app, actions(nav, viewModel, onLower))
+            }
+        }
     }
     composable<AddAppRoute> {
         val viewModel = hiltViewModel<AddAppViewModel>()
@@ -87,21 +98,22 @@ internal fun NavGraphBuilder.apps(nav: NavController, onLower: (Lowering) -> Uni
 }
 
 @Composable
-private fun OneApp(packageName: String, onBack: () -> Unit, onLower: (Lowering) -> Unit) {
+private fun OneApp(packageName: String, nav: NavController, onLower: (Lowering) -> Unit) {
     val viewModel = hiltViewModel<AppsViewModel>()
     val apps by viewModel.state.collectAsStateWithLifecycle()
     val state = apps?.firstOrNull { it.app.packageName == packageName }
     if (state != null) {
         val actions = AppActions(
-            onBack = onBack,
+            onBack = { nav.popBackStack() },
             onChange = { viewModel.change(state.app, it) },
             onLower = onLower,
+            onLevel = { nav.navigate(AppLevelRoute(packageName)) },
             onEndSession = { viewModel.endSession(state.app) }
         )
         AppScreen(state, actions)
     } else if (apps != null) {
         // It has just been removed
-        LaunchedEffect(Unit) { onBack() }
+        LaunchedEffect(Unit) { nav.popBackStack() }
     }
 }
 
@@ -111,9 +123,9 @@ internal fun NavGraphBuilder.settings(nav: NavController, onLower: (Lowering) ->
             AllSettings(state, viewModel, { nav.navigate(it) }, onLower)
         }
     }
-    composable<PausesRoute> {
+    composable<LevelRoute> {
         WithSettings { state, viewModel ->
-            PausesPage(state.settings, actions(nav, viewModel, onLower))
+            LevelPage(state.settings, actions(nav, viewModel, onLower))
         }
     }
     composable<NightRoute> {

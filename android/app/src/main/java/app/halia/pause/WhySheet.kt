@@ -41,12 +41,13 @@ import app.halia.design.topPadding
 import app.halia.domain.pause.PauseRules
 import app.halia.domain.pause.PauseRules.Screen
 import app.halia.words.clock
+import app.halia.words.inside
 
-/** How long the [wait] is in a case, and whether it is this one. */
-private class Reason(val name: String, val wait: String, val isNow: Boolean)
+/** What there is ([what]) in a part of the day ([name]), and whether it is this one. */
+private class Reason(val name: String, val what: String, val isNow: Boolean)
 
 /**
- * Why the pause is there and how long it is in each case. Here the filled button only closes the
+ * Why the pause is there and how it grows along the day. Here the filled button only closes the
  * explanation: the way out is still underneath.
  */
 @Composable
@@ -80,7 +81,7 @@ internal fun WhySheet(state: PauseState, onAdjust: () -> Unit, onClose: () -> Un
             )
             Title(title)
             Text(explanation(state), color = colors.sub)
-            if (state.hasWait) {
+            if (state.isByLevel) {
                 Column(verticalArrangement = Arrangement.spacedBy(Halia.small)) {
                     LocalContext.current.resources.reasons(state).forEach { ReasonRow(it) }
                 }
@@ -93,11 +94,15 @@ internal fun WhySheet(state: PauseState, onAdjust: () -> Unit, onClose: () -> Un
 @Composable
 private fun WhereToChange(state: PauseState, onAdjust: () -> Unit, onClose: () -> Unit) {
     val isSchedule = state.focus != null && state.screen != Screen.HIDDEN
+    val name = state.app.name
     Label(
         when {
             isSchedule -> stringResource(R.string.why_where_schedule)
-            state.screen == Screen.HIDDEN -> stringResource(R.string.why_where_app, state.app.name)
-            else -> stringResource(R.string.why_where)
+
+            state.isByLevel ->
+                stringResource(R.string.why_where_level, stringResource(state.level.inside), name)
+
+            else -> stringResource(R.string.why_where_app, name)
         }
     )
     Column(verticalArrangement = Arrangement.spacedBy(Halia.buttons)) {
@@ -105,7 +110,7 @@ private fun WhereToChange(state: PauseState, onAdjust: () -> Unit, onClose: () -
             if (isSchedule) {
                 stringResource(R.string.adjust_schedules)
             } else {
-                stringResource(R.string.adjust_app, state.app.name)
+                stringResource(R.string.adjust_app, name)
             },
             onAdjust
         )
@@ -116,55 +121,68 @@ private fun WhereToChange(state: PauseState, onAdjust: () -> Unit, onClose: () -
 @Composable
 private fun explanation(state: PauseState): AnnotatedString {
     val name = state.app.name
+    val opens = state.opensToday.coerceAtLeast(1)
+    val schedule = state.focus
     return when (state.screen) {
-        Screen.FOCUS_BLOCK -> styledText(R.string.why_blocked, state.focus?.name.orEmpty(), name)
+        Screen.FOCUS_BLOCK -> styledText(R.string.why_blocked, schedule?.name.orEmpty(), name)
+
         Screen.HIDDEN -> styledText(
             R.string.why_hidden,
             LocalContext.current.resources.shortForm(state),
             name
         )
+
         Screen.QUOTA -> styledText(R.string.why_quota, state.videos, name)
+
         Screen.TIME_UP -> styledText(R.string.why_time_up, name)
-        else -> styledText(R.string.why_opening, state.opensToday.coerceAtLeast(1), name)
+
+        Screen.GREETING -> styledText(R.string.why_greeting, opens, name)
+
+        Screen.QUESTION -> styledText(R.string.why_question, opens, name)
+
+        Screen.WAIT -> if (schedule != null) {
+            styledText(R.string.why_schedule, schedule.name, PauseRules.FOCUS_SECONDS)
+        } else {
+            styledText(R.string.why_wait, opens, name, state.level.waitFrom ?: opens)
+        }
+
+        Screen.CHALLENGE -> if (state.isNight && state.night != null) {
+            styledText(
+                R.string.why_challenge_night,
+                opens,
+                name,
+                clock(state.night.start),
+                clock(state.night.end)
+            )
+        } else {
+            styledText(R.string.why_challenge, opens, name, state.level.challengeFrom ?: opens)
+        }
     }
 }
 
-/** The ones that can happen. The strongest of those in force has made the wait this long. */
-private fun Resources.reasons(state: PauseState): List<Reason> {
-    val rules = state.rules
-    val now = when {
-        state.focus != null -> R.string.why_focus
-        state.isOverGoal -> R.string.why_over_goal
-        state.repeatCount >= 2 -> R.string.why_second
-        rules.isNight -> R.string.why_night
-        else -> R.string.why_usual
+private fun Resources.reasons(state: PauseState): List<Reason> = state.level.steps.map { step ->
+    val to = step.to
+    val opens = when {
+        to == step.from -> getString(R.string.why_open, step.from)
+        to == null -> getString(R.string.why_opens_from, step.from)
+        else -> getString(R.string.why_opens, step.from, to)
     }
-    fun reason(id: Int, wait: String, vararg names: Any) =
-        Reason(getString(id, *names), wait, isNow = id == now)
-
-    val overGoal = if (state.isTimed) R.string.why_seconds_short else R.string.why_seconds
-    return listOfNotNull(
-        reason(R.string.why_usual, getString(R.string.why_seconds, rules.usual)),
-        rules.night?.let {
-            reason(
-                R.string.why_night,
-                getString(R.string.why_double),
-                clock(it.start),
-                clock(it.end)
-            )
+    val night = state.night.takeIf { step.screen == Screen.CHALLENGE }
+    Reason(
+        if (night == null) {
+            opens
+        } else {
+            getString(R.string.why_or_night, opens, clock(night.start), clock(night.end))
         },
-        reason(
-            R.string.why_second,
-            getString(R.string.why_seconds_or, rules.second, rules.third)
+        getString(
+            when (step.screen) {
+                Screen.GREETING -> R.string.step_greeting
+                Screen.QUESTION -> R.string.step_question
+                Screen.WAIT -> R.string.step_wait
+                else -> R.string.step_challenge
+            }
         ),
-        reason(R.string.why_over_goal, getString(overGoal, rules.overGoal)),
-        state.focus?.let {
-            reason(
-                R.string.why_focus,
-                getString(R.string.why_focus_seconds, PauseRules.FOCUS_SECONDS),
-                it.name
-            )
-        }
+        isNow = step.screen == state.screen
     )
 }
 
@@ -185,7 +203,7 @@ private fun ReasonRow(reason: Reason) {
     ) {
         Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
             Label(reason.name)
-            Text(reason.wait, style = if (reason.isNow) HaliaType.button else HaliaType.text)
+            Text(reason.what, style = if (reason.isNow) HaliaType.button else HaliaType.text)
         }
         if (reason.isNow) {
             Text(

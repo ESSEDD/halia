@@ -3,12 +3,15 @@ package app.halia.apps
 import androidx.compose.runtime.Immutable
 import app.halia.AppTargets
 import app.halia.data.settings.AppSettings
+import app.halia.data.settings.NightSettings
 import app.halia.design.AppLook
+import app.halia.domain.pause.Level
 
 /**
  * An app Halia accompanies.
  *
  * @property settings as the user left them, also while it is off.
+ * @property night the hours with a challenge, if there are any.
  * @property isAdded by the user: Halia does not know it.
  * @property hasSession the user is in the middle of a session.
  */
@@ -19,9 +22,13 @@ data class AppState(
     val opens: Int,
     val stayedOut: Int,
     val settings: AppSettings,
+    val generalLevel: Level = Level.BALANCED,
+    val night: NightSettings? = null,
     val isAdded: Boolean = false,
     val hasSession: Boolean = false
 ) {
+    val level: Level get() = settings.level ?: generalLevel
+
     val hasShortForm: Boolean
         get() = app.packageName == AppTargets.INSTAGRAM ||
             app.packageName == AppTargets.YOUTUBE ||

@@ -39,9 +39,10 @@
     <string name="lower_videos_effect_none">Podrás ver vídeos hasta que se acabe el tiempo que elijas.</string>
     <string name="lower_remove">Quitar %1$s de Halia</string>
     <string name="lower_remove_effect">Dejaré de acompañarte en %1$s y de contar su tiempo.</string>
-    <string name="lower_wait">Acortar la pausa</string>
-    <string name="lower_wait_effect">Esperarás %1$d segundos antes de entrar en tus apps.</string>
-    <string name="lower_night">Acortar la pausa de noche</string>
-    <string name="lower_night_effect">De noche, la espera será como la del resto del día.</string>
+    <string name="lower_level">Bajar el nivel</string>
+    <string name="lower_level_app">Bajar el nivel en %1$s</string>
+    <string name="lower_night">Quitar el reto de noche</string>
+    <string name="lower_night_app">Quitar el reto de noche en %1$s</string>
+    <string name="lower_night_effect">De noche, la pausa será como la del resto del día.</string>
     <string name="lower_schedule_effect">Está en marcha ahora mismo: con este cambio pide menos.</string>
 </resources>

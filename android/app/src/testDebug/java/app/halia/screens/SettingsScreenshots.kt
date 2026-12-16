@@ -6,11 +6,13 @@ import app.halia.Screenshots
 import app.halia.data.settings.FocusSchedule
 import app.halia.data.settings.NightSettings
 import app.halia.design.Sky
+import app.halia.domain.pause.Level
 import app.halia.settings.AboutPage
+import app.halia.settings.AppLevelPage
 import app.halia.settings.GoalPage
+import app.halia.settings.LevelPage
 import app.halia.settings.NightPage
 import app.halia.settings.PageActions
-import app.halia.settings.PausesPage
 import app.halia.settings.Permissions
 import app.halia.settings.SchedulePage
 import app.halia.settings.SchedulesPage
@@ -32,7 +34,7 @@ class SettingsScreenshots : Screenshots() {
     private val afternoon =
         work.copy(id = "2", name = "La tarde", days = 0b0010101, block = false, enabled = false)
     private val settings = Samples.settings.copy(
-        night = NightSettings(enabled = true, endMinutes = 7 * 60),
+        night = NightSettings(enabled = true),
         focusSchedules = listOf(work, afternoon)
     )
     private val actions = PageActions({}, {}, {})
@@ -59,7 +61,18 @@ class SettingsScreenshots : Screenshots() {
     }
 
     @Test
-    fun pauses() = page("settings-pauses", 950) { PausesPage(settings, actions) }
+    fun level() {
+        page("settings-level", 1_240) { LevelPage(settings, actions) }
+        app("settings-level-large-text", height = 2_400, fontScale = 2f) {
+            Sky { LevelPage(settings, actions) }
+        }
+    }
+
+    @Test
+    fun `the level of an app`() = page("settings-level-app") {
+        val firm = settings.withLevel(Samples.instagram.packageName, Level.FIRM)
+        AppLevelPage(firm, Samples.instagram, actions)
+    }
 
     @Test
     fun night() = page("settings-night") { NightPage(settings, actions) }

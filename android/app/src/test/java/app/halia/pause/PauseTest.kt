@@ -1,29 +1,37 @@
 package app.halia.pause
 
 import android.content.Intent
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextClearance
+import androidx.compose.ui.test.performTextInput
 import androidx.lifecycle.ViewModelProvider
 import app.halia.AppTargets
 import app.halia.HaliaApp
 import app.halia.MainActivity
+import app.halia.R
 import app.halia.TimePromptActivity
 import app.halia.data.settings.FocusSchedule
-import app.halia.data.settings.PauseSettings
+import app.halia.data.settings.NightSettings
 import app.halia.data.settings.Settings
 import app.halia.domain.history.HistoryEvent
+import app.halia.domain.pause.Level
 import java.time.Duration
 import java.time.LocalTime
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -45,12 +53,15 @@ class PauseTest {
     @get:Rule
     val compose = createEmptyComposeRule()
 
+    /** The tests also run at night. */
+    private val day = Settings(onboardingDone = true, night = NightSettings(enabled = false))
+
     private val data = (RuntimeEnvironment.getApplication() as HaliaApp).data
 
     @Before
     fun load() = runBlocking {
         data.awaitLoaded()
-        data.settings.update { Settings(onboardingDone = true, pause = PauseSettings(seconds = 2)) }
+        data.settings.update { day }
         // The countdown draws all the time: the clock only moves when the test says so
         compose.mainClock.autoAdvance = false
     }
@@ -58,7 +69,7 @@ class PauseTest {
     private fun open(app: String = APP, reason: Intent.() -> Unit = {}): TimePromptActivity {
         val intent = Intent().putExtra(TimePromptActivity.EXTRA_PACKAGE, app).apply(reason)
         val activity = Robolectric.buildActivity(TimePromptActivity::class.java, intent)
-        return activity.setup().get().also { compose.mainClock.advanceTimeBy(500) }
+        return activity.setup().get().also { settle() }
     }
 
     private fun openedBefore(times: Int) = repeat(times) {
@@ -70,14 +81,20 @@ class PauseTest {
         putExtra(TimePromptActivity.EXTRA_VIDEO_QUOTA, videos)
     }
 
+    /** Without a countdown on the screen nothing else asks for the next frame. */
+    private fun settle() {
+        Snapshot.sendApplyNotifications()
+        compose.mainClock.advanceTimeBy(500)
+    }
+
     private fun press(text: String) {
         compose.onNodeWithText(text).performClick()
-        compose.mainClock.advanceTimeBy(500)
+        settle()
     }
 
     private fun waitFor(seconds: Long) {
         ShadowSystemClock.advanceBy(Duration.ofSeconds(seconds))
-        compose.mainClock.advanceTimeBy(500)
+        settle()
     }
 
     private fun minutesLeft(app: String = APP) =
@@ -100,11 +117,9 @@ class PauseTest {
     }
 
     @Test
-    fun `the first open of the day is a greeting, and going in waits`() {
+    fun `the first open of the day is a greeting, and going in is immediate`() {
         val activity = open()
         isShown("Primera vez hoy en YouTube. Adelante.")
-        compose.onNodeWithText("Podrás entrar en 2 s").assertIsNotEnabled()
-        waitFor(2)
         press("Entrar")
         assertTrue(activity.isFinishing)
         assertNull(shadowOf(activity).nextStartedActivity)
@@ -119,8 +134,6 @@ class PauseTest {
         press("Algo en concreto")
         isShown("Para algo en concreto")
         isShown("hasta las")
-        compose.onNodeWithText("Mejor solo 5 min").assertIsNotEnabled()
-        waitFor(2)
         press("Mejor solo 5 min")
         assertTrue(activity.isFinishing)
         assertEquals(5, minutesLeft())
@@ -142,7 +155,7 @@ class PauseTest {
         val activity = open()
         val viewModel = ViewModelProvider(activity)[PauseViewModel::class.java]
         assertFalse(viewModel.leave(LocalTime.of(23, 30)))
-        compose.mainClock.advanceTimeBy(500)
+        settle()
         isShown("Mañana empieza de cero.")
         isShown("has decidido no entrar hoy")
         press("Cerrar")
@@ -150,16 +163,82 @@ class PauseTest {
     }
 
     @Test
-    fun `opening it again and again makes the wait longer, unless in a hurry`() {
-        data.settings.update { it.copy(pause = PauseSettings(seconds = 2, emergencySkip = true)) }
-        repeat(2) { data.sessions.registerOpen(APP) }
-        openedBefore(times = 2)
+    fun `from the 6th open there is a wait, unless in a hurry`() {
+        openedBefore(times = 6)
         open()
+        isShown("Séptima vez hoy")
         isShown("Mientras esperas")
-        compose.onNodeWithText("Podrás entrar en 10 s").assertIsNotEnabled()
+        compose.onNodeWithText("Podrás entrar en 12 s").assertIsNotEnabled()
+        compose.onNodeWithText("Mejor solo 5 min").assertIsNotEnabled()
         press("Tengo prisa: entrar ya")
         compose.onNodeWithText("Entrar 10 min").assertIsEnabled()
         compose.onNodeWithText("Tengo prisa: entrar ya").assertDoesNotExist()
+    }
+
+    @Test
+    fun `the level of the app decides`() {
+        openedBefore(times = 11)
+        data.settings.update { it.withLevel(APP, Level.GENTLE) }
+        open()
+        isShown("12.ª vez hoy")
+        isShown("Algo en concreto")
+        data.settings.update { it.withLevel(APP, Level.FIRM) }
+        open()
+        isShown("Para entrar, dime para qué en tres palabras.")
+    }
+
+    private fun type(text: String) {
+        compose.onNodeWithTag("field").performTextClearance()
+        compose.onNodeWithTag("field").performTextInput(text)
+        press("Comprobar y entrar")
+    }
+
+    @Test
+    fun `the challenge keeps the word after a miss and gives another one after two`() {
+        openedBefore(times = 11)
+        val activity = open()
+        isShown("Para entrar, escribe esta palabra al revés:")
+        val words = activity.resources.getStringArray(R.array.challenge_words)
+        fun word() = words.single {
+            compose.onAllNodesWithContentDescription(it).fetchSemanticsNodes().isNotEmpty()
+        }
+
+        val first = word()
+        type("x" + first.reversed().drop(1))
+        isShown("Casi: revisa una letra.")
+        assertEquals(first, word())
+        type("nada")
+        isShown("No coincide. Prueba con esta otra.")
+        assertNotEquals(first, word())
+        assertFalse(activity.isFinishing)
+
+        type(word().reversed().uppercase())
+        assertTrue(activity.isFinishing)
+        assertEquals(5, minutesLeft())
+    }
+
+    @Test
+    fun `three words are enough for the other challenge`() {
+        openedBefore(times = 10)
+        val activity = open()
+        type("contestar a")
+        isShown("2 de 3")
+        isShown("Faltan palabras")
+        assertFalse(activity.isFinishing)
+        type("contestar a todos")
+        assertTrue(activity.isFinishing)
+    }
+
+    @Test
+    fun `at night there is a challenge from the first open`() {
+        val allDay = NightSettings(startMinutes = 0, endMinutes = 24 * 60)
+        data.settings.update { it.copy(night = allDay) }
+        open()
+        isShown("1.ª vez hoy")
+        isShown("Mejor me voy a dormir")
+        compose.onNodeWithContentDescription("¿Por qué veo esto?").performClick()
+        settle()
+        isShown("Halia te pide un pequeño reto")
     }
 
     @Test
@@ -167,11 +246,8 @@ class PauseTest {
         data.settings.update { it.copy(dailyGoalMinutes = 10) }
         data.history.record(HistoryEvent.Usage(APP, System.currentTimeMillis(), 900))
         open()
-        isShown("Llevas 15 min hoy aquí")
         isShown("Has pasado tu meta de hoy")
-        compose.onNodeWithText("Mejor solo 5 min").assertDoesNotExist()
-        waitFor(8)
-        press("Entrar 5 min")
+        press("Entrar")
         assertEquals(5, minutesLeft())
     }
 
@@ -227,7 +303,6 @@ class PauseTest {
         data.settings.update { it.withApp(APP) { app -> app.copy(sessionTimer = false) } }
         openedBefore(times = 1)
         open()
-        waitFor(2)
         press("Entrar")
         assertTrue(data.sessions.isOpen(APP))
     }
@@ -236,14 +311,14 @@ class PauseTest {
     fun `it explains itself and leads to the app in Halia`() {
         val activity = open()
         compose.onNodeWithContentDescription("¿Por qué veo esto?").performClick()
-        compose.mainClock.advanceTimeBy(500)
+        settle()
         compose.onNodeWithText("Ahora no").assertDoesNotExist()
         isShown("1.ª apertura de YouTube")
         press("Entendido")
         compose.onNodeWithText("Ahora no").assertIsDisplayed()
 
         compose.onNodeWithContentDescription("¿Por qué veo esto?").performClick()
-        compose.mainClock.advanceTimeBy(500)
+        settle()
         compose.onNodeWithText("Ajustar YouTube").performScrollTo()
         press("Ajustar YouTube")
         val next = shadowOf(activity).nextStartedActivity

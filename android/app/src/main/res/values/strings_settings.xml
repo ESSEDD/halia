@@ -3,14 +3,28 @@
     <string name="settings_title">Ajustes</string>
 
     <!-- Pauses -->
-    <string name="pauses">Pausas</string>
-    <string name="pauses_summary">Esperas %1$d segundos antes de entrar</string>
-    <string name="pauses_text">La espera antes de entrar en tus apps. Crece si vuelves a abrirlas enseguida o si pasas de tu meta.</string>
-    <string name="pauses_wait">Espera</string>
-    <string name="pauses_seconds">%1$d segundos</string>
+    <string name="level">Nivel de las pausas</string>
+    <string name="level_summary">%1$s · cada app puede tener el suyo</string>
+    <string name="level_about">Cómo crece la pausa a lo largo del día, en todas tus apps.</string>
+    <string name="level_gentle">Suave</string>
+    <string name="level_gentle_inside">suave</string>
+    <string name="level_gentle_text">Un saludo y, desde la 2.ª vez, una pregunta. Nunca esperas.</string>
+    <string name="level_balanced">Equilibrado</string>
+    <string name="level_balanced_inside">equilibrado</string>
+    <string name="level_balanced_text">Pregunta, luego una espera corta y, desde la 11.ª vez, un reto.</string>
+    <string name="level_balanced_text_night">Pregunta, luego una espera corta y, desde la 11.ª vez o de noche, un reto.</string>
+    <string name="level_firm">Firme</string>
+    <string name="level_firm_inside">firme</string>
+    <string name="level_firm_text">La espera llega desde la 3.ª vez, y el reto desde la 6.ª.</string>
+    <string name="level_note_hidden">En cualquier nivel, Reels y Shorts siguen escondidos.</string>
+    <string name="level_note_wait">Para bajar de nivel te pido 30 s de espera; subirlo es inmediato. Cada app puede tener el suyo en su pantalla.</string>
+    <string name="level_app_about">Cómo crece la pausa de %1$s a lo largo del día.</string>
+    <string name="level_general">El general</string>
+    <string name="level_general_text">Ahora, %1$s. Se cambia en Ajustes</string>
+    <string name="level_app_note">Para bajar de nivel te pido 30 s de espera; subirlo es inmediato.</string>
+    <string name="waiting">Mientras esperas</string>
     <string name="pauses_skip">Entrar sin esperar</string>
     <string name="pauses_skip_text">Un botón en la pausa, para cuando tienes prisa de verdad</string>
-    <string name="pauses_note">Acortar la espera te pide 30 s. Alargarla es inmediato.</string>
     <string name="inside">Mientras estás dentro</string>
     <string name="inside_time">Tu tiempo a la vista</string>
     <string name="inside_line">Una línea fina</string>
@@ -22,10 +36,11 @@
 
     <!-- Night -->
     <string name="night">Noche</string>
-    <string name="night_summary">De %1$s a %2$s: la espera dura el doble</string>
+    <string name="night_summary">De %1$s a %2$s: las pausas piden un reto</string>
     <string name="night_off">Igual que de día</string>
-    <string name="night_text">A esas horas cuesta más parar. La espera antes de entrar dura el doble.</string>
-    <string name="night_longer">Alargar la pausa de noche</string>
+    <string name="night_text">A esas horas cuesta más parar. Antes de entrar te pido un pequeño reto.</string>
+    <string name="night_challenge">Un reto de noche</string>
+    <string name="night_note">Cada app puede quitarlo en su pantalla. En el nivel suave no hay retos.</string>
     <string name="from">Desde</string>
     <string name="until">Hasta</string>
 

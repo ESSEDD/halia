@@ -5,6 +5,8 @@ import app.halia.AppTargets
 import app.halia.Days
 import app.halia.FocusNow
 import app.halia.data.HaliaData
+import app.halia.data.settings.FocusSchedule
+import app.halia.data.settings.NightSettings
 import app.halia.data.settings.Settings
 import app.halia.domain.history.Tally
 import app.halia.domain.pause.NightWindow
@@ -12,7 +14,7 @@ import app.halia.domain.pause.PauseRules
 import app.halia.domain.pause.PauseRules.Screen
 import app.halia.domain.quota.VideoQuota
 import app.halia.domain.usage.DailyUsage
-import java.time.LocalDateTime
+import java.time.LocalTime
 import javax.inject.Inject
 
 /** Works out what the pause has to say and how long it lasts. */
@@ -25,8 +27,7 @@ class PauseReader @Inject constructor(
 
     private val settings: Settings get() = data.settings.value
 
-    /** @param repeatCount opens in the last minutes, this one included. */
-    fun read(request: PauseRequest, repeatCount: Int): PauseState {
+    fun read(request: PauseRequest): PauseState {
         val app = AppTargets.canonicalKey(request.app)
         val chosen = settings.app(app)
         val focus = focusNow.on(app)
@@ -34,31 +35,33 @@ class PauseReader @Inject constructor(
         val here = today.apps[app] ?: Tally()
         val overGoal = focus == null &&
             DailyUsage.isOverGoal(today.total.usageSeconds / 60, settings.dailyGoalMinutes)
-        val onlyShort = PauseRules.onlyShort(focus != null, overGoal)
         val isTimed = !PauseRules.isUntimed(focus != null, chosen.sessionTimer)
         val hurry = PauseRules.offersEmergencySkip(settings.pause.emergencySkip, focus != null)
+        val level = settings.level(app)
+        val night = settings.night.takeIf { settings.hasNightChallenge(app) }
+        val now = LocalTime.now()
+        val isNight = night != null && now in night
+        val screen = screen(request, focus, level.screen(here.opens, isNight))
         return PauseState(
             app = looks.of(app),
-            screen = when {
-                request.isHidden -> Screen.HIDDEN
-
-                // The window may have ended meanwhile
-                request.isBlocked && focus?.block == true -> Screen.FOCUS_BLOCK
-
-                request.videos > 0 -> Screen.QUOTA
-
-                request.isTimeUp -> Screen.TIME_UP
-
-                else -> PauseRules.screenOnOpening(onlyShort, repeatCount, here.opens)
-            },
+            screen = screen,
             settings = chosen,
-            waitSeconds = PauseRules.withFocus(seconds(repeatCount, overGoal), focus != null),
+            waitSeconds = when (screen) {
+                Screen.WAIT ->
+                    if (focus == null) level.waitSeconds(here.opens) else PauseRules.FOCUS_SECONDS
+
+                Screen.QUOTA, Screen.TIME_UP -> PauseRules.GO_ON_SECONDS
+
+                else -> 0
+            },
             canSkip = hurry && !(overGoal && isTimed),
             isTimed = isTimed,
-            onlyShort = onlyShort,
+            onlyShort = PauseRules.onlyShort(focus != null, overGoal),
             opensToday = here.opens,
             minutesToday = here.usageSeconds / 60,
-            repeatCount = repeatCount,
+            level = level,
+            night = night?.let { NightHours(it.startMinutes, it.endMinutes) },
+            isNight = isNight && screen == Screen.CHALLENGE,
             isOverGoal = overGoal,
             focus = focus,
             videos = request.videos,
@@ -66,37 +69,30 @@ class PauseReader @Inject constructor(
                 data.sessions.extraRounds(app),
                 textFeed = false
             ),
-            rules = rules()
+            now = now,
+            wordSeed = today.date.dayOfYear + here.opens
         )
     }
+
+    private fun screen(request: PauseRequest, focus: FocusSchedule?, onOpening: Screen): Screen =
+        when {
+            request.isHidden -> Screen.HIDDEN
+
+            // The window may have ended meanwhile
+            request.isBlocked && focus?.block == true -> Screen.FOCUS_BLOCK
+
+            request.videos > 0 -> Screen.QUOTA
+
+            request.isTimeUp -> Screen.TIME_UP
+
+            focus != null -> Screen.WAIT
+
+            else -> onOpening
+        }
 
     fun goodNight() = days.today().total.let { GoodNight(it.stayedOut, it.usageSeconds / 60) }
 
-    private fun seconds(repeatCount: Int, overGoal: Boolean): Int {
-        val base = PauseRules.baseSeconds(
-            settings.pause.seconds,
-            isNight(),
-            settings.night.longerPause
-        )
-        return PauseRules.interceptSeconds(base, repeatCount, overGoal)
-    }
-
-    private fun isNight(): Boolean {
-        val now = LocalDateTime.now()
-        val night = settings.night
-        return NightWindow(night.enabled, night.startMinutes, night.endMinutes)
-            .contains(NightWindow.minuteOfDay(now.hour, now.minute))
-    }
-
-    private fun rules(): WaitRules {
-        val night = settings.night.takeIf { it.enabled && it.longerPause }
-        return WaitRules(
-            usual = settings.pause.seconds,
-            second = seconds(repeatCount = 2, overGoal = false),
-            third = seconds(repeatCount = 3, overGoal = false),
-            overGoal = seconds(repeatCount = 1, overGoal = true),
-            night = night?.let { NightHours(it.startMinutes, it.endMinutes) },
-            isNight = night != null && isNight()
-        )
-    }
+    private operator fun NightSettings.contains(time: LocalTime) =
+        NightWindow(enabled, startMinutes, endMinutes)
+            .contains(NightWindow.minuteOfDay(time.hour, time.minute))
 }

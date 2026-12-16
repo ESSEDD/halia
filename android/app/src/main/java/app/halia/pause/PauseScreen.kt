@@ -62,11 +62,14 @@ fun PauseScreen(
     Sky {
         // Behind the explanation nothing can be touched, so TalkBack does not go there either
         Box(if (isAskingWhy) Modifier.clearAndSetSemantics {} else Modifier) {
-            when (val answer = purpose) {
-                null -> Asking(state, time, wait, actions, { isAskingWhy = true }) { purpose = it }
-                else -> GoingIn(state, answer, wait, actions) { isAskingWhy = true }
+            val onWhy = { isAskingWhy = true }
+            val answer = purpose
+            when {
+                state.screen == Screen.CHALLENGE -> ChallengeContent(state, time, actions, onWhy)
+                answer == null -> Asking(state, time, wait, actions, onWhy) { purpose = it }
+                else -> GoingIn(state, answer, wait, actions, onWhy)
             }
-            if (state.hasWait) WaitAnnouncement(wait)
+            if (state.waitSeconds > 0) WaitAnnouncement(wait)
         }
         if (isAskingWhy) WhySheet(state, actions.onAdjust) { isAskingWhy = false }
     }
@@ -123,7 +126,7 @@ private fun Asking(
 private fun wayOut(state: PauseState) = when (state.screen) {
     Screen.GREETING -> stringResource(R.string.greeting_out)
 
-    Screen.QUESTION, Screen.WAIT -> stringResource(R.string.stay_out)
+    Screen.QUESTION, Screen.WAIT, Screen.CHALLENGE -> stringResource(R.string.stay_out)
 
     Screen.HIDDEN -> stringResource(
         R.string.leave_app,
@@ -144,7 +147,7 @@ private fun GoingIn(
     onWhy: () -> Unit
 ) {
     val res = LocalContext.current.resources
-    val minutes = purpose.minutes
+    val minutes = minOf(purpose.minutes, state.minutes)
     PauseLayout(state, onWhy, buttons = {
         WaitingPill(stringResource(R.string.go_in), wait) { actions.onGoIn(minutes) }
         if (minutes > PauseRules.SHORT_MINUTES) {
@@ -168,13 +171,13 @@ private fun GoingIn(
 
 /** Always the same places: the app and the explanation at the top, the buttons at the bottom. */
 @Composable
-private fun PauseLayout(
+internal fun PauseLayout(
     state: PauseState,
     onWhy: () -> Unit,
     buttons: @Composable ColumnScope.() -> Unit,
     content: @Composable ColumnScope.() -> Unit
 ) = AskScreen(buttons, Modifier.imePadding()) {
-    PauseChips(state.app, onWhy)
+    PauseChips(state.app, clock(state.now).takeIf { state.isNight }, onWhy)
     Gap(Halia.header)
     content()
 }

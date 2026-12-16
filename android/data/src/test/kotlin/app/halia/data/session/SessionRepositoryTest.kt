@@ -113,15 +113,13 @@ class SessionRepositoryTest {
     }
 
     @Test
-    fun `ending a session keeps the rounds taken and the recent opens`() = test { sessions ->
+    fun `ending a session keeps the rounds taken`() = test { sessions ->
         sessions.startTimed(app, 5)
         sessions.grantExtraRound(app, 3)
-        sessions.registerOpen(app)
         sessions.end(app)
         assertFalse(sessions.isActive(app))
         assertEquals(3, sessions.extraQuota(app))
         assertEquals(1, sessions.extraRounds(app))
-        assertEquals(2, sessions.registerOpen(app))
     }
 
     @Test
@@ -145,21 +143,12 @@ class SessionRepositoryTest {
     }
 
     @Test
-    fun `opens count per app for ten minutes`() = test { sessions ->
-        assertEquals(1, sessions.registerOpen(app))
-        assertEquals(2, sessions.registerOpen(app))
-        assertEquals(1, sessions.registerOpen(other))
-        now += 10 * MINUTE
-        assertEquals(1, sessions.registerOpen(app))
-    }
-
-    @Test
     fun `a removed app leaves nothing behind`() = test { sessions ->
         sessions.startTimed(app, 5)
-        sessions.registerOpen(app)
+        sessions.grantExtraRound(app, 3)
         sessions.forget(app)
         assertFalse(sessions.isActive(app))
-        assertEquals(1, sessions.registerOpen(app))
+        assertEquals(0, sessions.extraRounds(app))
     }
 
     private class Process(val sessions: SessionRepository, private val scope: CoroutineScope) {

@@ -11,6 +11,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.halia.AppTargets
 import app.halia.R
+import app.halia.data.settings.NightSettings
 import app.halia.design.AppIcon
 import app.halia.design.BackHeader
 import app.halia.design.BigNumber
@@ -19,6 +20,7 @@ import app.halia.design.GroupTitle
 import app.halia.design.Halia
 import app.halia.design.HaliaType
 import app.halia.design.Label
+import app.halia.design.LinkRow
 import app.halia.design.OutlinedPill
 import app.halia.design.RadioGroup
 import app.halia.design.RadioRow
@@ -27,8 +29,11 @@ import app.halia.design.ScrollingScreen
 import app.halia.design.SwitchRow
 import app.halia.wait.Lowering
 import app.halia.wait.shortFormName
+import app.halia.words.clock
 import app.halia.words.figures
+import app.halia.words.inside
 import app.halia.words.spokenDuration
+import app.halia.words.title
 
 /** One app: its time today and what Halia does there. */
 @Composable
@@ -159,6 +164,16 @@ private fun Opening(state: AppState, actions: AppActions) {
                 }
             },
             if (settings.pause) {
+                { LevelRow(state, actions.onLevel) }
+            } else {
+                null
+            },
+            if (settings.pause && state.night != null && state.level.hasChallenge) {
+                { NightRow(state, state.night, actions) }
+            } else {
+                null
+            },
+            if (settings.pause) {
                 {
                     SwitchRow(
                         stringResource(R.string.app_timer_title),
@@ -182,6 +197,31 @@ private fun Opening(state: AppState, actions: AppActions) {
             }
         )
     )
+}
+
+@Composable
+private fun LevelRow(state: AppState, onLevel: () -> Unit) = LinkRow(
+    stringResource(R.string.app_level),
+    if (state.settings.level == null) {
+        stringResource(R.string.app_level_general, stringResource(state.level.inside))
+    } else {
+        stringResource(R.string.app_level_own, stringResource(state.level.title))
+    },
+    onClick = onLevel
+)
+
+/** Only with a level that has challenges and while they are on at night. */
+@Composable
+private fun NightRow(state: AppState, night: NightSettings, actions: AppActions) = SwitchRow(
+    stringResource(R.string.app_night, clock(night.startMinutes), clock(night.endMinutes)),
+    stringResource(R.string.app_night_text),
+    state.settings.nightChallenge
+) { isOn ->
+    if (isOn) {
+        actions.onChange { it.copy(nightChallenge = true) }
+    } else {
+        actions.onLower(Lowering.RemoveNightChallenge(state.app))
+    }
 }
 
 private const val NO_LIMIT = 0

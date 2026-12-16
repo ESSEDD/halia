@@ -19,13 +19,16 @@ data object AppsRoute
 data class AppRoute(val packageName: String)
 
 @Serializable
+data class AppLevelRoute(val packageName: String)
+
+@Serializable
 data object AddAppRoute
 
 @Serializable
 data object SettingsRoute
 
 @Serializable
-data object PausesRoute
+data object LevelRoute
 
 @Serializable
 data object NightRoute
@@ -60,14 +63,14 @@ enum class Tab(
         AppsRoute,
         R.string.apps_title,
         HaliaIcon.APPS,
-        listOf(AppRoute::class, AddAppRoute::class)
+        listOf(AppRoute::class, AppLevelRoute::class, AddAppRoute::class)
     ),
     SETTINGS(
         SettingsRoute,
         R.string.settings_title,
         HaliaIcon.SETTINGS,
         listOf(
-            PausesRoute::class,
+            LevelRoute::class,
             NightRoute::class,
             GoalRoute::class,
             SchedulesRoute::class,

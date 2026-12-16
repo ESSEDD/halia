@@ -40,7 +40,7 @@ internal fun AllSettings(
     SettingsScreen(
         state,
         SettingsLinks(
-            pauses = { open(PausesRoute) },
+            level = { open(LevelRoute) },
             night = { open(NightRoute) },
             goal = { open(GoalRoute) },
             schedules = { open(SchedulesRoute) },

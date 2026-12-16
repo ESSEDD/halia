@@ -48,27 +48,15 @@ class PauseViewModel @Inject constructor(
     /** @param isNew false when Android brings back one that was already recorded. */
     fun open(request: PauseRequest, isNew: Boolean) {
         this.request = request
-        val app = request.app
-        val repeatCount = when {
-            !isNew -> 1
-
-            request.isBlocked -> {
-                recorder.record(app) { key, at -> HistoryEvent.Blocked(key, at, Block.FOCUS) }
-                1
-            }
-
-            request.isOpening -> {
-                recorder.record(app, HistoryEvent::PauseShown)
-                data.sessions.registerOpen(AppTargets.canonicalKey(app))
-            }
-
-            // Running out of time is not opening the app
-            else -> 1
+        if (isNew && request.isBlocked) {
+            recorder.record(request.app) { app, at -> HistoryEvent.Blocked(app, at, Block.FOCUS) }
+        } else if (isNew && request.isOpening) {
+            recorder.record(request.app, HistoryEvent::PauseShown)
         }
         goodNight = null
         startMs = SystemClock.elapsedRealtime()
         time = TimeOfDay.of(LocalTime.now().hour)
-        state = reader.read(request, repeatCount)
+        state = reader.read(request)
     }
 
     /** Lets the user in for some [minutes], or without a limit if null. */

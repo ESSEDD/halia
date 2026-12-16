@@ -1,7 +1,6 @@
 package app.halia.data.session
 
 import app.halia.data.SnapshotStore
-import app.halia.domain.pause.RepeatOpens
 import app.halia.domain.session.SessionRules
 
 /**
@@ -78,11 +77,4 @@ class SessionRepository internal constructor(
         change(app) { it.copy(extraQuota = amount, extraRounds = it.extraRounds + 1) }
 
     fun resetExtraRounds(app: String) = change(app) { it.copy(extraQuota = 0, extraRounds = 0) }
-
-    /** Registers an open and returns how many there were in the last minutes, this one included. */
-    fun registerOpen(app: String): Int {
-        val registered = RepeatOpens.register(session(app).recentOpensMs, nowMs())
-        change(app) { it.copy(recentOpensMs = registered.history) }
-        return registered.count
-    }
 }

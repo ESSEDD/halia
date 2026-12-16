@@ -54,6 +54,45 @@
     <string name="wait_field">Si quieres, escríbelo</string>
     <string name="wait_placeholder">Lo que busco</string>
 
+    <!-- The challenge, after many opens or at night -->
+    <string name="night_before">Casi medianoche</string>
+    <string name="night_after">Pasada la medianoche</string>
+    <string name="night_late">De madrugada</string>
+    <string name="night_any">De noche</string>
+    <string name="challenge_word">Para entrar, escribe esta palabra al revés:</string>
+    <string name="challenge_word_field">La palabra al revés</string>
+    <string name="challenge_almost">Casi: revisa una letra.</string>
+    <string name="challenge_wrong">No coincide. Prueba otra vez.</string>
+    <string name="challenge_another">No coincide. Prueba con esta otra.</string>
+    <string name="challenge_purpose">Para entrar, dime para qué en tres palabras.</string>
+    <string name="challenge_purpose_field">Para qué entro</string>
+    <string name="challenge_purpose_helper">Tres palabras, las que quieras</string>
+    <string name="challenge_purpose_missing">Faltan palabras: escribe tres</string>
+    <string name="challenge_purpose_count">%1$d de %2$d</string>
+    <string name="challenge_minutes">Entras %1$d min</string>
+    <string name="challenge_check">Comprobar y entrar</string>
+    <string name="go_to_sleep">Mejor me voy a dormir</string>
+    <!-- Short, easy to spell and different backwards -->
+    <string-array name="challenge_words">
+        <item>nubes</item>
+        <item>playa</item>
+        <item>monte</item>
+        <item>libro</item>
+        <item>fuego</item>
+        <item>tarde</item>
+        <item>campo</item>
+        <item>silla</item>
+        <item>verde</item>
+        <item>perla</item>
+        <item>cielo</item>
+        <item>barco</item>
+        <item>pluma</item>
+        <item>tigre</item>
+        <item>limón</item>
+        <item>huerta</item>
+        <item>piedra</item>
+    </string-array>
+
     <!-- Buttons -->
     <string name="go_in">Entrar</string>
     <string name="go_in_minutes">Entrar %1$d min</string>
@@ -96,22 +135,25 @@
     <string name="close">Cerrar</string>
 
     <!-- The explanation -->
-    <string name="why_opening">Es tu <b>%1$d.ª apertura de %2$s</b> hoy. Antes de entrar, Halia te pide una espera. Crece en estos casos:</string>
-    <string name="why_time_up">Se ha acabado <b>el tiempo que elegiste</b> en %1$s. Antes de seguir, Halia te pide una espera. Crece en estos casos:</string>
-    <string name="why_quota">Has visto <b>%1$d vídeos</b> en %2$s, el cupo de una sesión. Antes de seguir, Halia te pide una espera. Crece en estos casos:</string>
+    <string name="why_greeting">Es tu <b>%1$d.ª apertura de %2$s</b> hoy: solo te saludo.</string>
+    <string name="why_question">Es tu <b>%1$d.ª apertura de %2$s</b> hoy. A partir de la 2.ª, Halia te pregunta a qué vienes.</string>
+    <string name="why_wait">Es tu <b>%1$d.ª apertura de %2$s</b> hoy. A partir de la %3$d.ª, Halia te pide una pequeña espera antes de entrar.</string>
+    <string name="why_challenge">Es tu <b>%1$d.ª apertura de %2$s</b> hoy. A partir de la %3$d.ª, Halia te pide un pequeño reto antes de entrar.</string>
+    <string name="why_challenge_night">Es tu <b>%1$d.ª apertura de %2$s</b> hoy. De %3$s a %4$s, Halia te pide un pequeño reto antes de entrar.</string>
+    <string name="why_schedule">Estás en tu horario <b>%1$s</b>. Mientras dura, esperas %2$d segundos y entras 5 minutos.</string>
+    <string name="why_time_up">Se ha acabado <b>el tiempo que elegiste</b> en %1$s.</string>
+    <string name="why_quota">Has visto <b>%1$d vídeos</b> en %2$s, el cupo de una sesión.</string>
     <string name="why_blocked">Estás en tu horario <b>%1$s</b>. Mientras dura, %2$s no se abre.</string>
-    <string name="why_usual">Normalmente</string>
-    <string name="why_second">Si vuelves en menos de 10 minutos</string>
-    <string name="why_over_goal">Pasada tu meta del día</string>
-    <string name="why_night">De %1$s a %2$s</string>
-    <string name="why_focus">En tu horario «%1$s»</string>
-    <string name="why_seconds">%1$d s</string>
-    <string name="why_seconds_or">%1$d s, o %2$d s a la tercera</string>
-    <string name="why_seconds_short">%1$d s como poco, y entras 5 min</string>
-    <string name="why_focus_seconds">%1$d s, y entras 5 min</string>
-    <string name="why_double">El doble</string>
+    <string name="why_open">%1$d.ª vez</string>
+    <string name="why_opens">De la %1$d.ª a la %2$d.ª</string>
+    <string name="why_opens_from">Desde la %1$d.ª</string>
+    <string name="why_or_night">%1$s, o de noche (de %2$s a %3$s)</string>
+    <string name="step_greeting">Saludo</string>
+    <string name="step_question">Pregunta</string>
+    <string name="step_wait">Espera</string>
+    <string name="step_challenge">Reto</string>
     <string name="why_now">Ahora</string>
-    <string name="why_where">La espera se cambia en Ajustes, en Pausas.</string>
+    <string name="why_where_level">Nivel %1$s: lo cambias en Ajustar %2$s.</string>
     <string name="why_where_schedule">Se cambia en Ajustes, en Horarios.</string>
     <string name="adjust_app">Ajustar %1$s</string>
     <string name="adjust_schedules">Ajustar horarios</string>

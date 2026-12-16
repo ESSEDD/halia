@@ -5,16 +5,17 @@ import app.halia.Samples
 import app.halia.Screenshots
 import app.halia.data.settings.FocusSchedule
 import app.halia.design.AppLook
+import app.halia.design.Sky
 import app.halia.domain.pause.PauseRules.Screen
 import app.halia.domain.pause.Purpose
 import app.halia.domain.pause.TimeOfDay
+import app.halia.pause.ChallengeContent
 import app.halia.pause.GoodNight
 import app.halia.pause.GoodNightScreen
 import app.halia.pause.NightHours
 import app.halia.pause.PauseActions
 import app.halia.pause.PauseScreen
 import app.halia.pause.PauseState
-import app.halia.pause.WaitRules
 import java.time.LocalTime
 import org.junit.Test
 
@@ -33,7 +34,7 @@ class PauseScreenshots : Screenshots() {
         screen: Screen,
         opens: Int,
         app: AppLook = Samples.instagram,
-        seconds: Int = 2,
+        seconds: Int = 0,
         isTimed: Boolean = true
     ) = PauseState(
         app = app,
@@ -48,7 +49,7 @@ class PauseScreenshots : Screenshots() {
         moreVideos = listOf(3, 5)
     )
 
-    private val longWait = state(Screen.WAIT, opens = 7, seconds = 10).copy(repeatCount = 3)
+    private val longWait = state(Screen.WAIT, opens = 7, seconds = 12)
 
     @Composable
     private fun Pause(
@@ -100,11 +101,45 @@ class PauseScreenshots : Screenshots() {
         Pause(longWait.copy(canSkip = true), TimeOfDay.NIGHT, leftMs = 6_000)
     }
 
+    private fun challenge(opens: Int, at: LocalTime) =
+        state(Screen.CHALLENGE, opens).copy(isNight = true, now = at, wordSeed = 0)
+
+    @Test
+    fun `a challenge at night`() {
+        val word = challenge(opens = 14, LocalTime.of(23, 40))
+        shot("11-word", TimeOfDay.NIGHT, word)
+        shot("11-purpose", TimeOfDay.NIGHT, challenge(opens = 15, LocalTime.of(0, 20)))
+        shot(
+            "11-why",
+            TimeOfDay.NIGHT,
+            word.copy(night = NightHours(23 * 60, 6 * 60)),
+            isExplained = true
+        )
+    }
+
+    @Test
+    fun `a challenge by day, with the keyboard open`() {
+        val word = challenge(opens = 12, LocalTime.of(17, 5)).copy(isNight = false)
+        sky("pause-11-typing", TimeOfDay.AFTERNOON, height = 560) {
+            Sky {
+                val actions = PauseActions({}, {}, {}, {})
+                ChallengeContent(word, TimeOfDay.AFTERNOON, actions, {}, isTyping = true, "SEB")
+            }
+        }
+        sky("pause-11-typed", TimeOfDay.NIGHT) {
+            val purpose = challenge(opens = 15, LocalTime.of(0, 20))
+            Sky {
+                val actions = PauseActions({}, {}, {}, {})
+                ChallengeContent(purpose, TimeOfDay.NIGHT, actions, {}, false, "escribir a")
+            }
+        }
+    }
+
     @Test
     fun `the time is up`() = shot(
         "5-time-up",
         TimeOfDay.AFTERNOON,
-        state(Screen.TIME_UP, opens = 4),
+        state(Screen.TIME_UP, opens = 4, seconds = 2),
         leftMs = 1_000
     )
 
@@ -140,7 +175,7 @@ class PauseScreenshots : Screenshots() {
     fun `the explanation`() = shot(
         "9-why",
         TimeOfDay.SUNSET,
-        longWait.copy(rules = WaitRules(night = NightHours(23 * 60, 7 * 60))),
+        longWait.copy(night = NightHours(23 * 60, 6 * 60)),
         leftMs = 6_000,
         isExplained = true
     )

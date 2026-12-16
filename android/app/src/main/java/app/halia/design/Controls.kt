@@ -206,7 +206,7 @@ fun HaliaField(
                         .padding(horizontal = 18.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Box(Modifier.weight(1f)) {
+                    Box(Modifier.weight(1f), propagateMinConstraints = true) {
                         if (value.isEmpty()) Text(placeholder, color = colors.sub, style = style)
                         text()
                     }

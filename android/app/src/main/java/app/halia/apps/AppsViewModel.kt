@@ -35,6 +35,7 @@ class AppsViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), null)
 
     private fun read(): List<AppState> {
+        val settings = data.settings.value
         val today = days.today().apps
         val minutes = ShareOut.minutes(today.mapValues { it.value.usageSeconds })
         return looks.all().map { look ->
@@ -45,7 +46,9 @@ class AppsViewModel @Inject constructor(
                 minutes = minutes[app] ?: 0,
                 opens = tally.opens,
                 stayedOut = tally.stayedOut,
-                settings = data.settings.value.chosen(app),
+                settings = settings.chosen(app),
+                generalLevel = settings.pause.level,
+                night = settings.night.takeIf { it.enabled },
                 isAdded = supervised.isCustom(app),
                 hasSession = data.sessions.isActive(app)
             )

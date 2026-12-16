@@ -28,12 +28,13 @@ import app.halia.design.StatusRow
 import app.halia.design.SwitchRow
 import app.halia.words.clock
 import app.halia.words.duration
+import app.halia.words.title
 
 enum class Permission { ACCESSIBILITY, OVERLAY, BATTERY, NOTIFICATIONS }
 
 /** Where the rows of the settings lead. */
 data class SettingsLinks(
-    val pauses: () -> Unit,
+    val level: () -> Unit,
     val night: () -> Unit,
     val goal: () -> Unit,
     val schedules: () -> Unit,
@@ -94,9 +95,12 @@ private fun General(settings: Settings, links: SettingsLinks, onSummaries: (Bool
         rows = arrayOf(
             {
                 LinkRow(
-                    stringResource(R.string.pauses),
-                    stringResource(R.string.pauses_summary, settings.pause.seconds),
-                    onClick = links.pauses
+                    stringResource(R.string.level),
+                    stringResource(
+                        R.string.level_summary,
+                        stringResource(settings.pause.level.title)
+                    ),
+                    onClick = links.level
                 )
             },
             {
@@ -138,7 +142,7 @@ private fun General(settings: Settings, links: SettingsLinks, onSummaries: (Bool
 
 private fun Resources.nightSummary(settings: Settings): String {
     val night = settings.night
-    return if (night.enabled && night.longerPause) {
+    return if (night.enabled) {
         getString(R.string.night_summary, clock(night.startMinutes), clock(night.endMinutes))
     } else {
         getString(R.string.night_off)

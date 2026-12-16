@@ -27,7 +27,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 
-private val CardShape = RoundedCornerShape(26.dp)
+internal val CardShape = RoundedCornerShape(26.dp)
 
 /** A white card: a soft shadow in light, none in dark. */
 @Composable

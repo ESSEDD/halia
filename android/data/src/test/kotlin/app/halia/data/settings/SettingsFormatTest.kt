@@ -2,6 +2,7 @@ package app.halia.data.settings
 
 import androidx.datastore.core.CorruptionException
 import app.halia.data.JsonSerializer
+import app.halia.domain.pause.Level
 import java.io.ByteArrayOutputStream
 import java.time.LocalDateTime
 import kotlinx.coroutines.test.runTest
@@ -22,11 +23,13 @@ class SettingsFormatTest {
         theme = Theme.DARK,
         stoppedAtMs = 1_000,
         dailyGoalMinutes = 45,
-        pause = PauseSettings(6, false),
-        night = NightSettings(true, 60, 420, false),
+        pause = PauseSettings(Level.FIRM, false),
+        night = NightSettings(false, 60, 420),
         timerIndicator = 1,
         summaries = true,
-        apps = mapOf("org.example" to AppSettings(false, false, false, true, true, 5)),
+        apps = mapOf(
+            "org.example" to AppSettings(false, false, false, true, true, 5, Level.GENTLE, false)
+        ),
         customApps = listOf(CustomApp("org.example", "Example")),
         focusSchedules = listOf(
             FocusSchedule("id", "Work", 1, 31, 540, 840, false, setOf("org.example"), false)
@@ -61,7 +64,7 @@ class SettingsFormatTest {
     }
 
     @Test
-    fun `defaults are the v1 ones`() {
+    fun `what Halia does until the user says otherwise`() {
         val settings = Settings()
         with(settings.app("com.instagram.android")) {
             assertTrue(pause && blockShortForm && blockExplore && sessionTimer)
@@ -75,8 +78,8 @@ class SettingsFormatTest {
         }
         assertFalse(settings.app("com.twitter.android").pause)
         assertFalse(settings.app("com.reddit.frontpage").pause)
-        assertEquals(NightSettings(false, 23 * 60, 8 * 60, true), settings.night)
-        assertEquals(PauseSettings(2, true), settings.pause)
+        assertEquals(NightSettings(true, 23 * 60, 6 * 60), settings.night)
+        assertEquals(PauseSettings(Level.BALANCED, true), settings.pause)
     }
 
     @Test

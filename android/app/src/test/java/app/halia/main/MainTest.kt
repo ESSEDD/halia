@@ -13,6 +13,7 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import app.halia.AppTargets
 import app.halia.HaliaApp
 import app.halia.MainActivity
 import app.halia.data.settings.CustomApp
@@ -20,10 +21,12 @@ import app.halia.data.settings.FocusSchedule
 import app.halia.data.settings.Settings
 import app.halia.data.settings.Theme
 import app.halia.domain.history.HistoryEvent
+import app.halia.domain.pause.Level
 import java.time.Duration
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -134,17 +137,47 @@ class MainTest {
     }
 
     @Test
-    fun `a longer pause is immediate and a shorter one waits`() {
+    fun `raising the level is immediate and lowering it waits`() {
         open()
         openTab("Ajustes")
-        press("Pausas")
-        press("6 segundos")
-        assertEquals(6, settings.pause.seconds)
-        press("2 segundos")
-        assertEquals(6, settings.pause.seconds)
+        press("Nivel de las pausas")
+        press("Firme")
+        assertEquals(Level.FIRM, settings.pause.level)
+        press("Suave")
+        assertEquals(Level.FIRM, settings.pause.level)
         waitHalfAMinute()
         press("Cambiarlo")
-        assertEquals(2, settings.pause.seconds)
+        assertEquals(Level.GENTLE, settings.pause.level)
+    }
+
+    @Test
+    fun `an app can have its own level, and going back to a lower general one waits`() {
+        open()
+        openTab("Apps")
+        press("Added")
+        press("Nivel")
+        press("Firme")
+        assertEquals(Level.FIRM, settings.level(ADDED))
+        assertEquals(Level.BALANCED, settings.pause.level)
+        press("El general")
+        assertEquals(Level.FIRM, settings.level(ADDED))
+        waitHalfAMinute()
+        press("Cambiarlo")
+        assertEquals(Level.BALANCED, settings.level(ADDED))
+        assertNull(settings.chosen(ADDED).level)
+    }
+
+    @Test
+    fun `the challenge at night goes away in one app after the wait`() {
+        open()
+        openTab("Apps")
+        press("Added")
+        press("De noche, de 23:00 a 6:00")
+        assertTrue(settings.hasNightChallenge(ADDED))
+        waitHalfAMinute()
+        press("Cambiarlo")
+        assertFalse(settings.hasNightChallenge(ADDED))
+        assertTrue(settings.hasNightChallenge(AppTargets.INSTAGRAM))
     }
 
     @Test

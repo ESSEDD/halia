@@ -6,6 +6,8 @@ import app.halia.R
 import app.halia.data.settings.FocusSchedule
 import app.halia.data.settings.Settings
 import app.halia.design.AppLook
+import app.halia.domain.pause.Level
+import app.halia.words.text
 
 /**
  * Something that makes Halia do less. It waits 30 seconds, so that a moment of haste does not
@@ -57,14 +59,22 @@ sealed interface Lowering {
         )
     }
 
-    data class ShorterPause(val seconds: Int) : Lowering {
-        override fun applyTo(settings: Settings) =
-            settings.copy(pause = settings.pause.copy(seconds = seconds))
+    /**
+     * @property app null for the general level.
+     * @property level null to follow the general one, which is [effective].
+     */
+    data class LowerLevel(override val app: AppLook?, val level: Level?, val effective: Level) :
+        Lowering {
+        override fun applyTo(settings: Settings) = settings.withLevel(app?.packageName, level)
     }
 
-    data object ShorterNight : Lowering {
-        override fun applyTo(settings: Settings) =
+    /** @property app null for all of them. */
+    data class RemoveNightChallenge(override val app: AppLook? = null) : Lowering {
+        override fun applyTo(settings: Settings) = if (app == null) {
             settings.copy(night = settings.night.copy(enabled = false))
+        } else {
+            settings.withApp(app.packageName) { it.copy(nightChallenge = false) }
+        }
     }
 
     /** @property after null to delete it. */
@@ -155,13 +165,23 @@ fun Resources.words(lowering: Lowering): LoweringWords {
             getString(R.string.lower_remove_effect, name)
         )
 
-        is Lowering.ShorterPause -> change(
-            getString(R.string.lower_wait),
-            getString(R.string.lower_wait_effect, lowering.seconds)
+        is Lowering.LowerLevel -> change(
+            if (lowering.app == null) {
+                getString(R.string.lower_level)
+            } else {
+                getString(R.string.lower_level_app, name)
+            },
+            getString(lowering.effective.text(hasNight = false))
         )
 
-        Lowering.ShorterNight ->
-            change(getString(R.string.lower_night), getString(R.string.lower_night_effect))
+        is Lowering.RemoveNightChallenge -> change(
+            if (lowering.app == null) {
+                getString(R.string.lower_night)
+            } else {
+                getString(R.string.lower_night_app, name)
+            },
+            getString(R.string.lower_night_effect)
+        )
 
         is Lowering.WeakenSchedule -> change(
             getString(R.string.schedule_switch, lowering.before.name),
