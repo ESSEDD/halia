@@ -39,6 +39,10 @@ android {
         buildConfig = true
     }
 
+    testOptions {
+        unitTests.isIncludeAndroidResources = true // Robolectric opens the real screens
+    }
+
     // DataStore brings a native library for sharing a file between processes. Halia has only one,
     // and devices with 16 kB memory pages warn about the library when the app opens.
     packaging {
@@ -57,7 +61,8 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime)
     implementation(libs.kotlinx.coroutines.android)
 
-    testDebugImplementation(libs.junit)
+    testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
 }
 
 // Existing v1 code predates ktlint. Its current violations are recorded in a
