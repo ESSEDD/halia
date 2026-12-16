@@ -172,23 +172,40 @@ class ServiceTest {
         phone.send(TYPE_VIEW_CLICKED, AppTargets.YOUTUBE, tab)
         phone.wait(Duration.ofMillis(200))
         assertEquals(listOf(GLOBAL_ACTION_BACK), phone.globalActions)
-        assertTrue(phone.overlayTexts.any { "Shorts bloqueados" in it })
+        assertTrue(phone.overlayTexts.any { "Shorts, escondido" in it })
+    }
+
+    @Test
+    fun `a tap on the cover of the Shorts tab says why, and is counted once`() {
+        data.sessions.startTimed(AppTargets.YOUTUBE, 5)
+        phone.open(AppTargets.YOUTUBE, capturedScreen("youtube-home", AppTargets.YOUTUBE))
+        repeat(2) {
+            phone.tapOverlay("Shorts, escondido")
+            val screen = phone.openedScreen()
+            assertEquals(true, screen?.getBooleanExtra(TimePromptActivity.EXTRA_HIDDEN, false))
+            // Back in the app, the cover is there again and there is no pause
+            phone.openOwn()
+            phone.wait(Duration.ofSeconds(5))
+            phone.open(AppTargets.YOUTUBE, capturedScreen("youtube-home", AppTargets.YOUTUBE))
+            assertNull(phone.openedPause())
+        }
+        assertEquals(1, today().getValue(AppTargets.YOUTUBE).blocks)
     }
 
     @Test
     fun `the Shorts shelf is covered`() {
         data.sessions.startTimed(AppTargets.YOUTUBE, 5)
         phone.open(AppTargets.YOUTUBE, capturedScreen("youtube-home-shelf", AppTargets.YOUTUBE))
-        assertTrue("${phone.overlayTexts}", "Shorts en pausa" in phone.overlayTexts)
+        assertTrue("${phone.overlayTexts}", "Shorts, escondido" in phone.overlayTexts)
         phone.open(LAUNCHER)
-        assertTrue("${phone.overlayTexts}", "Shorts en pausa" !in phone.overlayTexts)
+        assertTrue("${phone.overlayTexts}", "Shorts, escondido" !in phone.overlayTexts)
     }
 
     @Test
     fun `the Explore grid is covered`() {
         data.sessions.startTimed(AppTargets.INSTAGRAM, 5)
         phone.open(AppTargets.INSTAGRAM, capturedScreen("instagram-explore", AppTargets.INSTAGRAM))
-        assertTrue("${phone.overlayTexts}", "Explorar en pausa" in phone.overlayTexts)
+        assertTrue("${phone.overlayTexts}", "Explorar, escondido" in phone.overlayTexts)
     }
 
     @Test
@@ -218,7 +235,7 @@ class ServiceTest {
         phone.wait(Duration.ofMillis(1_100))
         assertEquals(listOf(GLOBAL_ACTION_BACK), phone.globalActions)
         assertEquals(1, today().getValue(AppTargets.YOUTUBE).blocks)
-        assertTrue(phone.overlayTexts.any { "Scroll detenido en Shorts" in it })
+        assertTrue(phone.overlayTexts.any { "aquí paro" in it })
     }
 
     @Test

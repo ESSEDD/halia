@@ -64,6 +64,9 @@ object PauseRules {
         /** A focus window blocks the app: only a way out. */
         FOCUS_BLOCK,
 
+        /** Reels or Shorts, which the user chose to hide. Out of there, not out of the app. */
+        HIDDEN,
+
         /** The videos of the session ran out. */
         QUOTA,
         TIME_UP,

@@ -14,6 +14,7 @@ import app.halia.data.HaliaData
 import app.halia.design.HaliaTheme
 import app.halia.design.countdown
 import app.halia.design.skyColors
+import app.halia.domain.pause.PauseRules.Screen
 import app.halia.domain.pause.TimeOfDay
 import app.halia.main.Tab
 import app.halia.pause.GoodNightScreen
@@ -28,7 +29,7 @@ import kotlinx.coroutines.launch
 
 /**
  * The pause that the service puts on top of an app: on opening it, when its time or its videos run
- * out and during a schedule. It leads back to the app or to the home screen.
+ * out, during a schedule and where Reels or Shorts would open. It leads back to the app or to the home screen.
  */
 @AndroidEntryPoint
 class TimePromptActivity : ComponentActivity() {
@@ -61,7 +62,8 @@ class TimePromptActivity : ComponentActivity() {
         app = intent.getStringExtra(EXTRA_PACKAGE) ?: AppTargets.INSTAGRAM,
         isTimeUp = intent.getBooleanExtra(EXTRA_IS_TIME_UP, false),
         videos = intent.getIntExtra(EXTRA_VIDEO_QUOTA, 0),
-        isBlocked = intent.getBooleanExtra(EXTRA_FOCUS_BLOCK, false)
+        isBlocked = intent.getBooleanExtra(EXTRA_FOCUS_BLOCK, false),
+        isHidden = intent.getBooleanExtra(EXTRA_HIDDEN, false)
     )
 
     @Composable
@@ -101,18 +103,21 @@ class TimePromptActivity : ComponentActivity() {
 
     private fun leave() {
         if (!viewModel.leave()) return
-        startActivity(
-            Intent(Intent.ACTION_MAIN)
-                .addCategory(Intent.CATEGORY_HOME)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        )
+        // Out of Reels, not out of the app: it is right behind
+        if (viewModel.state?.screen != Screen.HIDDEN) {
+            startActivity(
+                Intent(Intent.ACTION_MAIN)
+                    .addCategory(Intent.CATEGORY_HOME)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
+        }
         finishAndRemoveTask()
     }
 
     /** Opens Halia on what explains this pause. */
     private fun adjust(state: PauseState) {
         val halia = Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        if (state.focus != null) {
+        if (state.focus != null && state.screen != Screen.HIDDEN) {
             halia.putExtra(MainActivity.EXTRA_TAB, Tab.SETTINGS.ordinal)
         } else {
             halia.putExtra(MainActivity.EXTRA_APP, state.app.packageName)
@@ -125,6 +130,7 @@ class TimePromptActivity : ComponentActivity() {
         const val EXTRA_PACKAGE = "extra_package"
         const val EXTRA_IS_TIME_UP = "extra_is_time_up"
         const val EXTRA_FOCUS_BLOCK = "extra_focus_block"
+        const val EXTRA_HIDDEN = "extra_hidden"
         const val EXTRA_VIDEO_QUOTA = "extra_video_quota"
     }
 }

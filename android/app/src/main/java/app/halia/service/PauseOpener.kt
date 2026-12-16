@@ -17,22 +17,29 @@ class PauseOpener @Inject constructor(
 
     private val cooldown = ActionCooldown()
 
+    /** Where Reels or Shorts would open. No cooldown: it only follows a tap. */
+    fun openHidden(pkg: String) = start(pkg) { putExtra(TimePromptActivity.EXTRA_HIDDEN, true) }
+
     fun open(pkg: String, isTimeUp: Boolean, videoQuota: Int = 0, focusBlock: Boolean = false) {
         val now = SystemClock.elapsedRealtime()
         if (!cooldown.tryAcquire(now, ActionCooldown.PROMPT_MS)) return
-
-        overlays.hideAll()
-        val intent = Intent(service, TimePromptActivity::class.java).apply {
-            addFlags(
-                Intent.FLAG_ACTIVITY_NEW_TASK or
-                    Intent.FLAG_ACTIVITY_SINGLE_TOP or
-                    Intent.FLAG_ACTIVITY_CLEAR_TOP
-            )
-            putExtra(TimePromptActivity.EXTRA_PACKAGE, pkg)
+        start(pkg) {
             putExtra(TimePromptActivity.EXTRA_IS_TIME_UP, isTimeUp)
             putExtra(TimePromptActivity.EXTRA_VIDEO_QUOTA, videoQuota)
             putExtra(TimePromptActivity.EXTRA_FOCUS_BLOCK, focusBlock)
         }
+    }
+
+    private fun start(pkg: String, why: Intent.() -> Unit) {
+        overlays.hideAll()
+        val intent = Intent(service, TimePromptActivity::class.java)
+            .addFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK or
+                    Intent.FLAG_ACTIVITY_SINGLE_TOP or
+                    Intent.FLAG_ACTIVITY_CLEAR_TOP
+            )
+            .putExtra(TimePromptActivity.EXTRA_PACKAGE, pkg)
+            .apply(why)
         // The system can restrict the launch for a moment: nothing to do about it
         runCatching { service.startActivity(intent) }
     }

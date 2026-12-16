@@ -80,7 +80,7 @@ internal fun WhySheet(state: PauseState, onAdjust: () -> Unit, onClose: () -> Un
             )
             Title(title)
             Text(explanation(state), color = colors.sub)
-            if (state.screen != Screen.FOCUS_BLOCK) {
+            if (state.hasWait) {
                 Column(verticalArrangement = Arrangement.spacedBy(Halia.small)) {
                     LocalContext.current.resources.reasons(state).forEach { ReasonRow(it) }
                 }
@@ -92,8 +92,14 @@ internal fun WhySheet(state: PauseState, onAdjust: () -> Unit, onClose: () -> Un
 
 @Composable
 private fun WhereToChange(state: PauseState, onAdjust: () -> Unit, onClose: () -> Unit) {
-    val isSchedule = state.focus != null
-    Label(stringResource(if (isSchedule) R.string.why_where_schedule else R.string.why_where))
+    val isSchedule = state.focus != null && state.screen != Screen.HIDDEN
+    Label(
+        when {
+            isSchedule -> stringResource(R.string.why_where_schedule)
+            state.screen == Screen.HIDDEN -> stringResource(R.string.why_where_app, state.app.name)
+            else -> stringResource(R.string.why_where)
+        }
+    )
     Column(verticalArrangement = Arrangement.spacedBy(Halia.buttons)) {
         OutlinedPill(
             if (isSchedule) {
@@ -112,6 +118,11 @@ private fun explanation(state: PauseState): AnnotatedString {
     val name = state.app.name
     return when (state.screen) {
         Screen.FOCUS_BLOCK -> styledText(R.string.why_blocked, state.focus?.name.orEmpty(), name)
+        Screen.HIDDEN -> styledText(
+            R.string.why_hidden,
+            LocalContext.current.resources.shortForm(state),
+            name
+        )
         Screen.QUOTA -> styledText(R.string.why_quota, state.videos, name)
         Screen.TIME_UP -> styledText(R.string.why_time_up, name)
         else -> styledText(R.string.why_opening, state.opensToday.coerceAtLeast(1), name)

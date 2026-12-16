@@ -124,6 +124,14 @@ class PauseScreenshots : Screenshots() {
     )
 
     @Test
+    fun `where Reels and Shorts would open`() {
+        shot("10-reels", TimeOfDay.AFTERNOON, state(Screen.HIDDEN, opens = 4))
+        sky("pause-10-shorts", TimeOfDay.AFTERNOON) {
+            Pause(state(Screen.HIDDEN, opens = 3, Samples.youtube), TimeOfDay.AFTERNOON)
+        }
+    }
+
+    @Test
     fun `late, after deciding not to go in`() = sky("pause-8-good-night", TimeOfDay.NIGHT) {
         GoodNightScreen(GoodNight(stayedOut = 5, minutes = 65)) {}
     }

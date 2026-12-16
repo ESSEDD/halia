@@ -1,12 +1,9 @@
 package app.halia.service
 
 import android.accessibilityservice.AccessibilityService
-import app.halia.ButtonBlockerOverlay
-import app.halia.ExploreBlockerOverlay
-import app.halia.PrefsManager
-import app.halia.SessionTimerOverlay
-import app.halia.StatsManager
-import app.halia.SupervisedApps
+import app.halia.Recorder
+import app.halia.data.HaliaData
+import app.halia.design.dp
 import dagger.hilt.android.scopes.ServiceScoped
 import javax.inject.Inject
 
@@ -14,25 +11,26 @@ import javax.inject.Inject
 @ServiceScoped
 class ServiceOverlays @Inject constructor(
     service: AccessibilityService,
-    prefs: PrefsManager,
-    stats: StatsManager,
-    supervised: SupervisedApps
+    data: HaliaData,
+    recorder: Recorder
 ) {
 
-    /** Over the Reels / Shorts tab. Also shows the short messages. */
-    val tab = ButtonBlockerOverlay(service, stats, supervised)
+    private val colors = { service.overlayColors(data) }
+
+    /** Over the Reels / Shorts tab. */
+    val tab = TabCover(service, recorder, colors)
 
     /** Over Instagram's recommendation grid. */
-    val explore = ExploreBlockerOverlay(service)
+    val explore = PanelCover(service, colors)
 
     /** Over the Shorts shelf in YouTube's feeds. */
-    val shelf = ExploreBlockerOverlay(
-        service,
-        minHeightPx = (MIN_SHELF_HEIGHT_DP * service.resources.displayMetrics.density).toInt()
-    )
+    val shelf = PanelCover(service, colors, minHeight = service.dp(MIN_SHELF_HEIGHT_DP))
+
+    /** Short messages. */
+    val hint = Hint(service, colors, barTop = { tab.top })
 
     /** The time left in the session. */
-    val timer = SessionTimerOverlay(service, prefs)
+    val timer = TimeLeft(service, data, colors)
 
     /** Hides everything but the time left. */
     fun hideBlockers() {
@@ -47,6 +45,6 @@ class ServiceOverlays @Inject constructor(
     }
 
     private companion object {
-        const val MIN_SHELF_HEIGHT_DP = 36
+        const val MIN_SHELF_HEIGHT_DP = 36f
     }
 }

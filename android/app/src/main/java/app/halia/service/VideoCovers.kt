@@ -1,11 +1,13 @@
 package app.halia.service
 
+import android.accessibilityservice.AccessibilityService
 import android.graphics.Rect
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityNodeInfo
 import app.halia.AccessibilityScreenNode
 import app.halia.AppTargets
-import app.halia.PrefsManager
+import app.halia.R
+import app.halia.data.HaliaData
 import app.halia.detection.Bounds
 import app.halia.detection.InstagramSensor
 import app.halia.detection.ScreenNode
@@ -17,9 +19,11 @@ import javax.inject.Inject
 /** Finds what leads to endless videos and puts a cover over it. */
 @ServiceScoped
 class VideoCovers @Inject constructor(
-    private val prefs: PrefsManager,
+    private val service: AccessibilityService,
+    private val data: HaliaData,
     private val screen: ActiveScreen,
-    private val overlays: ServiceOverlays
+    private val overlays: ServiceOverlays,
+    private val pause: PauseOpener
 ) {
 
     /** The feed under the cover of the Shorts shelf: swipes on the cover are passed on to it. */
@@ -30,6 +34,7 @@ class VideoCovers @Inject constructor(
     var onShelfSwiped: () -> Unit = {}
 
     init {
+        overlays.tab.onTap = pause::openHidden
         overlays.shelf.onSwipe = { forward ->
             shelfFeed?.performAction(
                 if (forward) {
@@ -41,7 +46,7 @@ class VideoCovers @Inject constructor(
             onShelfSwiped()
         }
         overlays.shelf.onTap = {
-            overlays.tab.showHint("Shorts en pausa · Tu atención vale más")
+            overlays.hint.show(hiddenName(R.string.shorts))
         }
     }
 
@@ -76,8 +81,11 @@ class VideoCovers @Inject constructor(
         shelfFeed = (shelf.feed as? AccessibilityScreenNode)?.info
         overlays.shelf.showOver(
             shelf.area.toRect(),
-            "Shorts en pausa",
-            "Esta estantería está oculta. Desliza para seguir con tus vídeos."
+            PanelCover.Words(
+                name = hiddenName(R.string.shorts),
+                title = service.getString(R.string.shorts_title),
+                text = service.getString(R.string.shelf_text)
+            )
         )
     }
 
@@ -87,7 +95,7 @@ class VideoCovers @Inject constructor(
      * As soon as the user types a search, the hint disappears and the panel hides.
      */
     fun coverExplore(force: Boolean) {
-        if (!prefs.blockInstagramExplore || screen.isLandscape) {
+        if (!data.settings.value.app(AppTargets.INSTAGRAM).blockExplore || screen.isLandscape) {
             overlays.explore.hide()
             overlays.shelf.hide()
             return
@@ -105,11 +113,15 @@ class VideoCovers @Inject constructor(
         }
         overlays.explore.showOver(
             grid.toRect(),
-            "Explorar en pausa",
-            "La cuadrícula de recomendaciones está oculta. " +
-                "Usa la búsqueda de arriba para encontrar algo concreto."
+            PanelCover.Words(
+                name = hiddenName(R.string.explore),
+                title = service.getString(R.string.explore_title),
+                text = service.getString(R.string.explore_text)
+            )
         )
     }
+
+    private fun hiddenName(name: Int) = service.getString(R.string.hidden, service.getString(name))
 
     private fun Bounds.toRect() = Rect(left, top, right, bottom)
 

@@ -4,12 +4,14 @@ import android.accessibilityservice.AccessibilityService
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
-import app.halia.StatsManager
-import app.halia.SupervisedApps
+import app.halia.R
+import app.halia.Recorder
 import app.halia.domain.foreground.ForegroundTracker
 import app.halia.domain.history.Block
+import app.halia.domain.history.HistoryEvent
 import app.halia.domain.shortform.ActionCooldown
 import app.halia.domain.shortform.ShortFormRules
+import app.halia.wait.shortFormName
 import dagger.hilt.android.scopes.ServiceScoped
 import javax.inject.Inject
 
@@ -17,8 +19,7 @@ import javax.inject.Inject
 @ServiceScoped
 class VideoExit @Inject constructor(
     private val service: AccessibilityService,
-    private val stats: StatsManager,
-    private val supervised: SupervisedApps,
+    private val recorder: Recorder,
     private val foreground: ForegroundTracker,
     private val overlays: ServiceOverlays
 ) {
@@ -31,7 +32,7 @@ class VideoExit @Inject constructor(
         pkg,
         Block.NEXT_VIDEO,
         AccessibilityService.GLOBAL_ACTION_BACK,
-        "Scroll detenido en ${supervised.shortFormName(pkg)} · Tu atención vale más"
+        service.getString(R.string.next_video)
     )
 
     /** TikTok in strict mode: out of the app, since the feed is all there is. */
@@ -39,7 +40,7 @@ class VideoExit @Inject constructor(
         pkg,
         Block.FEED,
         AccessibilityService.GLOBAL_ACTION_HOME,
-        "Modo estricto · El feed de TikTok está en pausa"
+        service.getString(R.string.feed_hidden)
     )
 
     /** The Reels / Shorts tab was tapped before its cover appeared: back once the tap lands. */
@@ -48,8 +49,8 @@ class VideoExit @Inject constructor(
         handler.postDelayed({
             if (foreground.app == pkg) {
                 service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
-                overlays.tab.showHint(
-                    "${supervised.shortFormName(pkg)} bloqueados · Tu atención vale más"
+                overlays.hint.show(
+                    service.getString(R.string.hidden, service.getString(shortFormName(pkg)))
                 )
             }
         }, ShortFormRules.TAB_BACK_DELAY_MS)
@@ -59,9 +60,9 @@ class VideoExit @Inject constructor(
         if (!cooldown.tryAcquire(SystemClock.elapsedRealtime(), ActionCooldown.EXIT_MS)) {
             return false
         }
-        stats.recordBlocked(pkg, what)
+        recorder.record(pkg) { app, at -> HistoryEvent.Blocked(app, at, what) }
         service.performGlobalAction(action)
-        overlays.tab.showHint(hint)
+        overlays.hint.show(hint)
         return true
     }
 }

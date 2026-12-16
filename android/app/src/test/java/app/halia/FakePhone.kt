@@ -2,6 +2,7 @@ package app.halia
 
 import android.accessibilityservice.AccessibilityService
 import android.content.ComponentName
+import android.content.Intent
 import android.graphics.Rect
 import android.os.Looper
 import android.view.View
@@ -57,8 +58,15 @@ class FakePhone {
     val overlayTexts: List<String> get() = overlays.flatMap { it.texts() }
 
     /** The pause that the service opened since the last call, or null. */
-    fun openedPause(): ComponentName? =
-        shadowOf(RuntimeEnvironment.getApplication()).nextStartedActivity?.component
+    fun openedPause(): ComponentName? = openedScreen()?.component
+
+    fun openedScreen(): Intent? = shadowOf(RuntimeEnvironment.getApplication()).nextStartedActivity
+
+    /** Taps the overlay that TalkBack calls [label]. */
+    fun tapOverlay(label: String) {
+        overlays.single { it.contentDescription == label }.performClick()
+        idle()
+    }
 
     /** Puts [root] on screen without any event. Null: there is no active window. */
     fun show(root: AccessibilityNodeInfo?) = shadow.setRootInActiveWindow(root)

@@ -66,7 +66,7 @@ fun PauseScreen(
                 null -> Asking(state, time, wait, actions, { isAskingWhy = true }) { purpose = it }
                 else -> GoingIn(state, answer, wait, actions) { isAskingWhy = true }
             }
-            if (state.screen != Screen.FOCUS_BLOCK) WaitAnnouncement(wait)
+            if (state.hasWait) WaitAnnouncement(wait)
         }
         if (isAskingWhy) WhySheet(state, actions.onAdjust) { isAskingWhy = false }
     }
@@ -85,6 +85,9 @@ private fun Asking(
     PauseLayout(state, onWhy, buttons = {
         when {
             state.screen == Screen.FOCUS_BLOCK -> Unit
+
+            state.screen == Screen.HIDDEN ->
+                OutlinedPill(stringResource(R.string.adjust_app, state.app.name), actions.onAdjust)
 
             state.screen == Screen.QUOTA ->
                 MoreVideosButtons(state.moreVideos, wait, actions.onMoreVideos)
@@ -121,6 +124,11 @@ private fun wayOut(state: PauseState) = when (state.screen) {
     Screen.GREETING -> stringResource(R.string.greeting_out)
 
     Screen.QUESTION, Screen.WAIT -> stringResource(R.string.stay_out)
+
+    Screen.HIDDEN -> stringResource(
+        R.string.leave_app,
+        LocalContext.current.resources.shortForm(state)
+    )
 
     Screen.FOCUS_BLOCK, Screen.QUOTA, Screen.TIME_UP ->
         stringResource(R.string.leave_app, state.app.name)

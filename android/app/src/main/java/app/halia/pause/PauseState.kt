@@ -15,14 +15,16 @@ import java.time.LocalTime
  *
  * @property videos how many were watched, when that is what stopped the user; 0 otherwise.
  * @property isBlocked a focus window lets nobody in.
+ * @property isHidden the way to Reels or Shorts was tapped, and it is hidden. The app stays open.
  */
 data class PauseRequest(
     val app: String,
     val isTimeUp: Boolean = false,
     val videos: Int = 0,
-    val isBlocked: Boolean = false
+    val isBlocked: Boolean = false,
+    val isHidden: Boolean = false
 ) {
-    val isOpening: Boolean get() = !isTimeUp && !isBlocked
+    val isOpening: Boolean get() = !isTimeUp && !isBlocked && !isHidden
 }
 
 /**
@@ -57,6 +59,9 @@ data class PauseState(
             hasFriends = app.packageName in
                 listOf(AppTargets.INSTAGRAM, AppTargets.X, AppTargets.TIKTOK_GLOBAL)
         )
+
+    /** Going in is possible, later. */
+    val hasWait: Boolean get() = screen != Screen.FOCUS_BLOCK && screen != Screen.HIDDEN
 
     /** The longest session on offer. */
     val minutes: Int get() = if (onlyShort) PauseRules.SHORT_MINUTES else PauseRules.LONG_MINUTES

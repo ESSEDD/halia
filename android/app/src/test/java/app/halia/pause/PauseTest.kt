@@ -250,6 +250,27 @@ class PauseTest {
         assertEquals(APP, next.getStringExtra(MainActivity.EXTRA_APP))
     }
 
+    @Test
+    fun `where Reels would open, leaving goes back to Instagram`() {
+        val activity = open(AppTargets.INSTAGRAM) {
+            putExtra(TimePromptActivity.EXTRA_HIDDEN, true)
+        }
+        isShown("Reels, escondido")
+        press("Salir de Reels")
+        assertTrue(activity.isFinishing)
+        assertNull(shadowOf(activity).nextStartedActivity)
+    }
+
+    @Test
+    fun `where Reels would open, its setting is one tap away`() {
+        val activity = open(AppTargets.INSTAGRAM) {
+            putExtra(TimePromptActivity.EXTRA_HIDDEN, true)
+        }
+        press("Ajustar Instagram")
+        val next = shadowOf(activity).nextStartedActivity
+        assertEquals(AppTargets.INSTAGRAM, next.getStringExtra(MainActivity.EXTRA_APP))
+    }
+
     private companion object {
         const val APP = AppTargets.YOUTUBE
     }

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- What Halia says over other apps. %1$s is Reels or Shorts -->
+    <string name="hidden">%1$s, escondido</string>
+    <string name="reels_title">Aquí empiezan los vídeos que elige el algoritmo.</string>
+    <string name="reels_text">Tu inicio, las historias de tus amigos y tus mensajes siguen donde estaban.</string>
+    <string name="shorts_title">Los Shorts pasan de uno a otro sin que lo decidas.</string>
+    <string name="shorts_text">Lo que buscas sigue funcionando, y el vídeo que eliges se ve entero.</string>
+    <string name="why_hidden">Elegiste <b>esconder %1$s</b> en %2$s. La pestaña está tapada y Halia no te deja entrar por ella. Los vídeos que te mandan sí se ven.</string>
+    <string name="why_where_app">Se cambia en la pantalla de %1$s, en Halia.</string>
+
+    <string name="shelf_text">Desliza para seguir con tus vídeos.</string>
+    <string name="explore_title">Aquí está lo que elige el algoritmo.</string>
+    <string name="explore_text">Arriba puedes buscar a alguien o algo concreto.</string>
+
+    <string name="next_video">El siguiente lo elegiría el algoritmo, así que aquí paro.</string>
+    <string name="feed_hidden">Has elegido esconder el «Para ti»: TikTok es casi solo eso.</string>
+</resources>

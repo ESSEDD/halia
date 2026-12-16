@@ -40,6 +40,8 @@ class PauseReader @Inject constructor(
         return PauseState(
             app = looks.of(app),
             screen = when {
+                request.isHidden -> Screen.HIDDEN
+
                 // The window may have ended meanwhile
                 request.isBlocked && focus?.block == true -> Screen.FOCUS_BLOCK
 

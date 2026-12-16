@@ -1,6 +1,7 @@
 package app.halia.pause
 
 import android.content.res.Resources
+import app.halia.AppTargets
 import app.halia.R
 import app.halia.domain.pause.PauseRules.Screen
 import app.halia.domain.pause.Purpose
@@ -13,6 +14,8 @@ import app.halia.words.equivalence
 /** The small line over the title. */
 internal fun Resources.context(state: PauseState, time: TimeOfDay): String = when (state.screen) {
     Screen.FOCUS_BLOCK -> getString(R.string.blocked, state.focus?.name.orEmpty())
+
+    Screen.HIDDEN -> getString(R.string.hidden, shortForm(state))
 
     Screen.QUOTA, Screen.TIME_UP -> getString(R.string.time_up)
 
@@ -38,6 +41,10 @@ internal fun Resources.title(state: PauseState): String {
         Screen.FOCUS_BLOCK ->
             getString(R.string.blocked_title, name, clock(state.focus?.end ?: 0))
 
+        Screen.HIDDEN -> getString(
+            if (isInstagram(state)) R.string.reels_title else R.string.shorts_title
+        )
+
         Screen.QUOTA -> getString(R.string.quota_title, state.videos)
 
         Screen.TIME_UP -> getString(R.string.time_up_title, name)
@@ -55,6 +62,9 @@ internal fun Resources.title(state: PauseState): String {
 internal fun Resources.details(state: PauseState): List<String> = when (state.screen) {
     Screen.FOCUS_BLOCK -> listOf(getString(R.string.blocked_text))
 
+    Screen.HIDDEN ->
+        listOf(getString(if (isInstagram(state)) R.string.reels_text else R.string.shorts_text))
+
     Screen.QUOTA ->
         listOfNotNull(getString(R.string.quota_none).takeIf { state.moreVideos.isEmpty() })
 
@@ -62,6 +72,12 @@ internal fun Resources.details(state: PauseState): List<String> = when (state.sc
 
     Screen.GREETING, Screen.QUESTION -> emptyList()
 }
+
+/** "Reels", "Shorts". */
+internal fun Resources.shortForm(state: PauseState) =
+    getString(shortFormName(state.app.packageName))
+
+private fun isInstagram(state: PauseState) = state.app.packageName == AppTargets.INSTAGRAM
 
 private fun Resources.minutesHere(minutes: Int): String? {
     if (minutes == 0) return null
@@ -101,7 +117,7 @@ internal val Purpose.context: Int
 /** "Sin Reels ni Explorar. Te aviso al acabar." */
 internal fun Resources.goingIn(state: PauseState): String {
     val hidden = listOfNotNull(
-        getString(shortFormName(state.app.packageName)).takeIf { state.settings.blockShortForm },
+        shortForm(state).takeIf { state.settings.blockShortForm },
         getString(R.string.explore).takeIf { state.settings.blockExplore }
     )
     return when (hidden.size) {

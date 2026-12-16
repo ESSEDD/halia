@@ -16,7 +16,7 @@ import kotlin.math.sin
 private const val CIRCLE = "M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"
 
 /** Halia's own icons: lines of one width on a grid of 24. */
-enum class HaliaIcon(path: String, width: Float = 1.8f) {
+enum class HaliaIcon(val path: String, val width: Float = 1.8f) {
     BACK("M15 6l-6 6 6 6"),
     FORWARD("M9 6l6 6-6 6"),
     PLUS("M12 5v14M5 12h14"),
