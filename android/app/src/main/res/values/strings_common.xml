@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Language and country of these texts: how dates are written -->
+    <string name="locale" translatable="false">es-ES</string>
+    <string name="back">Volver</string>
+</resources>

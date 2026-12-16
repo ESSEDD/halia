@@ -1,7 +1,15 @@
 # Only differences from detekt's defaults.
 complexity:
+  LongMethod:
+    ignoreAnnotated: ['Composable'] # a screen is one long description; ktlint keeps it readable
   LongParameterList:
     functionThreshold: 7 # rules take plain facts instead of Android objects
+    ignoreAnnotated: ['Composable']
+  TooManyFunctions:
+    ignoreAnnotated: ['Composable']
+naming:
+  FunctionNaming:
+    ignoreAnnotated: ['Composable']
 style:
   MagicNumber:
     active: false

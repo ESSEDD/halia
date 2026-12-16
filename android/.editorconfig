@@ -10,3 +10,5 @@ trim_trailing_whitespace = true
 
 [*.{kt,kts}]
 ktlint_code_style = android_studio
+# Composables are named like the thing they draw
+ktlint_function_naming_ignore_when_annotated_with = Composable

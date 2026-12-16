@@ -47,3 +47,16 @@ jobs:
 
       - name: detekt
         run: ./gradlew detekt
+
+      # The reference images are drawn on the developer's system. Text edges can differ here, so
+      # this shows the differences instead of failing.
+      - name: Screenshots
+        id: screenshots
+        continue-on-error: true
+        run: ./gradlew verifyRoborazziDebug
+
+      - uses: actions/upload-artifact@v4
+        if: steps.screenshots.outcome == 'failure'
+        with:
+          name: screenshot-differences
+          path: android/app/build/outputs/roborazzi

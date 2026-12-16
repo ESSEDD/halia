@@ -25,26 +25,26 @@ object AppTargets {
     fun canonicalKey(packageName: String): String =
         if (isTikTok(packageName)) TIKTOK_GLOBAL else packageName
 
-    fun isPackageInstalled(context: Context, packageName: String): Boolean {
-        return try {
-            val pm = context.packageManager
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                pm.getPackageInfo(packageName, PackageManager.PackageInfoFlags.of(0))
-            } else {
-                @Suppress("DEPRECATION")
-                pm.getPackageInfo(packageName, 0)
-            }
-            true
-        } catch (_: PackageManager.NameNotFoundException) {
-            false
+    /** The package [app] is installed as: TikTok has two. */
+    fun installed(context: Context, app: String): String =
+        if (isTikTok(app) && !isPackageInstalled(context, app)) TIKTOK_TRILL else app
+
+    fun isPackageInstalled(context: Context, packageName: String): Boolean = try {
+        val pm = context.packageManager
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            pm.getPackageInfo(packageName, PackageManager.PackageInfoFlags.of(0))
+        } else {
+            @Suppress("DEPRECATION")
+            pm.getPackageInfo(packageName, 0)
         }
+        true
+    } catch (_: PackageManager.NameNotFoundException) {
+        false
     }
 
-    fun isInstagramInstalled(context: Context): Boolean =
-        isPackageInstalled(context, INSTAGRAM)
+    fun isInstagramInstalled(context: Context): Boolean = isPackageInstalled(context, INSTAGRAM)
 
-    fun isYouTubeInstalled(context: Context): Boolean =
-        isPackageInstalled(context, YOUTUBE)
+    fun isYouTubeInstalled(context: Context): Boolean = isPackageInstalled(context, YOUTUBE)
 
     fun isTikTokInstalled(context: Context): Boolean =
         isPackageInstalled(context, TIKTOK_GLOBAL) || isPackageInstalled(context, TIKTOK_TRILL)
