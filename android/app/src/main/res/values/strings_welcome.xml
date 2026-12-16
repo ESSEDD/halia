@@ -42,7 +42,7 @@
     <string name="done_overlay_missing">Falta este, más corto</string>
     <string name="done_overlay">Activado</string>
     <string name="overlay_why">Con él, la pausa aparece al momento, encima de la app que abres.</string>
-    <string name="overlay_how">Activa el interruptor de <b>Halia</b>. Después, Atrás.</string>
+    <string name="overlay_how">Si ves una lista, toca <b>Halia</b>. Activa el interruptor y vuelve con Atrás.</string>
     <string name="overlay_skip">Seguir sin esto</string>
     <string name="overlay_open">Abrir ese permiso</string>
 
@@ -50,8 +50,8 @@
     <string name="battery_what">Un ajuste de Android llamado «Batería sin restricciones».</string>
     <string name="battery_why">Algunos móviles detienen a Halia para ahorrar batería, y entonces no te acompaña en tus apps.</string>
     <string name="battery_never">No gasto batería de más: solo trabajo cuando abres una de tus apps.</string>
-    <string name="battery_step_1">Toca <b>Batería</b>.</string>
-    <string name="battery_step_2">Elige <b>Sin restricciones</b>.</string>
+    <string name="battery_step_1">Toca <b>Batería</b> o <b>Uso de batería</b>.</string>
+    <string name="battery_step_2">Elige <b>Sin restricciones</b>. Si no lo ves, toca antes <b>Permitir en segundo plano</b>.</string>
     <string name="battery_open">Abrir ajustes de batería</string>
     <string name="battery_done_title">Hecho.\nAndroid no me detendrá.</string>
 
