@@ -1,12 +1,12 @@
 package app.halia.service
 
-import android.content.res.Configuration
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
 import android.view.accessibility.AccessibilityEvent
 import app.halia.BuildConfig
+import app.halia.ServiceSignal
 import app.halia.domain.foreground.ForegroundTracker
 import dagger.hilt.android.scopes.ServiceScoped
 import javax.inject.Inject
@@ -26,7 +26,9 @@ class Supervision @Inject constructor(
 ) {
 
     private val handler = Handler(Looper.getMainLooper())
-    private val recheck = Runnable { foreground.onRecheck(screen.app)?.let(::onForeground) }
+    private val recheck = Runnable {
+        foreground.onRecheck(screen.app, SystemClock.elapsedRealtime())?.let(::onForeground)
+    }
 
     fun start() {
         events.onlyWindows()
@@ -56,8 +58,11 @@ class Supervision @Inject constructor(
         guard.onScreenOff()
     }
 
-    fun onConfigurationChanged(config: Configuration) =
-        guard.onConfigurationChanged(foreground.app, config)
+    fun onSignal(signal: ServiceSignal) {
+        // Apps do not always say that they are back after the pause
+        if (signal is ServiceSignal.SessionGranted) scheduleRecheck()
+        guard.onSignal(signal)
+    }
 
     /**
      * Our overlay windows (shield, timer bar, hints) also fire window events but the user is still
@@ -66,14 +71,14 @@ class Supervision @Inject constructor(
     private fun onOwnWindow(event: AccessibilityEvent) {
         val name = event.className?.toString().orEmpty()
         if (!name.endsWith("Activity")) return
-        foreground.onOwnScreen()
+        foreground.onOwnScreen(SystemClock.elapsedRealtime())
         usage.stop("Halia screen ${name.substringAfterLast('.')}")
         if (name.endsWith("MainActivity") || name.endsWith("TimePromptActivity")) overlays.hideAll()
     }
 
     private fun onWindow(pkg: String) {
         if (BuildConfig.DEBUG) Log.d("Halia", "window: $pkg")
-        val entry = foreground.onWindow(pkg) { screen.app }
+        val entry = foreground.onWindow(pkg, SystemClock.elapsedRealtime()) { screen.app }
         if (entry != null) onForeground(entry)
         if (entry == null || !foreground.isSupervised(pkg)) scheduleRecheck()
     }

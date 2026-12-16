@@ -75,13 +75,12 @@ class AppGuard @Inject constructor(
         }
     }
 
-    /** The screen turns with [pkg] on it. */
-    fun onConfigurationChanged(pkg: String, config: Configuration) {
+    fun onConfigurationChanged(config: Configuration) {
         overlays.timer.onOrientationChanged()
         if (config.orientation == Configuration.ORIENTATION_LANDSCAPE) {
             overlays.hideBlockers()
-        } else if (pkg in supervised) {
-            shortForm.scan(pkg, force = true)
+        } else {
+            shortForm.rescan()
         }
     }
 

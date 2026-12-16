@@ -56,6 +56,9 @@ class ShortFormGuard @Inject constructor(
     /** Ends for good, with the service. */
     fun stop() = handler.removeCallbacksAndMessages(null)
 
+    /** Looks at the screen again, if it is the turn of any of its apps. */
+    fun rescan() = scan(foreground.app, force = true)
+
     /** Looks at the screen of [pkg], but not too often unless [force]. */
     fun scan(pkg: String, force: Boolean) {
         if (pkg == AppTargets.INSTAGRAM) covers.coverExplore(force) else covers.hideExplore()

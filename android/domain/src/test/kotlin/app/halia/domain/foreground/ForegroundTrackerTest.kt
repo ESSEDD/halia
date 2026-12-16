@@ -16,7 +16,9 @@ class ForegroundTrackerTest {
 
     private val tracker = ForegroundTracker(HALIA) { it == VIDEO || it == SOCIAL }
 
-    private fun window(app: String, active: String? = app) = tracker.onWindow(app) { active }
+    private fun window(app: String, active: String? = app, nowMs: Long = 0) =
+        tracker.onWindow(app, nowMs) { active }
+    private fun recheck(active: String?, nowMs: Long = 0) = tracker.onRecheck(active, nowMs)
     private fun content(app: String, nowMs: Long, active: String? = app) =
         tracker.onContent(app, nowMs) { active }
 
@@ -41,18 +43,18 @@ class ForegroundTrackerTest {
     @Test
     fun `the second look corrects a masked launch and a missed exit`() {
         window(LAUNCHER)
-        assertEquals(Entry(VIDEO, previous = LAUNCHER), tracker.onRecheck(VIDEO))
-        assertEquals(Entry(LAUNCHER, previous = VIDEO), tracker.onRecheck(LAUNCHER))
+        assertEquals(Entry(VIDEO, previous = LAUNCHER), recheck(VIDEO))
+        assertEquals(Entry(LAUNCHER, previous = VIDEO), recheck(LAUNCHER))
     }
 
     @Test
     fun `the second look changes nothing when there is nothing to correct`() {
         window(VIDEO)
         listOf(null, VIDEO, HALIA, "com.android.systemui", "some.inputmethod.latin").forEach {
-            assertNull(it, tracker.onRecheck(it))
+            assertNull(it, recheck(it))
         }
         window(LAUNCHER)
-        assertNull(tracker.onRecheck("another"))
+        assertNull(recheck("another"))
     }
 
     @Test
@@ -64,12 +66,44 @@ class ForegroundTrackerTest {
     @Test
     fun `content tells when the user is back from a screen of Halia`() {
         window(VIDEO)
-        tracker.onOwnScreen()
+        tracker.onOwnScreen(nowMs = 3_000)
+        content(VIDEO, nowMs = 4_000) // still opening: the active window is not to be trusted
+        assertTrue(tracker.isOwnScreenOpen)
         content(VIDEO, nowMs = 5_000, active = HALIA)
         assertTrue(tracker.isOwnScreenOpen)
         content(VIDEO, nowMs = 5_900) // it looks once a second at most
         assertTrue(tracker.isOwnScreenOpen)
         content(VIDEO, nowMs = 6_001)
+        assertFalse(tracker.isOwnScreenOpen)
+    }
+
+    @Test
+    fun `a late window of the app behind the pause is not a return`() {
+        window(VIDEO)
+        tracker.onOwnScreen(nowMs = 1_000)
+        assertNull(window(VIDEO, nowMs = 1_200)) // the pause is still opening
+        assertNull(window(VIDEO, active = HALIA, nowMs = 9_000))
+        assertNull(window(VIDEO, active = null, nowMs = 9_000))
+        assertNull(recheck(HALIA, nowMs = 9_500))
+        assertTrue(tracker.isOwnScreenOpen)
+    }
+
+    @Test
+    fun `a window that is really active ends the pause`() {
+        window(VIDEO)
+        tracker.onOwnScreen(nowMs = 1_000)
+        assertEquals(Entry(VIDEO, previous = VIDEO), window(VIDEO, nowMs = 9_000))
+        assertFalse(tracker.isOwnScreenOpen)
+        tracker.onOwnScreen(nowMs = 10_000)
+        assertEquals(Entry(LAUNCHER, previous = VIDEO), window(LAUNCHER, nowMs = 19_000))
+    }
+
+    @Test
+    fun `the second look ends the pause without any window`() {
+        window(VIDEO)
+        tracker.onOwnScreen(nowMs = 1_000)
+        assertNull(recheck(VIDEO, nowMs = 1_500))
+        assertEquals(Entry(VIDEO, previous = VIDEO), recheck(VIDEO, nowMs = 2_500))
         assertFalse(tracker.isOwnScreenOpen)
     }
 }

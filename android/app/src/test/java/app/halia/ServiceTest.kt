@@ -112,6 +112,53 @@ class ServiceTest {
         assertEquals(0, usedSeconds(AppTargets.YOUTUBE))
     }
 
+    @Test
+    fun `time on the pause is not time in the app, though its window comes late`() {
+        phone.open(AppTargets.YOUTUBE)
+        assertNotNull(phone.openedPause())
+        phone.openOwn()
+        phone.wait(Duration.ofSeconds(2))
+        phone.send(TYPE_WINDOW_STATE_CHANGED, AppTargets.YOUTUBE)
+        repeat(7) {
+            phone.content(AppTargets.YOUTUBE)
+            phone.wait(Duration.ofSeconds(1))
+        }
+        assertNull("The pause opens once", phone.openedPause())
+        phone.open(LAUNCHER)
+        phone.wait(Duration.ofSeconds(2))
+        assertEquals(0, usedSeconds(AppTargets.YOUTUBE))
+    }
+
+    @Test
+    fun `nor is it when the app is still the active window for a moment`() {
+        phone.open(AppTargets.YOUTUBE)
+        phone.openOwn()
+        phone.show(emptyScreen(AppTargets.YOUTUBE))
+        phone.send(TYPE_WINDOW_STATE_CHANGED, AppTargets.YOUTUBE)
+        phone.content(AppTargets.YOUTUBE)
+        phone.show(emptyScreen("app.halia"))
+        phone.wait(Duration.ofSeconds(8))
+        phone.open(LAUNCHER)
+        phone.wait(Duration.ofSeconds(2))
+        assertEquals(0, usedSeconds(AppTargets.YOUTUBE))
+    }
+
+    @Test
+    fun `after the pause the count starts, even if the app says nothing`() {
+        set(AppTargets.X) { it.copy(pause = true) }
+        listOf(AppTargets.YOUTUBE, AppTargets.X).forEach { app ->
+            phone.open(app)
+            phone.openOwn()
+            phone.wait(Duration.ofSeconds(8))
+            data.sessions.startTimed(app, 5)
+            phone.signals.send(ServiceSignal.SessionGranted(app))
+            phone.show(emptyScreen(app))
+            phone.wait(Duration.ofSeconds(30))
+            phone.open(LAUNCHER)
+            assertTrue("$app ${usedSeconds(app)}", usedSeconds(app) in 29..30)
+        }
+    }
+
     // --- Reels and Shorts ---
 
     @Test

@@ -3,7 +3,7 @@ package app.halia.domain.foreground
 /**
  * Knows which app is on screen. Android only says so through window events, and those can come
  * late, too early or for no reason, so some are checked against the window that is really active.
- * Rules as in v1. Packages are the only thing it looks at.
+ * Packages are the only thing it looks at. Times come from a monotonic clock in milliseconds.
  *
  * Not thread-safe: the accessibility service calls it from the main thread only.
  */
@@ -17,15 +17,17 @@ class ForegroundTracker(val ownPackage: String, val isSupervised: (String) -> Bo
     var isOwnScreenOpen: Boolean = false
         private set
 
-    private var lastOwnCheckMs = 0L
+    /** When Halia's screen opened, or when the content under it was last checked. */
+    private var ownCheckedMs = 0L
 
     /** [app] is on screen, and [previous] was before. */
     data class Entry(val app: String, val previous: String) {
         val isNew: Boolean get() = app != previous
     }
 
-    fun onOwnScreen() {
+    fun onOwnScreen(nowMs: Long) {
         isOwnScreenOpen = true
+        ownCheckedMs = nowMs
     }
 
     /**
@@ -34,7 +36,9 @@ class ForegroundTracker(val ownPackage: String, val isSupervised: (String) -> Bo
      * @param active reads the package of the active window (only called when needed).
      * @return null when the event is not to be trusted and has to be checked again shortly.
      */
-    fun onWindow(window: String, active: () -> String?): Entry? {
+    fun onWindow(window: String, nowMs: Long, active: () -> String?): Entry? {
+        // YouTube sends one once the pause is already over it: that is not the user coming back
+        if (isOwnScreenOpen && !(isOwnScreenSettled(nowMs) && active() == window)) return null
         // Some launchers and system components send window events while a supervised app is still
         // on screen (e.g. rapid taps on the shield)
         val leaving = !isSupervised(window) && isSupervised(app)
@@ -48,10 +52,14 @@ class ForegroundTracker(val ownPackage: String, val isSupervised: (String) -> Bo
      *
      * @return null when nothing changes.
      */
-    fun onRecheck(active: String?): Entry? {
+    fun onRecheck(active: String?, nowMs: Long): Entry? {
         if (active == null || active == ownPackage || isSystem(active)) return null
-        if (active == app || !(isSupervised(active) || isSupervised(app))) return null
-        return enter(active)
+        val isNews = if (isOwnScreenOpen) {
+            isOwnScreenSettled(nowMs)
+        } else {
+            active != app && (isSupervised(active) || isSupervised(app))
+        }
+        return if (isNews) enter(active) else null
     }
 
     /**
@@ -61,13 +69,16 @@ class ForegroundTracker(val ownPackage: String, val isSupervised: (String) -> Bo
      * @return null unless the app was not known to be on screen.
      */
     fun onContent(window: String, nowMs: Long, active: () -> String?): Entry? {
-        if (isOwnScreenOpen && nowMs - lastOwnCheckMs > OWN_CHECK_MS) {
-            lastOwnCheckMs = nowMs
+        if (isOwnScreenOpen && isOwnScreenSettled(nowMs)) {
+            ownCheckedMs = nowMs
             if (active() == window) isOwnScreenOpen = false
         }
         if (window == app) return null
         return Entry(window, previous = app).also { app = window }
     }
+
+    /** While Halia's screen opens, the active window can still be the app's for a moment. */
+    private fun isOwnScreenSettled(nowMs: Long) = nowMs - ownCheckedMs > OWN_CHECK_MS
 
     private fun enter(window: String): Entry {
         isOwnScreenOpen = false

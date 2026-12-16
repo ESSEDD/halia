@@ -71,7 +71,7 @@ class AntiScrollAccessibilityService : AccessibilityService() {
         val started = loadedSupervision.get()
         supervision = started
         // Not immediate: a screen finishes what it is doing before the service reacts
-        scope.launch { signals.collect(started.guard::onSignal) }
+        scope.launch { signals.collect(started::onSignal) }
         started.start()
     }
 
@@ -81,7 +81,7 @@ class AntiScrollAccessibilityService : AccessibilityService() {
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
-        supervision?.onConfigurationChanged(newConfig)
+        supervision?.guard?.onConfigurationChanged(newConfig)
     }
 
     override fun onInterrupt() {
