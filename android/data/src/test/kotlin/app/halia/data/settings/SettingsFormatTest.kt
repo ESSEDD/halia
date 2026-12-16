@@ -28,7 +28,8 @@ class SettingsFormatTest {
         timerIndicator = 1,
         summaries = true,
         apps = mapOf(
-            "org.example" to AppSettings(false, false, false, true, true, 5, Level.GENTLE, false)
+            "org.example" to
+                AppSettings(false, false, false, true, true, 5, Level.GENTLE, false, 45)
         ),
         customApps = listOf(CustomApp("org.example", "Example")),
         focusSchedules = listOf(

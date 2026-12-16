@@ -20,14 +20,17 @@ object Samples {
     val date: LocalDate = LocalDate.of(2030, 5, 12)
     val now: LocalDateTime = date.atTime(17, 5)
 
-    const val GOAL_MINUTES = 50
+    /** 50 minutes in all, for apps used for 38 today. YouTube has none. */
+    private val goals = mapOf(instagram to 25, tikTok to 10, forum to 15)
 
     /** As the welcome leaves them, with Reddit turned off afterwards. */
-    val settings: Settings = apps.fold(
-        Settings(onboardingDone = true, dailyGoalMinutes = GOAL_MINUTES)
-    ) { settings, app ->
-        settings.withApp(app.packageName) { it.copy(enabled = app != reddit, pause = true) }
+    val settings: Settings = apps.fold(Settings(onboardingDone = true)) { settings, app ->
+        settings.withApp(app.packageName) {
+            it.copy(enabled = app != reddit, pause = true, goalMinutes = goals[app])
+        }
     }
+
+    val goalsByApp = settings.goals(apps.map { it.packageName })
 
     /** 65 minutes and 14 opens, 5 of them not gone into. */
     val day: DaySummary = day(

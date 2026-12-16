@@ -25,7 +25,7 @@ class TodayReader @Inject constructor(
             now = LocalDateTime.now(),
             today = today,
             looks = looks.withUsed(today.apps.keys),
-            goalMinutes = data.settings.value.dailyGoalMinutes,
+            goals = data.settings.value.goals(looks.all().map { it.packageName }),
             stopped = if (Perms.isAccessibilityEnabled(context)) null else Stopped(since())
         )
     }

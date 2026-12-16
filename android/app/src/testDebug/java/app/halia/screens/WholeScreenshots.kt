@@ -27,8 +27,10 @@ class WholeScreenshots : Screenshots() {
 
     @Test
     fun today() = tab("tab-today", Tab.TODAY) {
-        val goal = Samples.GOAL_MINUTES
-        TodayScreen(TodayState.of(Samples.now, Samples.day, Samples.apps, goal, null)) {}
+        TodayScreen(
+            TodayState.of(Samples.now, Samples.day, Samples.apps, Samples.goalsByApp, null)
+        ) {
+        }
     }
 
     @Test

@@ -10,9 +10,12 @@ import app.halia.data.history.HistoryRepository
 import app.halia.data.session.AppSession
 import app.halia.data.session.SessionRepository
 import app.halia.data.settings.Settings
+import app.halia.domain.usage.HaliaDay
+import java.time.ZoneId
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
@@ -44,13 +47,27 @@ class HaliaData(private val context: Context) {
         scope
     )
 
-    val isLoaded: Boolean
-        get() = settings.isLoaded && sessions.store.isLoaded && history.isLoaded
-
-    suspend fun awaitLoaded() {
+    /** Everything is read and, the first time after an update, brought up to date. */
+    private val loading = scope.launch {
         settings.awaitLoaded()
         sessions.store.awaitLoaded()
         history.awaitLoaded()
+        if (settings.value.dailyGoalMinutes != null) {
+            settings.update { it.withGoalPerApp(lastWeekSeconds()) }
+        }
+    }
+
+    val isLoaded: Boolean get() = loading.isCompleted
+
+    suspend fun awaitLoaded() = loading.join()
+
+    private fun lastWeekSeconds(): Map<String, Int> {
+        val zone = ZoneId.systemDefault()
+        val today = HaliaDay.of(System.currentTimeMillis(), zone)
+        return history.value.days(today.minusDays(DAYS_IN_A_WEEK - 1), today, zone)
+            .flatMap { it.apps.entries }
+            .groupBy({ it.key }, { it.value.usageSeconds })
+            .mapValues { it.value.sum() }
     }
 
     private fun <T : Any> snapshotStore(name: String, serializer: KSerializer<T>, default: T) =
@@ -64,4 +81,8 @@ class HaliaData(private val context: Context) {
             default,
             scope
         )
+
+    private companion object {
+        const val DAYS_IN_A_WEEK = 7L
+    }
 }

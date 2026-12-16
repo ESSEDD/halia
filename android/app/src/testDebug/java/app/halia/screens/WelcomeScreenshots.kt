@@ -6,9 +6,10 @@ import app.halia.Screenshots
 import app.halia.apps.AppState
 import app.halia.design.Sky
 import app.halia.settings.Permissions
+import app.halia.welcome.AppGoal
 import app.halia.welcome.AppsStep
 import app.halia.welcome.BatteryStep
-import app.halia.welcome.GoalStep
+import app.halia.welcome.GoalsStep
 import app.halia.welcome.HelloStep
 import app.halia.welcome.PermissionsStep
 import app.halia.welcome.Pick
@@ -50,5 +51,19 @@ class WelcomeScreenshots : Screenshots() {
     fun battery() = step("6-battery") { BatteryStep(isUnrestricted = false, {}, {}) }
 
     @Test
-    fun goal() = step("7-goal") { GoalStep(Samples.GOAL_MINUTES, {}, {}) }
+    fun goals() {
+        val goals = listOf(
+            AppGoal(Samples.instagram, 25, average = 34),
+            AppGoal(Samples.youtube, null, average = 52),
+            AppGoal(Samples.tikTok, 10, average = 12),
+            AppGoal(Samples.forum, 15, average = 15)
+        )
+        step("7-goals") { GoalsStep(goals, isFirst = false, { _, _ -> }, {}) }
+        app("welcome-7-goals-first", height = 1_000) {
+            val first = goals.map { it.copy(minutes = 10, average = null) }
+            Sky {
+                GoalsStep(first, isFirst = true, { _, _ -> }, {}, Samples.tikTok.packageName)
+            }
+        }
+    }
 }

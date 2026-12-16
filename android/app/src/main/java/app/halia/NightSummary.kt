@@ -10,6 +10,7 @@ import app.halia.main.Tab
 import app.halia.today.TodayReader
 import app.halia.words.duration
 import app.halia.words.equivalence
+import app.halia.words.goalLine
 import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.LocalDateTime
@@ -59,6 +60,7 @@ class NightSummary @Inject constructor(
         val stayedOut = day.day.flatten().count { !it.wentIn }
         val times = res.getQuantityString(R.plurals.today_times, stayedOut, stayedOut)
         val text = listOfNotNull(
+            res.goalLine(day).takeIf { day.apps.any { it.over > 0 } },
             res.equivalence(day.minutes)?.let { res.getString(R.string.day_notification_like, it) },
             res.getString(R.string.day_notification_stayed_out, times).takeIf { stayedOut > 0 }
         ).joinToString(" ")

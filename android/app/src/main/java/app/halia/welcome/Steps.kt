@@ -13,8 +13,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -26,8 +31,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.halia.R
+import app.halia.apps.GoalChoice
+import app.halia.apps.GoalRow
 import app.halia.apps.whatHaliaDoes
 import app.halia.design.AppIcon
+import app.halia.design.AppLook
 import app.halia.design.AskScreen
 import app.halia.design.BasicRow
 import app.halia.design.CardLine
@@ -42,9 +50,12 @@ import app.halia.design.HaliaType
 import app.halia.design.Label
 import app.halia.design.NumberedSteps
 import app.halia.design.OutlinedPill
+import app.halia.design.RowsCard
 import app.halia.design.Say
+import app.halia.design.button
 import app.halia.design.styledText
-import app.halia.settings.GoalStepper
+import app.halia.domain.usage.Goals
+import app.halia.words.duration
 
 @Composable
 fun HelloStep(onNext: () -> Unit) = AskScreen(
@@ -123,25 +134,65 @@ private fun PickRow(pick: Pick, onPick: (Boolean) -> Unit) = BasicRow(
     leading = { AppIcon(pick.app.app, 40.dp) }
 ) { CheckLook(pick.isPicked) }
 
+/** @param open the app whose goal is being changed, for images. */
 @Composable
-fun GoalStep(minutes: Int, onChange: (Int) -> Unit, onFinish: () -> Unit) = AskScreen(buttons = {
+fun GoalsStep(
+    goals: List<AppGoal>,
+    isFirst: Boolean,
+    onChange: (AppLook, Int?) -> Unit,
+    onFinish: () -> Unit,
+    open: String? = null
+) = AskScreen(buttons = {
     CenteredNote(stringResource(R.string.first_goal_later))
     FilledPill(stringResource(R.string.first_goal_start), onFinish)
 }) {
+    var changing by rememberSaveable { mutableStateOf(open) }
     StepTitle(4, stringResource(R.string.first_goal_title))
     Label(
-        stringResource(R.string.goal_text),
+        stringResource(if (isFirst) R.string.first_goal_text else R.string.first_goal_text_known),
         Modifier.padding(start = 4.dp, end = 4.dp, top = Halia.small, bottom = Halia.block)
     )
-    HaliaCard {
-        Column(Modifier.padding(vertical = 16.dp).align(Alignment.CenterHorizontally)) {
-            GoalStepper(minutes, onChange)
-        }
-    }
+    val sum = LocalContext.current.resources.duration(goals.sumOf { it.minutes ?: 0 })
+    RowsCard(
+        note = stringResource(R.string.first_goal_sum, sum),
+        rows = goals.map<AppGoal, @Composable () -> Unit> { goal ->
+            {
+                val app = goal.app.packageName
+                OneGoal(goal, isOpen = app == changing, { changing = it }) {
+                    onChange(goal.app, it)
+                }
+            }
+        }.toTypedArray()
+    )
     Text(
         stringResource(R.string.goal_note),
         Modifier.padding(start = 4.dp, end = 4.dp, top = Halia.block)
     )
+}
+
+@Composable
+private fun OneGoal(
+    goal: AppGoal,
+    isOpen: Boolean,
+    onOpen: (String?) -> Unit,
+    onChange: (Int?) -> Unit
+) = Column {
+    val app = goal.app.packageName
+    GoalRow(
+        goal.app,
+        goal.average?.let {
+            stringResource(
+                R.string.first_goal_average,
+                LocalContext.current.resources.duration(it)
+            )
+        },
+        goal.minutes,
+        Modifier.button(RoundedCornerShape(12.dp), { onOpen(app.takeIf { !isOpen }) })
+    )
+    if (isOpen) {
+        val proposal = goal.average?.let(Goals::proposal) ?: Goals.USUAL
+        GoalChoice(goal.minutes, proposal, onChange)
+    }
 }
 
 @Composable

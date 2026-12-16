@@ -1,30 +1,30 @@
 package app.halia.settings
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.halia.R
+import app.halia.apps.GoalRow
 import app.halia.data.settings.Settings
+import app.halia.design.AppLook
 import app.halia.design.BackHeader
 import app.halia.design.Gap
 import app.halia.design.Halia
-import app.halia.design.HaliaCard
 import app.halia.design.Label
 import app.halia.design.RowsCard
 import app.halia.design.ScrollingScreen
-import app.halia.design.Stepper
 import app.halia.design.SwitchRow
+import app.halia.design.button
 import app.halia.wait.Lowering
-import app.halia.words.duration
+import app.halia.words.generalGoal
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -91,33 +91,28 @@ fun NightPage(settings: Settings, actions: PageActions) = Page(
     PageNote(stringResource(R.string.night_note))
 }
 
-/** Steps of five minutes, from five minutes to four hours. */
-val GOAL_MINUTES = 5..240 step 5
-
+/** The goals of the apps that are on, whose sum is the general one. Each is changed in its screen. */
 @Composable
-fun GoalPage(settings: Settings, actions: PageActions) = Page(
-    stringResource(R.string.goal),
-    stringResource(R.string.goal_text),
-    actions.onBack
-) {
-    HaliaCard {
-        Column(Modifier.padding(vertical = 16.dp).align(Alignment.CenterHorizontally)) {
-            GoalStepper(settings.dailyGoalMinutes) { minutes ->
-                actions.onChange { it.copy(dailyGoalMinutes = minutes) }
+fun GoalPage(
+    settings: Settings,
+    apps: List<AppLook>,
+    onOpen: (AppLook) -> Unit,
+    onBack: () -> Unit
+) = Page(stringResource(R.string.general_goal), stringResource(R.string.goal_text), onBack) {
+    val on = apps.filter { settings.app(it.packageName).enabled }
+    val goals = settings.goals(on.map { it.packageName })
+    val sum = LocalContext.current.resources.generalGoal(goals, without = emptyList())
+    RowsCard(
+        note = "$sum.",
+        rows = on.map<AppLook, @Composable () -> Unit> { app ->
+            {
+                val row = Modifier.button(RoundedCornerShape(12.dp), { onOpen(app) })
+                GoalRow(app, null, goals[app.packageName], row)
             }
-        }
-    }
+        }.toTypedArray()
+    )
     PageNote(stringResource(R.string.goal_note))
 }
-
-@Composable
-fun GoalStepper(minutes: Int, onChange: (Int) -> Unit) = Stepper(
-    minutes,
-    GOAL_MINUTES,
-    LocalContext.current.resources.duration(minutes),
-    stringResource(R.string.goal_less),
-    stringResource(R.string.goal_more)
-) { onChange(it.coerceIn(GOAL_MINUTES.first, GOAL_MINUTES.last)) }
 
 @Composable
 fun AboutPage(version: String, onBack: () -> Unit) = Page(

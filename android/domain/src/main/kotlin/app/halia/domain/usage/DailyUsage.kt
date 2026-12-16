@@ -4,11 +4,8 @@ import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
 /**
- * The daily goal and the history window. Rules as in v1, except that days are Halia's
- * (06:00–06:00, see [HaliaDay]).
- *
- * The daily goal is a single number of minutes compared with the real time measured in all
- * supervised apps together.
+ * Minutes, goals and the history window. Rules as in v1, except that days are Halia's
+ * (06:00–06:00, see [HaliaDay]). What the goals are is in [Goals].
  */
 object DailyUsage {
 

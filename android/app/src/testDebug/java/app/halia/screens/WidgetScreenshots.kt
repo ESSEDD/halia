@@ -24,19 +24,27 @@ import org.robolectric.annotation.GraphicsMode
 @Config(qualifiers = "es-rES-w390dp-h844dp-mdpi")
 class WidgetScreenshots {
 
-    private fun state(minutes: Int = 65, goal: Int = Samples.GOAL_MINUTES) = TodayState.of(
+    private fun state(goals: Map<String, Int> = Samples.goalsByApp) = TodayState.of(
         now = Samples.now,
         today = Samples.day,
         looks = Samples.apps,
-        goalMinutes = goal,
+        goals = goals,
         stopped = null
-    ).also { check(it.minutes == minutes) }
+    ).also { check(it.minutes == 65) }
 
     @Test
     fun `over the goal`() = draw("widget", state())
 
     @Test
-    fun `within the goal`() = draw("widget-within", state(goal = 80))
+    fun `within the goal`() = draw(
+        "widget-within",
+        state(
+            Samples.goalsByApp.mapValues {
+                it.value +
+                    10
+            }
+        )
+    )
 
     @Test
     fun `while Halia is off`() = draw(

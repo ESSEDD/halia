@@ -8,6 +8,7 @@ import app.halia.apps.AppActions
 import app.halia.apps.AppScreen
 import app.halia.apps.AppState
 import app.halia.apps.AppsScreen
+import app.halia.apps.GeneralGoal
 import app.halia.data.settings.CustomApp
 import app.halia.design.AppLook
 import app.halia.design.Sky
@@ -28,6 +29,7 @@ class AppsScreenshots : Screenshots() {
             stayedOut = tally.stayedOut,
             settings = Samples.settings.chosen(app.packageName),
             night = Samples.settings.night,
+            generalGoal = GeneralGoal(50, listOf("Instagram", "TikTok", "Foro")),
             isAdded = app == Samples.forum,
             hasSession = app == Samples.forum
         )
@@ -49,19 +51,19 @@ class AppsScreenshots : Screenshots() {
 
     @Test
     fun `an app with Reels and Explore`() {
-        app("app-instagram", height = 1_150) { One(state(Samples.instagram)) }
-        app("app-instagram-large-text", height = 2_800, fontScale = 2f) {
+        app("app-instagram", height = 1_500) { One(state(Samples.instagram)) }
+        app("app-instagram-large-text", height = 3_700, fontScale = 2f) {
             One(state(Samples.instagram))
         }
     }
 
     @Test
-    fun `an app with a quota of videos`() = app("app-tiktok", height = 1_480) {
+    fun `an app with a quota of videos`() = app("app-tiktok", height = 1_850) {
         One(state(Samples.tikTok).let { it.copy(settings = it.settings.copy(pause = true)) })
     }
 
     @Test
-    fun `an app the user added`() = app("app-added") { One(state(Samples.forum)) }
+    fun `an app the user added`() = app("app-added", height = 1_250) { One(state(Samples.forum)) }
 
     @Test
     fun `an app that is off`() = app("app-off") { One(state(Samples.reddit)) }

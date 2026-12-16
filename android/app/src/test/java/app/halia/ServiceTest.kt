@@ -16,6 +16,7 @@ import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -113,6 +114,22 @@ class ServiceTest {
         phone.open(LAUNCHER)
         phone.wait(Duration.ofSeconds(90))
         assertEquals(90, usedSeconds(AppTargets.YOUTUBE))
+    }
+
+    @Test
+    fun `reaching the goal of the app is said once, without stopping anything`() {
+        set(AppTargets.YOUTUBE) { it.copy(goalMinutes = 5) }
+        data.sessions.startTimed(AppTargets.YOUTUBE, 10)
+        phone.open(AppTargets.YOUTUBE)
+        fun isSaid() = phone.overlayTexts.any { "Has llegado a tu meta de hoy en YouTube" in it }
+        phone.wait(Duration.ofSeconds(299))
+        assertFalse(isSaid())
+        phone.wait(Duration.ofSeconds(2))
+        assertTrue(isSaid())
+        phone.wait(Duration.ofSeconds(60))
+        assertFalse(isSaid())
+        assertNull(phone.openedPause())
+        assertEquals(emptyList<Int>(), phone.globalActions)
     }
 
     @Test

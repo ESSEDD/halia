@@ -181,12 +181,19 @@ class MainTest {
     }
 
     @Test
-    fun `the goal goes in steps of five minutes`() {
+    fun `each app has its goal, or none, and the general one is their sum`() {
         open()
         openTab("Ajustes")
-        press("Meta diaria")
-        compose.onNode(hasContentDescription("5 minutos más")).performClick()
-        assertEquals(35, settings.dailyGoalMinutes)
+        compose.onNodeWithText("Ninguna app tiene meta").assertIsDisplayed()
+        press("Meta general")
+        press("Added")
+        press("Con meta")
+        assertEquals(30, settings.chosen(ADDED).goalMinutes)
+        compose.onNode(hasContentDescription("5 minutos más")).performScrollTo().performClick()
+        assertEquals(35, settings.chosen(ADDED).goalMinutes)
+        compose.onNodeWithText("Es la única app que cuenta para tu meta general.").assertExists()
+        press("Sin meta")
+        assertNull(settings.chosen(ADDED).goalMinutes)
     }
 
     @Test

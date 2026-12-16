@@ -53,7 +53,7 @@ fun Welcome(state: WelcomeState?, viewModel: WelcomeViewModel, onFinish: () -> U
                 onOpen = { Perms.openBatterySettings(context) }
             ) { step = Step.GOAL }
 
-            step == Step.GOAL -> GoalStep(state.goalMinutes, viewModel::setGoal, onFinish)
+            step == Step.GOAL -> GoalsStep(state.goals, state.isFirst, viewModel::setGoal, onFinish)
         }
     }
 }

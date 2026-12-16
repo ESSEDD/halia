@@ -1,6 +1,7 @@
 package app.halia.data.settings
 
 import app.halia.domain.pause.Level
+import app.halia.domain.usage.Goals
 import kotlinx.serialization.Serializable
 
 /**
@@ -15,8 +16,8 @@ data class Settings(
     val theme: Theme = Theme.SYSTEM,
     /** When the accessibility service stopped (wall clock), or null while it works or is new. */
     val stoppedAtMs: Long? = null,
-    /** One for all the supervised apps together. */
-    val dailyGoalMinutes: Int = 30,
+    /** The goal of all the apps together, from before each had its own (see [withGoalPerApp]). */
+    val dailyGoalMinutes: Int? = null,
     val pause: PauseSettings = PauseSettings(),
     val night: NightSettings = NightSettings(),
     /** How the session time is shown over the app: 0 = line, 1 = pill, 2 = hidden. */
@@ -37,6 +38,26 @@ data class Settings(
 
     fun withApp(packageName: String, change: (AppSettings) -> AppSettings): Settings =
         copy(apps = apps + (packageName to change(chosen(packageName))))
+
+    /** The daily goals of these apps, in minutes: those that have one and are not off. */
+    fun goals(packageNames: Iterable<String>): Map<String, Int> = buildMap {
+        for (name in packageNames) app(name).goalMinutes?.let { put(name, it) }
+    }
+
+    /**
+     * Shares the old goal of all the apps together out, so that the general goal stays the same:
+     * by [recentUse], the seconds in each app, or equally among those with a pause if there is
+     * none.
+     */
+    internal fun withGoalPerApp(recentUse: Map<String, Int>): Settings {
+        val total = dailyGoalMinutes ?: return this
+        val known = (apps.keys + customApps.map { it.packageName }).filter { app(it).enabled }
+        val used = recentUse.filter { it.key in known && it.value > 0 }
+        val use = used.ifEmpty { known.filter { app(it).pause }.associateWith { 1 } }
+        return Goals.share(total, use).entries.fold(copy(dailyGoalMinutes = null)) { all, goal ->
+            all.withApp(goal.key) { it.copy(goalMinutes = goal.value) }
+        }
+    }
 
     /** The level that applies in an app: its own or the general one. */
     fun level(packageName: String): Level = chosen(packageName).level ?: pause.level
@@ -103,7 +124,9 @@ data class AppSettings(
     /** How much the pause grows here, or null for the general level. */
     val level: Level? = null,
     /** The challenge at night, if there is one (see [NightSettings]). */
-    val nightChallenge: Boolean = true
+    val nightChallenge: Boolean = true,
+    /** Minutes a day, or null without a goal. */
+    val goalMinutes: Int? = null
 ) {
     internal companion object {
         val OFF = AppSettings(enabled = false, pause = false, sessionTimer = false)

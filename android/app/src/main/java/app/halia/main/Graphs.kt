@@ -134,8 +134,13 @@ internal fun NavGraphBuilder.settings(nav: NavController, onLower: (Lowering) ->
         }
     }
     composable<GoalRoute> {
-        WithSettings { state, viewModel ->
-            GoalPage(state.settings, actions(nav, viewModel, onLower))
+        WithSettings { state, _ ->
+            GoalPage(
+                state.settings,
+                state.apps,
+                onOpen = { nav.navigate(AppRoute(it.packageName)) },
+                onBack = { nav.popBackStack() }
+            )
         }
     }
     composable<SchedulesRoute> {

@@ -13,7 +13,7 @@ import app.halia.domain.pause.NightWindow
 import app.halia.domain.pause.PauseRules
 import app.halia.domain.pause.PauseRules.Screen
 import app.halia.domain.quota.VideoQuota
-import app.halia.domain.usage.DailyUsage
+import app.halia.domain.usage.Goals
 import java.time.LocalTime
 import javax.inject.Inject
 
@@ -34,7 +34,7 @@ class PauseReader @Inject constructor(
         val today = days.today()
         val here = today.apps[app] ?: Tally()
         val overGoal = focus == null &&
-            DailyUsage.isOverGoal(today.total.usageSeconds / 60, settings.dailyGoalMinutes)
+            Goals.over(here.usageSeconds / 60, chosen.goalMinutes) > 0
         val isTimed = !PauseRules.isUntimed(focus != null, chosen.sessionTimer)
         val hurry = PauseRules.offersEmergencySkip(settings.pause.emergencySkip, focus != null)
         val level = settings.level(app)

@@ -4,12 +4,16 @@ import androidx.compose.runtime.Immutable
 import app.halia.design.AppLook
 import app.halia.domain.history.DaySummary
 import app.halia.domain.story.ShareOut
+import app.halia.domain.usage.Goals
 import app.halia.domain.usage.HaliaDay
 import java.time.LocalDateTime
 
-/** An app and the minutes in it. */
+/** An app, the minutes in it and those of its goal, if it has one. */
 @Immutable
-data class AppTime(val app: AppLook, val minutes: Int)
+data class AppTime(val app: AppLook, val minutes: Int, val goal: Int? = null) {
+    val name: String get() = app.name
+    val over: Int get() = Goals.over(minutes, goal)
+}
 
 /** One open: the user went in or decided not to. */
 @Immutable
@@ -21,6 +25,7 @@ data class Stopped(val since: LocalDateTime?)
 
 /**
  * @property apps in their fixed order, only those with time today. They add up to [minutes].
+ * @property goalMinutes the general goal: that of every app with one, opened today or not. 0 is none.
  * @property day the opens in each stretch of two hours, from 06:00.
  */
 @Immutable
@@ -33,6 +38,9 @@ data class TodayState(
 ) {
     val minutes: Int = apps.sumOf { it.minutes }
 
+    /** Only these count towards the general goal. */
+    val minutesWithGoal: Int = apps.filter { it.goal != null }.sumOf { it.minutes }
+
     companion object {
         const val COLUMN_HOURS = 2
 
@@ -40,7 +48,7 @@ data class TodayState(
             now: LocalDateTime,
             today: DaySummary,
             looks: List<AppLook>,
-            goalMinutes: Int,
+            goals: Map<String, Int>,
             stopped: Stopped?
         ): TodayState {
             val minutes = ShareOut.minutes(today.apps.mapValues { it.value.usageSeconds })
@@ -48,9 +56,10 @@ data class TodayState(
                 .map { (it + HaliaDay.START_HOUR) % DaySummary.HOURS }
             return TodayState(
                 now = now,
-                apps = looks.map { AppTime(it, minutes[it.packageName] ?: 0) }
-                    .filter { it.minutes > 0 },
-                goalMinutes = goalMinutes,
+                apps = looks.map {
+                    AppTime(it, minutes[it.packageName] ?: 0, goals[it.packageName])
+                }.filter { it.minutes > 0 },
+                goalMinutes = goals.values.sum(),
                 day = hours.chunked(COLUMN_HOURS) { column ->
                     column.flatMap { opens(today, it, looks) }
                 },

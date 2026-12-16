@@ -30,8 +30,10 @@ import app.halia.design.SwitchRow
 import app.halia.wait.Lowering
 import app.halia.wait.shortFormName
 import app.halia.words.clock
+import app.halia.words.duration
 import app.halia.words.figures
 import app.halia.words.inside
+import app.halia.words.listing
 import app.halia.words.spokenDuration
 import app.halia.words.title
 
@@ -44,6 +46,7 @@ fun AppScreen(state: AppState, actions: AppActions) = ScrollingScreen {
     if (state.settings.enabled) {
         if (state.hasShortForm) Algorithm(state, actions)
         Opening(state, actions)
+        Time(state, actions)
         if (state.hasSession) {
             Gap(Halia.block)
             OutlinedPill(stringResource(R.string.app_end_session), actions.onEndSession)
@@ -76,6 +79,17 @@ private fun Numbers(state: AppState) = Column(
     BigNumber(res.figures(state.minutes), res.spokenDuration(state.minutes))
     Gap(4.dp)
     Text(res.opensToday(state), color = Halia.colors.sub)
+    val goal = state.settings.goalMinutes
+    if (state.settings.enabled && goal != null && state.overGoal > 0) {
+        Text(
+            stringResource(
+                R.string.app_over_goal,
+                res.duration(state.overGoal),
+                res.duration(goal)
+            ),
+            style = HaliaType.label
+        )
+    }
 }
 
 private fun Resources.opensToday(state: AppState): String {
@@ -168,11 +182,6 @@ private fun Opening(state: AppState, actions: AppActions) {
             } else {
                 null
             },
-            if (settings.pause && state.night != null && state.level.hasChallenge) {
-                { NightRow(state, state.night, actions) }
-            } else {
-                null
-            },
             if (settings.pause) {
                 {
                     SwitchRow(
@@ -192,6 +201,38 @@ private fun Opening(state: AppState, actions: AppActions) {
             },
             if (settings.pause && state.hasQuota) {
                 { Videos(state, actions) }
+            } else {
+                null
+            }
+        )
+    )
+}
+
+@Composable
+private fun Time(state: AppState, actions: AppActions) {
+    val res = LocalContext.current.resources
+    val general = state.generalGoal
+    GroupTitle(stringResource(R.string.app_time))
+    RowsCard(
+        note = when {
+            state.settings.goalMinutes == null -> stringResource(R.string.app_does_not_count)
+
+            general.apps.size == 1 -> stringResource(R.string.app_counts_alone)
+
+            else -> stringResource(
+                R.string.app_counts,
+                res.duration(general.minutes),
+                res.listing(general.apps)
+            )
+        },
+        rows = arrayOf(
+            {
+                GoalChoice(state.settings.goalMinutes, state.proposal) { goal ->
+                    actions.onChange { it.copy(goalMinutes = goal) }
+                }
+            },
+            if (state.settings.pause && state.night != null && state.level.hasChallenge) {
+                { NightRow(state, state.night, actions) }
             } else {
                 null
             }

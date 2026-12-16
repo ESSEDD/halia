@@ -23,6 +23,17 @@ class Days @Inject constructor(data: HaliaData) {
     fun last(count: Int, until: LocalDate = current()): List<DaySummary> =
         history.value.days(until.minusDays(count - 1L), until, zone)
 
+    /** Minutes a day in each app over the last seven whole days; empty until there are seven. */
+    fun lastWeekAverages(): Map<String, Int> {
+        val yesterday = current().minusDays(1)
+        if (since() > yesterday.minusDays(WEEK - 1L)) return emptyMap()
+        return last(WEEK, yesterday)
+            .flatMap { it.apps.entries }
+            .groupBy({ it.key }, { it.value.usageSeconds })
+            .mapValues { DailyUsage.roundedMinutes(it.value.sum() / WEEK) }
+            .filterValues { it > 0 }
+    }
+
     /** The day Halia started recording. */
     fun since(): LocalDate = HaliaDay.of(history.value.sinceMs, zone)
 
@@ -31,5 +42,9 @@ class Days @Inject constructor(data: HaliaData) {
         val today = current()
         val first = maxOf(since(), DailyUsage.pruneCutoff(today))
         return last(DailyUsage.recordedSpanDays(first, today), today)
+    }
+
+    private companion object {
+        const val WEEK = 7
     }
 }

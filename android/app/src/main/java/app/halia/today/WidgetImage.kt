@@ -17,16 +17,15 @@ import app.halia.design.HaliaColors
 import app.halia.design.outfit
 import app.halia.design.skyShader
 import app.halia.design.weight
-import app.halia.domain.usage.DailyUsage
 import app.halia.words.clock
-import app.halia.words.duration
 import app.halia.words.figures
+import app.halia.words.goalLine
 import app.halia.words.spokenDuration
 import kotlin.math.sqrt
 
 /**
  * Today in miniature, as an image: a widget cannot bring its own typeface. With little width it
- * only has the minutes and what is left until the goal.
+ * only has the minutes and how the goals go.
  */
 class WidgetImage(private val context: Context, private val state: TodayState) {
 
@@ -65,7 +64,10 @@ class WidgetImage(private val context: Context, private val state: TodayState) {
         val line = if (isSmall) {
             line().fit(LABEL, 700, colors.ink, width, size.height / 2)
         } else {
-            (state.stopped?.let { res.stoppedSince(it, state) } ?: res.dayLine(state))
+            (
+                state.stopped?.let { res.stoppedSince(it, state) }
+                    ?: res.goalLine(state, short = size.height < TALL)
+                )
                 .fit(TEXT, 400, colors.ink, width, size.height / 2)
         }
         val bottom = size.height - PADDING - line.height
@@ -78,7 +80,7 @@ class WidgetImage(private val context: Context, private val state: TodayState) {
             // The figure is what matters: the label goes when there is no room for both
             if (bottom - top - label.height >= LEAST) {
                 drawAt(side, top, label)
-                top += label.height
+                top += label.height + UNDER_LABEL
             }
         }
 
@@ -161,25 +163,19 @@ class WidgetImage(private val context: Context, private val state: TodayState) {
         }
 
     /** The short form of what Today says. */
-    private fun line(): String {
-        val left = state.goalMinutes - state.minutes
-        return when {
-            state.stopped != null -> res.getString(R.string.stopped_title)
-
-            state.minutes == 0 -> res.getString(R.string.today_nothing)
-
-            DailyUsage.isOverGoal(state.minutes, state.goalMinutes) ->
-                res.getString(R.string.widget_over, res.duration(-left))
-
-            left == 0 -> res.getString(R.string.widget_at_goal)
-
-            else -> res.getString(R.string.widget_within, res.duration(left))
-        }
+    private fun line(): String = if (state.stopped == null) {
+        res.goalLine(state, short = true)
+    } else {
+        res.getString(R.string.stopped_title)
     }
 
     private companion object {
         /** Four columns of the home screen, more or less. */
         const val WIDE = 240f
+
+        /** Two rows. With one there is only room for the short line. */
+        const val TALL = 130f
+        const val UNDER_LABEL = 6f
         const val RADIUS = 28f
         const val PADDING = 16f
 

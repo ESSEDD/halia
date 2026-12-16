@@ -12,6 +12,7 @@ import app.halia.data.settings.AppSettings
 import app.halia.design.AppLook
 import app.halia.domain.history.Tally
 import app.halia.domain.story.ShareOut
+import app.halia.domain.usage.Goals
 import app.halia.ticks
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -38,7 +39,14 @@ class AppsViewModel @Inject constructor(
         val settings = data.settings.value
         val today = days.today().apps
         val minutes = ShareOut.minutes(today.mapValues { it.value.usageSeconds })
-        return looks.all().map { look ->
+        val all = looks.all()
+        val goals = settings.goals(all.map { it.packageName })
+        val general = GeneralGoal(
+            goals.values.sum(),
+            all.filter { it.packageName in goals }.map { it.name }
+        )
+        val averages = days.lastWeekAverages()
+        return all.map { look ->
             val app = look.packageName
             val tally = today[app] ?: Tally()
             AppState(
@@ -48,6 +56,8 @@ class AppsViewModel @Inject constructor(
                 stayedOut = tally.stayedOut,
                 settings = settings.chosen(app),
                 generalLevel = settings.pause.level,
+                generalGoal = general,
+                proposal = averages[app]?.let(Goals::proposal) ?: Goals.USUAL,
                 night = settings.night.takeIf { it.enabled },
                 isAdded = supervised.isCustom(app),
                 hasSession = data.sessions.isActive(app)

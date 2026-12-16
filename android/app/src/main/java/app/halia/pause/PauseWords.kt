@@ -121,7 +121,7 @@ private fun Resources.limit(state: PauseState): String? = when {
     state.focus != null ->
         getString(R.string.wait_focus, state.focus.name, clock(state.focus.end))
 
-    state.isOverGoal && state.isTimed -> getString(R.string.wait_over_goal)
+    state.isOverGoal && state.isTimed -> getString(R.string.wait_over_goal, state.app.name)
 
     else -> null
 }

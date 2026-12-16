@@ -44,13 +44,20 @@
     <string name="from">Desde</string>
     <string name="until">Hasta</string>
 
-    <!-- Goal -->
-    <string name="goal">Meta diaria</string>
-    <string name="goal_summary">%1$s entre todas tus apps</string>
-    <string name="goal_text">Cuánto rato quieres pasar al día entre todas tus apps.</string>
-    <string name="goal_note">Es una meta, no un límite: al llegar te lo digo y la pausa se alarga, pero no cierro nada.</string>
+    <!-- Goals -->
+    <string name="general_goal">Meta general</string>
+    <string name="goal_summary">%1$s: la suma de las apps con meta</string>
+    <string name="goal_summary_without">%1$s: la suma de las apps con meta. %2$s, sin meta</string>
+    <string name="goal_none">Ninguna app tiene meta</string>
+    <string name="goal_text">La suma de las metas de tus apps. Toca una para cambiar la suya.</string>
+    <string name="goal_note">Es una meta, no un límite: al llegar te lo digo, pero no cierro nada.</string>
     <string name="goal_less">5 minutos menos</string>
     <string name="goal_more">5 minutos más</string>
+    <string name="goal">Meta diaria</string>
+    <string name="with_goal">Con meta</string>
+    <string name="with_goal_text">Te aviso al llegar, sin cortar nada</string>
+    <string name="no_goal">Sin meta</string>
+    <string name="no_goal_text">Su tiempo se ve en Hoy, pero nunca te pone por encima</string>
 
     <!-- Schedules -->
     <string name="schedules">Horarios</string>

@@ -4,9 +4,11 @@
     <string name="today_detail">%1$s · %2$s</string>
 
     <!-- What Halia says about the day -->
-    <string name="today_over">Hoy vas %1$s por encima de tu meta.</string>
-    <string name="today_at_goal">Has llegado a tu meta de hoy.</string>
-    <string name="today_within">Te quedan %1$s hasta tu meta.</string>
+    <string name="today_over">%1$s va %2$s por encima de su meta.</string>
+    <string name="today_several_over">%1$s van por encima de su meta.</string>
+    <string name="today_at_goal">%1$s ha llegado a su meta de hoy.</string>
+    <string name="today_within">Te quedan %1$s hasta tu meta general.</string>
+    <string name="today_no_goals">Tus apps no tienen meta.</string>
     <string name="today_nothing">Hoy aún no has abierto tus apps.</string>
 
     <!-- Halia is not running -->
@@ -22,8 +24,10 @@
 
     <!-- Where it went -->
     <string name="today_where">En qué se ha ido</string>
-    <string name="today_of_goal">%1$d de %2$d min de meta</string>
+    <string name="today_of_goal">%1$d de %2$d min con meta</string>
     <string name="today_where_spoken">%1$s hoy: %2$s</string>
+    <string name="today_legend_goal">meta %1$d ·</string>
+    <string name="today_legend_no_goal">sin meta ·</string>
     <string name="app_and_time">%1$s %2$s</string>
 
     <!-- Your day -->

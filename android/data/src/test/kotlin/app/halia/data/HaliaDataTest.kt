@@ -5,6 +5,7 @@ import app.halia.data.settings.Settings
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -24,6 +25,20 @@ class HaliaDataTest {
         assertEquals(Settings(), data.settings.value)
         assertFalse(data.sessions.isActive("com.instagram.android"))
         assertTrue(data.history.value.lifetimeSeconds().isEmpty())
+    }
+
+    @Test
+    fun `an old file, with one goal for everything, is brought up to date`() = runBlocking {
+        context.dataStoreFile("settings.json").apply { parentFile?.mkdirs() }
+            .writeText(
+                """{"onboardingDone":true,"dailyGoalMinutes":40,"pause":{"seconds":4}}"""
+            )
+        val data = HaliaData(context)
+        data.awaitLoaded()
+        val settings = data.settings.value
+        assertTrue(settings.onboardingDone)
+        assertNull(settings.dailyGoalMinutes)
+        assertEquals(40, settings.goals(settings.apps.keys).values.sum())
     }
 
     @Test

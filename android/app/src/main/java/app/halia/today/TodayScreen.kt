@@ -47,6 +47,7 @@ import app.halia.words.clock
 import app.halia.words.duration
 import app.halia.words.equivalence
 import app.halia.words.figures
+import app.halia.words.goalLine
 import app.halia.words.longDate
 import app.halia.words.spokenDuration
 
@@ -76,7 +77,7 @@ private fun Hero(state: TodayState) = Column(
     Gap(4.dp)
     res.equivalence(state.minutes)?.let { Text(it, color = Halia.colors.sub) }
     if (state.stopped == null) {
-        Text(res.dayLine(state), Modifier.padding(top = 6.dp), style = HaliaType.line)
+        Text(res.goalLine(state), Modifier.padding(top = 6.dp), style = HaliaType.line)
     } else {
         Label(res.missingTime(state.stopped, state), Modifier.padding(top = 2.dp))
     }
@@ -110,7 +111,13 @@ private fun StoppedCard(stopped: Stopped, state: TodayState, onTurnOn: () -> Uni
 @Composable
 private fun WhereCard(state: TodayState) = DataCard(
     stringResource(R.string.today_where),
-    AnnotatedString(stringResource(R.string.today_of_goal, state.minutes, state.goalMinutes))
+    AnnotatedString(
+        if (state.goalMinutes == 0) {
+            ""
+        } else {
+            stringResource(R.string.today_of_goal, state.minutesWithGoal, state.goalMinutes)
+        }
+    )
 ) {
     val res = LocalContext.current.resources
     val apps = state.apps.map {
@@ -121,7 +128,16 @@ private fun WhereCard(state: TodayState) = DataCard(
         state.apps.map { it.app.color to it.minutes },
         stringResource(R.string.today_where_spoken, total, apps.joinToString())
     )
-    LegendRows(state.apps.map { (app, minutes) -> Legend(app, res.duration(minutes)) })
+    LegendRows(
+        state.apps.map { (app, minutes, goal) ->
+            val before = if (goal == null) {
+                stringResource(R.string.today_legend_no_goal)
+            } else {
+                stringResource(R.string.today_legend_goal, goal)
+            }
+            Legend(app, res.duration(minutes), before.takeIf { state.goalMinutes > 0 })
+        }
+    )
 }
 
 @OptIn(ExperimentalLayoutApi::class)

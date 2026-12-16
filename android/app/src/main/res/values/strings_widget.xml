@@ -1,10 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="widget_name">Halia · Hoy</string>
-    <string name="widget_description">Tu tiempo de hoy y lo que queda hasta tu meta</string>
+    <string name="widget_description">Tu tiempo de hoy y cómo van tus metas</string>
     <string name="widget_label">Halia · hoy, %1$s</string>
-    <string name="widget_over">%1$s por encima de tu meta</string>
-    <string name="widget_at_goal">En tu meta de hoy</string>
+    <string name="widget_over">%1$s, %2$s por encima</string>
+    <string name="widget_several_over">%1$d apps por encima de su meta</string>
+    <string name="widget_at_goal">%1$s, en su meta</string>
+    <string name="widget_no_goals">Sin metas</string>
     <string name="widget_within">%1$s hasta tu meta</string>
     <string name="widget_spoken">Halia, hoy: %1$s. %2$s</string>
 </resources>

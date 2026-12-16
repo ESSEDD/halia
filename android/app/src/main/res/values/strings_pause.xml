@@ -49,7 +49,7 @@
     <string name="wait_question">Mientras esperas: ¿qué buscas exactamente?</string>
     <string name="wait_minutes">Llevas %1$s hoy aquí.</string>
     <string name="wait_minutes_like">Llevas %1$s hoy aquí, %2$s.</string>
-    <string name="wait_over_goal">Has pasado tu meta de hoy: entras 5 min.</string>
+    <string name="wait_over_goal">Has pasado tu meta de hoy en %1$s: entras 5 min.</string>
     <string name="wait_focus">Es tu horario «%1$s», hasta las %2$s: entras 5 min.</string>
     <string name="wait_field">Si quieres, escríbelo</string>
     <string name="wait_placeholder">Lo que busco</string>

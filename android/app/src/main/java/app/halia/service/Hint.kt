@@ -27,26 +27,26 @@ class Hint(
     private val window = OverlayWindow(context)
     private val handler = Handler(Looper.getMainLooper())
 
-    fun show(text: String) {
+    fun show(text: String, icon: HaliaIcon = HaliaIcon.HIDDEN, shownMs: Long = SHOWN_MS) {
         handler.removeCallbacksAndMessages(null)
         val height = window.screenHeight
         val top = barTop().takeIf { it > 0 } ?: (height * USUAL_BAR_TOP).toInt()
-        window.show(message(text), LayoutParams.FLAG_NOT_TOUCHABLE) {
+        window.show(message(text, icon), LayoutParams.FLAG_NOT_TOUCHABLE) {
             gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
             y = height - top + context.dp(14f)
             windowAnimations = android.R.style.Animation_Toast
         }
-        handler.postDelayed(window::remove, SHOWN_MS)
+        handler.postDelayed(window::remove, shownMs)
     }
 
-    private fun message(text: String) = LinearLayout(context).apply {
+    private fun message(text: String, icon: HaliaIcon) = LinearLayout(context).apply {
         val colors = colors()
         gravity = Gravity.CENTER_VERTICAL
         background = pill(colors.sheet, colors.line, context.dp(1f))
         setPadding(context.dp(16f), context.dp(12f), context.dp(20f), context.dp(12f))
         addView(
             ImageView(context).apply {
-                setImageDrawable(IconDrawable(HaliaIcon.HIDDEN, colors.ink))
+                setImageDrawable(IconDrawable(icon, colors.ink))
             },
             LinearLayout.LayoutParams(context.dp(20f), context.dp(20f)).apply {
                 marginEnd = context.dp(10f)

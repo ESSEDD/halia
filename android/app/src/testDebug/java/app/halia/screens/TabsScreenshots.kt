@@ -17,9 +17,9 @@ class TabsScreenshots : Screenshots() {
 
     private fun today(
         day: DaySummary = Samples.day,
-        goal: Int = Samples.GOAL_MINUTES,
+        goals: Map<String, Int> = Samples.goalsByApp,
         stopped: Stopped? = null
-    ) = TodayState.of(Samples.now, day, Samples.apps, goal, stopped)
+    ) = TodayState.of(Samples.now, day, Samples.apps, goals, stopped)
 
     private fun progress(days: List<DaySummary> = Samples.weeks, isNew: Boolean = false) =
         ProgressState.of(
@@ -36,6 +36,9 @@ class TabsScreenshots : Screenshots() {
 
     @Test
     fun `today, over the goal`() = app("today") { Today(today()) }
+
+    @Test
+    fun `today, without any goal`() = app("today-no-goals") { Today(today(goals = emptyMap())) }
 
     @Test
     fun `today, with nothing yet`() = app("today-empty") { Today(today(DaySummary(Samples.date))) }

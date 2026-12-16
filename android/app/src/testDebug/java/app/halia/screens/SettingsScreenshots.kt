@@ -78,7 +78,7 @@ class SettingsScreenshots : Screenshots() {
     fun night() = page("settings-night") { NightPage(settings, actions) }
 
     @Test
-    fun goal() = page("settings-goal") { GoalPage(settings, actions) }
+    fun goal() = page("settings-goal") { GoalPage(settings, Samples.apps, {}, {}) }
 
     @Test
     fun schedules() = page("settings-schedules") { SchedulesPage(settings, actions, {}, {}) }

@@ -25,6 +25,7 @@ import app.halia.design.ScrollingScreen
 import app.halia.wait.Lowering
 import app.halia.wait.shortFormName
 import app.halia.words.duration
+import app.halia.words.goalADay
 
 /** Where Halia is on, and what it does in each app. */
 @Composable
@@ -73,12 +74,18 @@ private fun AppRow(state: AppState, onOpen: () -> Unit, onSwitch: (Boolean) -> U
     OpenAndSwitchRow(
         title = state.app.name,
         detail = res.duration(state.minutes),
-        summary = res.whatHaliaDoes(state),
+        summary = listOfNotNull(res.goalOf(state), res.whatHaliaDoes(state)).joinToString("\n"),
         checked = state.settings.enabled,
         switchLabel = stringResource(R.string.apps_switch, state.app.name),
         onOpen = onOpen,
         onSwitch = onSwitch
     ) { AppIcon(state.app, 40.dp) }
+}
+
+/** "Meta: 30 min al día". An app that is off has none. */
+private fun Resources.goalOf(state: AppState): String? {
+    if (!state.settings.enabled) return null
+    return goalADay(state.settings.goalMinutes)
 }
 
 /** "Pausa · sin Reels ni Explorar". */

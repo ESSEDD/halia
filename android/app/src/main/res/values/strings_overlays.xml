@@ -16,4 +16,5 @@
 
     <string name="next_video">El siguiente lo elegiría el algoritmo, así que aquí paro.</string>
     <string name="feed_hidden">Has elegido esconder el «Para ti»: TikTok es casi solo eso.</string>
+    <string name="goal_reached">Has llegado a tu meta de hoy en %1$s: %2$s</string>
 </resources>

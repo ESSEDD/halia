@@ -27,7 +27,7 @@ import app.halia.design.Segments
 import app.halia.design.StatusRow
 import app.halia.design.SwitchRow
 import app.halia.words.clock
-import app.halia.words.duration
+import app.halia.words.generalGoal
 import app.halia.words.title
 
 enum class Permission { ACCESSIBILITY, OVERLAY, BATTERY, NOTIFICATIONS }
@@ -53,7 +53,7 @@ fun SettingsScreen(
     onTheme: (Theme) -> Unit
 ) = ScrollingScreen {
     ScreenHeader(stringResource(R.string.settings_title))
-    General(state.settings, links, onSummaries)
+    General(state, links, onSummaries)
     GroupTitle(stringResource(R.string.appearance))
     Appearance(state.settings.theme, onTheme)
     GroupTitle(stringResource(R.string.permissions))
@@ -88,7 +88,8 @@ fun SettingsScreen(
 }
 
 @Composable
-private fun General(settings: Settings, links: SettingsLinks, onSummaries: (Boolean) -> Unit) {
+private fun General(state: SettingsState, links: SettingsLinks, onSummaries: (Boolean) -> Unit) {
+    val settings = state.settings
     val res = LocalContext.current.resources
     RowsCard(
         Modifier.padding(top = Halia.header),
@@ -112,11 +113,8 @@ private fun General(settings: Settings, links: SettingsLinks, onSummaries: (Bool
             },
             {
                 LinkRow(
-                    stringResource(R.string.goal),
-                    stringResource(
-                        R.string.goal_summary,
-                        res.duration(settings.dailyGoalMinutes)
-                    ),
+                    stringResource(R.string.general_goal),
+                    res.goalSummary(state),
                     onClick = links.goal
                 )
             },
@@ -138,6 +136,12 @@ private fun General(settings: Settings, links: SettingsLinks, onSummaries: (Bool
             }
         )
     )
+}
+
+private fun Resources.goalSummary(state: SettingsState): String {
+    val on = state.apps.filter { state.settings.app(it.packageName).enabled }
+    val goals = state.settings.goals(on.map { it.packageName })
+    return generalGoal(goals, on.filter { it.packageName !in goals }.map { it.name })
 }
 
 private fun Resources.nightSummary(settings: Settings): String {

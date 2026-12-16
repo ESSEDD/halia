@@ -18,7 +18,8 @@ class UsageRecorder @Inject constructor(
     private val service: AccessibilityService,
     private val screen: ActiveScreen,
     private val recorder: Recorder,
-    private val supervised: SupervisedApps
+    private val supervised: SupervisedApps,
+    private val goal: GoalNotice
 ) {
 
     private val handler = Handler(Looper.getMainLooper())
@@ -40,7 +41,7 @@ class UsageRecorder @Inject constructor(
                 stop("verify: foreground is ${diagName(active)}", record = false)
                 return
             }
-            flush()
+            goal.onUsed(pkg, flush())
             handler.postDelayed(this, CHUNK_MS)
         }
     }
@@ -72,9 +73,9 @@ class UsageRecorder @Inject constructor(
         else -> "other app"
     }
 
-    /** Records the time since the last flush and keeps measuring. */
-    private fun flush() {
-        val pkg = measured ?: return
+    /** Records the time since the last flush, in seconds, and keeps measuring. */
+    private fun flush(): Int {
+        val pkg = measured ?: return 0
         val now = SystemClock.elapsedRealtime()
         // Chunks are flushed every minute, so anything much longer means the process was frozen
         // or the timer stalled: cap it instead of inventing time, and leave a trace.
@@ -93,6 +94,7 @@ class UsageRecorder @Inject constructor(
         }
         runSeconds += seconds
         startMs = now - flush.carryMs
+        return seconds
     }
 
     private companion object {

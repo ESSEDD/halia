@@ -6,6 +6,7 @@ import android.provider.Settings as AndroidSettings
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -23,6 +24,7 @@ import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -96,10 +98,15 @@ class WelcomeTest {
         ShadowSettings.setCanDrawOverlays(false)
         press("Seguir sin esto")
         press("Ahora no")
-        press("Empezar con esta meta")
+        compose.onNodeWithText("Meta general: 30 min, la suma de las apps con meta.")
+            .performScrollTo().assertIsDisplayed()
+        press("TikTok")
+        compose.onNode(hasContentDescription("5 minutos menos")).performScrollTo().performClick()
+        press("Empezar con estas metas")
 
         assertTrue(settings.onboardingDone)
         assertFalse(settings.app(ADDED).enabled)
+        assertEquals(25, settings.app(AppTargets.TIKTOK_GLOBAL).goalMinutes)
         assertTrue("picked, so it has a pause", settings.app(AppTargets.TIKTOK_GLOBAL).pause)
         assertEquals(
             MainActivity::class.java.name,
@@ -116,6 +123,7 @@ class WelcomeTest {
         compose.onNode(hasText("Added") and isToggleable()).assertIsNotEnabled()
         press("Seguir")
         assertTrue(settings.app(ADDED).enabled)
+        assertNull("no goal is put without asking", settings.app(ADDED).goalMinutes)
         assertFalse("as it was", settings.app(AppTargets.TIKTOK_GLOBAL).pause)
     }
 

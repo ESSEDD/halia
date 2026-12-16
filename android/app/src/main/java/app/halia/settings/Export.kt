@@ -38,7 +38,7 @@ class Export @Inject constructor(
         .put("app", "Halia")
         .put("exported_at", LocalDateTime.now().toString())
         .put("note", NOTE)
-        .put("daily_goal_minutes", data.settings.value.dailyGoalMinutes)
+        .put("daily_goal_minutes", JSONObject(goals()))
         .put("lifetime_usage_seconds", JSONObject(data.history.value.lifetimeSeconds()))
         .put("lifetime_since", days.since().toString())
         .put(
@@ -48,6 +48,8 @@ class Export @Inject constructor(
             }
         )
         .toString(2)
+
+    private fun goals() = data.settings.value.run { goals(apps.keys) }
 
     private fun json(day: DaySummary) = json(day.total)
         .put("hours", JSONArray(day.opensByHour))
@@ -64,6 +66,7 @@ class Export @Inject constructor(
     private companion object {
         const val NOTE = "usage: seconds on screen. prompts: pauses on opening. resists: times " +
             "not gone in. budget: minutes chosen. hours: pauses in each hour of the clock. " +
+            "daily_goal_minutes: of the apps that have a goal. " +
             "Each day goes from 06:00 to 06:00."
     }
 }

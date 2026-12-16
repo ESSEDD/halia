@@ -55,7 +55,11 @@
     <string name="battery_open">Abrir ajustes de batería</string>
     <string name="battery_done_title">Hecho.\nAndroid no me detendrá.</string>
 
-    <string name="first_goal_title">Una meta para tus apps.</string>
-    <string name="first_goal_later">La cambias cuando quieras en Ajustes.</string>
-    <string name="first_goal_start">Empezar con esta meta</string>
+    <string name="first_goal_title">Una meta para cada app.</string>
+    <string name="first_goal_text">Te propongo una para cada app; toca para cambiarla.</string>
+    <string name="first_goal_text_known">Bajo cada app, lo que usaste al día la semana pasada. Toca para cambiar su meta.</string>
+    <string name="first_goal_average">%1$s al día</string>
+    <string name="first_goal_sum">Meta general: %1$s, la suma de las apps con meta.</string>
+    <string name="first_goal_later">Lo cambias cuando quieras en Apps.</string>
+    <string name="first_goal_start">Empezar con estas metas</string>
 </resources>

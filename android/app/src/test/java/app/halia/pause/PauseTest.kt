@@ -243,12 +243,25 @@ class PauseTest {
 
     @Test
     fun `past the goal there are only 5 minutes`() {
-        data.settings.update { it.copy(dailyGoalMinutes = 10) }
+        data.settings.update { it.withApp(APP) { app -> app.copy(goalMinutes = 10) } }
         data.history.record(HistoryEvent.Usage(APP, System.currentTimeMillis(), 900))
         open()
-        isShown("Has pasado tu meta de hoy")
+        isShown("Has pasado tu meta de hoy en YouTube")
         press("Entrar")
         assertEquals(5, minutesLeft())
+    }
+
+    @Test
+    fun `the goal of another app, or having none, changes nothing`() {
+        data.settings.update {
+            it.withApp(AppTargets.INSTAGRAM) { app -> app.copy(goalMinutes = 5) }
+        }
+        listOf(APP, AppTargets.INSTAGRAM).forEach {
+            data.history.record(HistoryEvent.Usage(it, System.currentTimeMillis(), 900))
+        }
+        open()
+        press("Entrar")
+        assertEquals(10, minutesLeft())
     }
 
     @Test
