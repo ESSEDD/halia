@@ -104,6 +104,13 @@ class FakePhone {
         idle()
     }
 
+    fun scroll(pkg: String, source: AccessibilityNodeInfo, deltaY: Int, scrollY: Int) =
+        send(AccessibilityEvent.TYPE_VIEW_SCROLLED, pkg, source) {
+            scrollDeltaX = 0
+            scrollDeltaY = deltaY
+            this.scrollY = scrollY
+        }
+
     fun wait(time: Duration) = shadowOf(Looper.getMainLooper()).idleFor(time)
 
     fun idle() = shadowOf(Looper.getMainLooper()).idle()

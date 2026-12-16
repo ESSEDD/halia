@@ -48,6 +48,14 @@ class ShortFormGuard @Inject constructor(
         if (foreground.app == AppTargets.YOUTUBE && viewer.isInViewer) rescan()
     }
 
+    /** A scroll that could be the viewer closing: it was not, if the viewer is still there. */
+    private val unclearMove = Runnable {
+        val pkg = foreground.app
+        val root = screen.rootOf(pkg) ?: return@Runnable
+        val isThere = viewer.isInViewer && sensorOf(pkg)?.isViewerVisible(root) == true
+        if (isThere && exit.leaveViewer(pkg)) reset()
+    }
+
     init {
         covers.onShelfSwiped = {
             handler.postDelayed({
@@ -147,7 +155,7 @@ class ShortFormGuard @Inject constructor(
             className = source?.className ?: event.className?.toString(),
             screenHeight = screen.size.height
         )
-        return scrollSource != ScrollSource.OTHER &&
+        val moves = scrollSource != ScrollSource.OTHER &&
             viewer.isMoveToNextVideo(
                 exactPager = scrollSource == ScrollSource.VIEWER_PAGER,
                 deltaX = event.deltaX,
@@ -155,6 +163,12 @@ class ShortFormGuard @Inject constructor(
                 scrollY = event.scrollY,
                 fromIndex = event.fromIndex
             )
+        // The user may be leaving: then the viewer is gone, or will be in a moment
+        if (!moves || root == null || !sensor.isViewerVisible(root)) return false
+        if (!viewer.isUnclear(event.deltaX, event.deltaY, event.fromIndex)) return true
+        handler.removeCallbacks(unclearMove)
+        handler.postDelayed(unclearMove, ShortFormViewer.CLOSING_MS)
+        return false
     }
 
     /** Null for TikTok, which has no tab to cover (see [TikTokGuard]), and for text feeds. */

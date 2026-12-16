@@ -171,12 +171,20 @@ class InstagramSensorTest {
 
     // --- Scroll sources ---
 
-    private fun scroll(id: String?, className: String? = null, height: Int = 2400) =
-        InstagramSensor.scrollSource(
-            node("""{"b":[0,0,1080,$height]${id?.let { ""","id":"$it"""" }.orEmpty()}}"""),
-            className,
-            screen.height
-        )
+    private val video = """{"b":[0,0,1080,1200],"id":"$ID/clips_ufi_component"}"""
+
+    private fun scroll(
+        id: String?,
+        className: String? = null,
+        height: Int = 2400,
+        kids: String = video
+    ) = InstagramSensor.scrollSource(
+        node(
+            """{"b":[0,0,1080,$height],"kids":[$kids]${id?.let { ""","id":"$it"""" }.orEmpty()}}"""
+        ),
+        className,
+        screen.height
+    )
 
     @Test
     fun `scroll sources are classified by id`() {
@@ -193,6 +201,13 @@ class InstagramSensorTest {
         assertEquals(ScrollSource.LIKELY_PAGER, scroll(null, "androidx.viewpager.widget.ViewPager"))
         assertEquals(ScrollSource.OTHER, scroll(null, "android.widget.ScrollView"))
         assertEquals(ScrollSource.OTHER, InstagramSensor.scrollSource(null, list, screen.height))
+    }
+
+    @Test
+    fun `a tall list without the viewer inside is the feed or the chat`() {
+        val list = "androidx.recyclerview.widget.RecyclerView"
+        assertEquals(ScrollSource.OTHER, scroll("android:id/list", list, kids = ""))
+        assertEquals(ScrollSource.OTHER, scroll(null, list, kids = ""))
     }
 
     @Test

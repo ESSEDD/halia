@@ -22,7 +22,7 @@ abstract class ShortFormSensor internal constructor(
         /** Not the viewer: comments, a share sheet, a small list... */
         OTHER,
 
-        /** Looks like the viewer's pager, by its id or by being a tall pager or list. */
+        /** Looks like the viewer's pager, by its id or by being a tall one with the viewer in it. */
         LIKELY_PAGER,
 
         /** The viewer's own pager: any scroll of it changes the video. */
@@ -68,7 +68,8 @@ abstract class ShortFormSensor internal constructor(
     }
 
     /**
-     * Classifies the source of a scroll event.
+     * Classifies the source of a scroll event. A list without a known id only counts with the viewer
+     * inside: as the viewer closes, the feed or the chat under it says that it scrolled too.
      *
      * @param className the source's class, or the event's when there is no source.
      */
@@ -77,7 +78,11 @@ abstract class ShortFormSensor internal constructor(
         if (NOT_VIDEO_IDS.any { it in id }) return ScrollSource.OTHER
         val isTall = source != null && source.bounds.height >= screenHeight * 0.50f
         val isPager = isPagerId(id) ||
-            (isTall && PAGER_CLASSES.any { it in className.orEmpty().lowercase() })
+            (
+                isTall &&
+                    PAGER_CLASSES.any { it in className.orEmpty().lowercase() } &&
+                    isViewerVisible(source)
+                )
         return when {
             !isPager -> ScrollSource.OTHER
             VIEWER_PAGER_IDS.any { it in id } -> ScrollSource.VIEWER_PAGER

@@ -39,8 +39,9 @@ object YouTubeSensor : ShortFormSensor(
     override fun creator(root: ScreenNode): String? = super.creator(root)
         ?: pageNodes(root).flatMap { sequenceOf(it.trimmedText, it.trimmedDescription) }
             .firstOrNull(::isHandle)
-        ?: root.findByText("@").filter { it.isVisible }.map { it.trimmedText }
-            .firstOrNull(::isHandle)
+        // With the feed on screen the viewer is closing, and the handle could be anybody's
+        ?: root.takeIf { it.firstVisible(FEED) == null }?.findByText("@").orEmpty()
+            .filter { it.isVisible }.map { it.trimmedText }.firstOrNull(::isHandle)
 
     private fun isHandle(text: String) =
         text.startsWith("@") && text.length in CREATOR_LENGTH && " " !in text

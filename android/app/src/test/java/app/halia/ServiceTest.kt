@@ -6,6 +6,7 @@ import android.content.Intent
 import android.view.accessibility.AccessibilityEvent.TYPE_VIEW_CLICKED
 import android.view.accessibility.AccessibilityEvent.TYPE_VIEW_SCROLLED
 import android.view.accessibility.AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
+import android.view.accessibility.AccessibilityNodeInfo
 import app.halia.data.settings.AppSettings
 import app.halia.domain.usage.HaliaDay
 import java.time.Duration
@@ -267,6 +268,83 @@ class ServiceTest {
         phone.wait(Duration.ofSeconds(5))
         assertEquals(emptyList<Int>(), phone.globalActions)
     }
+
+    @Test
+    fun `leaving a Short is not moving to the next one`() {
+        // The feed says that it scrolled as it comes back, from where it was
+        listOf(0 to 900, 40 to 0, 0 to 0).forEach { (deltaY, scrollY) ->
+            openShort()
+            phone.wait(Duration.ofMillis(1_200))
+            val home = capturedScreen("youtube-home", AppTargets.YOUTUBE)
+            phone.show(home)
+            phone.scroll(AppTargets.YOUTUBE, home.byId("results"), deltaY, scrollY)
+            phone.wait(Duration.ofSeconds(3))
+        }
+        assertNothingWasStopped(AppTargets.YOUTUBE)
+    }
+
+    @Test
+    fun `the feed that comes back while the Short is still there is not its pager`() {
+        openShort()
+        phone.wait(Duration.ofMillis(1_200))
+        val home = capturedScreen("youtube-home", AppTargets.YOUTUBE)
+        phone.scroll(AppTargets.YOUTUBE, home.byId("results"), deltaY = 40, scrollY = 0)
+        phone.show(home)
+        phone.wait(Duration.ofSeconds(3))
+        assertNothingWasStopped(AppTargets.YOUTUBE)
+    }
+
+    @Test
+    fun `the pager of a viewer that closes also says that it scrolled, by nothing`() {
+        openShort()
+        phone.wait(Duration.ofMillis(1_200))
+        val short = shorts(handle = "@sent")
+        phone.scroll(AppTargets.YOUTUBE, short.byId("reel_recycler"), deltaY = 0, scrollY = 0)
+        phone.show(capturedScreen("youtube-home", AppTargets.YOUTUBE))
+        phone.wait(Duration.ofSeconds(3))
+        assertNothingWasStopped(AppTargets.YOUTUBE)
+    }
+
+    @Test
+    fun `leaving a sent Reel for the chat is not moving to the next one`() {
+        data.sessions.startTimed(AppTargets.INSTAGRAM, 5)
+        val reels = capturedScreen("instagram-reels", AppTargets.INSTAGRAM)
+        phone.open(AppTargets.INSTAGRAM, reels)
+        phone.wait(Duration.ofMillis(1_200))
+        val home = capturedScreen("instagram-home", AppTargets.INSTAGRAM)
+        phone.show(home)
+        phone.scroll(AppTargets.INSTAGRAM, home.byId("list", "android"), deltaY = 40, scrollY = 0)
+        phone.wait(Duration.ofSeconds(3))
+        assertNothingWasStopped(AppTargets.INSTAGRAM)
+    }
+
+    @Test
+    fun `a scroll of the Shorts pager goes back at once`() {
+        openShort()
+        phone.wait(Duration.ofMillis(1_200))
+        val pager = shorts(handle = "@sent").byId("reel_recycler")
+        phone.scroll(AppTargets.YOUTUBE, pager, deltaY = 300, scrollY = 0)
+        assertEquals(listOf(GLOBAL_ACTION_BACK), phone.globalActions)
+    }
+
+    @Test
+    fun `a scroll that does not say how much also goes back, if the viewer stays`() {
+        openShort()
+        phone.wait(Duration.ofMillis(1_200))
+        val pager = shorts(handle = "@sent").byId("reel_recycler")
+        phone.scroll(AppTargets.YOUTUBE, pager, deltaY = 0, scrollY = 0)
+        phone.wait(Duration.ofMillis(300))
+        assertEquals(listOf(GLOBAL_ACTION_BACK), phone.globalActions)
+    }
+
+    private fun assertNothingWasStopped(app: String) {
+        assertEquals(emptyList<Int>(), phone.globalActions)
+        assertEquals(0, today()[app]?.blocks ?: 0)
+        assertTrue("${phone.overlayTexts}", phone.overlayTexts.none { "aquí paro" in it })
+    }
+
+    private fun AccessibilityNodeInfo.byId(id: String, owner: String = "$packageName") =
+        findAccessibilityNodeInfosByViewId("$owner:id/$id").first()
 
     // --- TikTok ---
 

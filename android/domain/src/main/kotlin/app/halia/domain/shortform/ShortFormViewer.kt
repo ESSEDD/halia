@@ -111,6 +111,13 @@ class ShortFormViewer {
         return exactPager || verticalScrolled || indexChanged
     }
 
+    /**
+     * The viewer's own pager says that it scrolled by nothing. It does so when the video changes,
+     * but also when the viewer closes: see if it is still there after [CLOSING_MS].
+     */
+    fun isUnclear(deltaX: Int, deltaY: Int, fromIndex: Int): Boolean =
+        deltaX == 0 && deltaY == 0 && (initialScrollIndex < 0 || fromIndex == initialScrollIndex)
+
     companion object {
         const val NO_INDEX = -1
 
@@ -122,6 +129,9 @@ class ShortFormViewer {
 
         /** A viewer first noticed by a scroll is treated as this old (past the grace). */
         const val FOUND_BY_SCROLL_AGE_MS = 700L
+
+        /** A viewer that is closing is gone after this long. */
+        const val CLOSING_MS = 250L
 
         /** Vertical deltas up to this many pixels are jitter. */
         const val MIN_VERTICAL_DELTA = 5

@@ -181,4 +181,14 @@ class ShortFormViewerTest {
     fun `without a first index, the index never decides`() {
         assertFalse(viewer.isMoveToNextVideo(false, 0, 0, 0, fromIndex = 9))
     }
+
+    @Test
+    fun `a scroll by nothing could be the viewer closing, unless the index changes`() {
+        assertTrue(viewer.isUnclear(deltaX = 0, deltaY = 0, fromIndex = 3))
+        assertFalse(viewer.isUnclear(deltaX = 0, deltaY = 300, fromIndex = 3))
+        scan(t0)
+        viewer.onScroll({ true }, t0 + 100, fromIndex = 4)
+        assertTrue(viewer.isUnclear(deltaX = 0, deltaY = 0, fromIndex = 4))
+        assertFalse(viewer.isUnclear(deltaX = 0, deltaY = 0, fromIndex = 5))
+    }
 }
