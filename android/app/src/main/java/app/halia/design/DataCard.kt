@@ -40,7 +40,7 @@ fun DataCard(title: String, detail: AnnotatedString, content: @Composable Column
             itemVerticalAlignment = Alignment.Bottom
         ) {
             Text(title, Modifier.semantics { heading() }, style = HaliaType.button)
-            Text(detail, color = Halia.colors.sub, style = HaliaType.label)
+            if (detail.isNotEmpty()) Text(detail, color = Halia.colors.sub, style = HaliaType.label)
         }
         Column(verticalArrangement = Arrangement.spacedBy(10.dp), content = content)
     }

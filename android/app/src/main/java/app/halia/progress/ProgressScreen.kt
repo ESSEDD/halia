@@ -111,8 +111,14 @@ private fun AppsCard(state: ProgressState) {
     val halves = ShareOut.halfHours(state.apps.associate { it.app.packageName to it.minutes })
     val total = halves.values.sum()
     val squares = state.apps.map { it.app to halves.getValue(it.app.packageName) }
-    val shown = res.getQuantityString(R.plurals.half_hours, total, total)
-    DataCard(shown, AnnotatedString(stringResource(R.string.half_hours_key))) {
+    // Too little to draw: only the figures
+    val title = if (total == 0) {
+        stringResource(R.string.today_where)
+    } else {
+        res.getQuantityString(R.plurals.half_hours, total, total)
+    }
+    val key = if (total == 0) "" else stringResource(R.string.half_hours_key)
+    DataCard(title, AnnotatedString(key)) {
         if (total > 0) {
             val each = squares.filter { it.second > 0 }
                 .map { (app, count) -> stringResource(R.string.half_hours_of, count, app.name) }

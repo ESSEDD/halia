@@ -5,6 +5,7 @@ import app.halia.Samples
 import app.halia.Screenshots
 import app.halia.design.Sky
 import app.halia.domain.history.DaySummary
+import app.halia.domain.history.Tally
 import app.halia.progress.ProgressScreen
 import app.halia.progress.ProgressState
 import app.halia.today.Stopped
@@ -55,6 +56,15 @@ class TabsScreenshots : Screenshots() {
     @Test
     fun `progress in the first week`() =
         app("progress-first-week") { Progress(progress(isNew = true)) }
+
+    @Test
+    fun `progress with only some minutes`() {
+        val few = mapOf(Samples.apps.first().packageName to Tally(usageSeconds = 8 * 60))
+        val days = (13L downTo 1).map { DaySummary(Samples.date.minusDays(it)) }
+        app("progress-few-minutes") {
+            Progress(progress(days + DaySummary(Samples.date, few), isNew = true))
+        }
+    }
 
     @Test
     fun `progress with the largest text`() =
