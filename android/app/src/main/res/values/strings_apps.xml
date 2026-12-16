@@ -26,6 +26,12 @@
     <string name="app_is_off">Halia está apagada en %1$s. Puedes encenderla en la lista de apps.</string>
     <string name="app_algorithm">Lo que elige el algoritmo</string>
     <string name="app_hide">Esconder %1$s</string>
+    <string name="app_short_hidden">Escondidos</string>
+    <string name="app_short_quota">Un cupo al día</string>
+    <string name="app_short_quota_text">%1$d min; al gastarlo, se esconden hasta las %2$s</string>
+    <string name="app_short_shown">A la vista</string>
+    <string name="app_short_shown_text">Como los tenías, sin límite</string>
+    <string name="app_short_minutes">%1$s, %2$d min al día</string>
     <string name="app_hide_reels">En su pestaña y al pasar al siguiente</string>
     <string name="app_hide_shorts">En su pestaña, en tu inicio y al pasar al siguiente</string>
     <string name="app_hide_explore">La lupa y su cuadrícula de vídeos</string>

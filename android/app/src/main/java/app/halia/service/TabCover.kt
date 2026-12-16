@@ -17,8 +17,6 @@ import app.halia.design.IconDrawable
 import app.halia.design.dp
 import app.halia.domain.history.Block
 import app.halia.domain.history.HistoryEvent
-import app.halia.wait.shortFormName
-import app.halia.words.hidden
 
 /**
  * Over the Reels / Shorts button of the app: takes its taps and leaves the rest of the screen
@@ -48,8 +46,9 @@ class TabCover(
     /**
      * @param rect the button, down to the edge of the screen.
      * @param icon what the badge has to hide.
+     * @param name what is said of it.
      */
-    fun showOver(rect: Rect, app: String, icon: Rect) {
+    fun showOver(rect: Rect, app: String, icon: Rect, name: String) {
         if (rect.width() <= MIN_PX || rect.height() <= MIN_PX) {
             hide()
             return
@@ -67,7 +66,7 @@ class TabCover(
             height = rect.height()
         }
         if (window.view == null) {
-            window.show(cover(), LayoutParams.FLAG_LAYOUT_NO_LIMITS, window.appType, place)
+            window.show(cover(name), LayoutParams.FLAG_LAYOUT_NO_LIMITS, window.appType, place)
             placeBadge(rect, icon)
         } else {
             placeBadge(rect, icon)
@@ -84,7 +83,7 @@ class TabCover(
         window.remove()
     }
 
-    private fun cover() = FrameLayout(context).apply {
+    private fun cover(name: String) = FrameLayout(context).apply {
         setBackgroundColor(Color.TRANSPARENT)
         val colors = colors()
         val badge = FrameLayout(context).apply {
@@ -97,7 +96,7 @@ class TabCover(
         }
         addView(badge)
         this@TabCover.badge = badge
-        contentDescription = resources.hidden(shortFormName(app))
+        contentDescription = name
         setOnClickListener { onClick() }
     }
 

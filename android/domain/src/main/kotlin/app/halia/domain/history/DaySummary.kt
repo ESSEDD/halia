@@ -12,7 +12,9 @@ data class Tally(
     val sessions: Int = 0,
     /** Minutes chosen in the pause, added up. */
     val grantedMinutes: Int = 0,
-    val blocks: Int = 0
+    val blocks: Int = 0,
+    /** In front of Reels or Shorts, while there is a quota. */
+    val shortFormSeconds: Int = 0
 ) {
     operator fun plus(other: Tally) = Tally(
         usageSeconds + other.usageSeconds,
@@ -20,12 +22,14 @@ data class Tally(
         stayedOut + other.stayedOut,
         sessions + other.sessions,
         grantedMinutes + other.grantedMinutes,
-        blocks + other.blocks
+        blocks + other.blocks,
+        shortFormSeconds + other.shortFormSeconds
     )
 
     companion object {
         fun of(event: HistoryEvent): Tally = when (event) {
             is HistoryEvent.Usage -> Tally(usageSeconds = event.seconds)
+            is HistoryEvent.ShortForm -> Tally(shortFormSeconds = event.seconds)
             is HistoryEvent.PauseShown -> Tally(opens = 1)
             is HistoryEvent.StayedOut -> Tally(stayedOut = 1)
             is HistoryEvent.WentIn -> Tally(sessions = 1, grantedMinutes = event.minutes ?: 0)

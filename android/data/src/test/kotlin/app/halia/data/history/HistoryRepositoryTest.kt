@@ -181,6 +181,7 @@ class HistoryRepositoryTest {
 
     private fun everyKind() = listOf(
         HistoryEvent.Usage(A, now, 60),
+        HistoryEvent.ShortForm(A, now, 45),
         HistoryEvent.PauseShown(A, now),
         HistoryEvent.StayedOut(B, now),
         HistoryEvent.WentIn(A, now, Stop.OPENING, 5),

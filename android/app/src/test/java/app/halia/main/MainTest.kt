@@ -1,6 +1,7 @@
 package app.halia.main
 
 import android.content.Intent
+import android.content.pm.PackageInfo
 import android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -194,6 +195,22 @@ class MainTest {
         compose.onNodeWithText("Es la única app que cuenta para tu meta general.").assertExists()
         press("Sin meta")
         assertNull(settings.chosen(ADDED).goalMinutes)
+    }
+
+    @Test
+    fun `Reels get a daily quota after the wait, and are hidden again at once`() {
+        shadowOf(RuntimeEnvironment.getApplication().packageManager)
+            .installPackage(PackageInfo().apply { packageName = AppTargets.INSTAGRAM })
+        fun reels() = settings.chosen(AppTargets.INSTAGRAM)
+        open(Intent().putExtra(MainActivity.EXTRA_APP, AppTargets.INSTAGRAM))
+        press("Un cupo al día")
+        assertTrue(reels().alwaysHidesShortForm)
+        waitHalfAMinute()
+        press("Cambiarlo")
+        assertTrue(reels().blockShortForm && reels().shortFormQuota)
+        compose.onNodeWithText("A la vista").assertDoesNotExist()
+        press("Escondidos")
+        assertTrue(reels().alwaysHidesShortForm)
     }
 
     @Test

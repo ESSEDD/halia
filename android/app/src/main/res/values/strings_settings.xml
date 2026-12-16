@@ -16,7 +16,7 @@
     <string name="level_firm">Firme</string>
     <string name="level_firm_inside">firme</string>
     <string name="level_firm_text">La espera llega desde la 3.ª vez, y el reto desde la 6.ª.</string>
-    <string name="level_note_hidden">En cualquier nivel, Reels y Shorts siguen escondidos.</string>
+    <string name="level_note_hidden">El nivel no cambia los Reels ni los Shorts: eso se elige en cada app.</string>
     <string name="level_note_wait">Para bajar de nivel te pido 30 s de espera; subirlo es inmediato. Cada app puede tener el suyo en su pantalla.</string>
     <string name="level_app_about">Cómo crece la pausa de %1$s a lo largo del día.</string>
     <string name="level_general">El general</string>

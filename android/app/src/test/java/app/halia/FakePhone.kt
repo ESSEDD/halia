@@ -65,6 +65,10 @@ class FakePhone {
 
     fun openedScreen(): Intent? = shadowOf(RuntimeEnvironment.getApplication()).nextStartedActivity
 
+    /** What TalkBack calls them. */
+    val overlayLabels: List<String>
+        get() = overlays.mapNotNull { it.contentDescription?.toString() }
+
     /** Taps the overlay that TalkBack calls [label]. */
     fun tapOverlay(label: String) {
         overlays.single { it.contentDescription == label }.performClick()

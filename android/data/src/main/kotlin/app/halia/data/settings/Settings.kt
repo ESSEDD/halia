@@ -118,6 +118,8 @@ data class AppSettings(
     val sessionTimer: Boolean = true,
     /** Reels, Shorts or, in TikTok, the whole feed. */
     val blockShortForm: Boolean = false,
+    /** With [blockShortForm], Reels or Shorts are hidden only once their daily quota is spent. */
+    val shortFormQuota: Boolean = false,
     val blockExplore: Boolean = false,
     /** Videos per session before the pause comes back (0 = no limit). */
     val videosPerSession: Int = 0,
@@ -128,6 +130,9 @@ data class AppSettings(
     /** Minutes a day, or null without a goal. */
     val goalMinutes: Int? = null
 ) {
+    /** Never to be seen, whatever the time of the day. */
+    val alwaysHidesShortForm: Boolean get() = blockShortForm && !shortFormQuota
+
     internal companion object {
         val OFF = AppSettings(enabled = false, pause = false, sessionTimer = false)
 

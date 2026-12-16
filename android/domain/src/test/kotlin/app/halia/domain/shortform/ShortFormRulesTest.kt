@@ -8,6 +8,12 @@ import org.junit.Test
 class ShortFormRulesTest {
 
     @Test
+    fun `the quota of a day is 10 minutes`() {
+        assertFalse(ShortFormRules.isQuotaSpent(seconds = 599))
+        assertTrue(ShortFormRules.isQuotaSpent(seconds = 600))
+    }
+
+    @Test
     fun `the bottom navigation zone starts at 78 percent of the screen`() {
         assertEquals(1684, ShortFormRules.bottomNavTop(2160)) // 1684.8 truncated
         // 0.78f is slightly below 0.78, so an exact 1872 comes out as 1871.99… and truncates

@@ -40,6 +40,8 @@ import app.halia.design.styledText
 import app.halia.design.topPadding
 import app.halia.domain.pause.PauseRules
 import app.halia.domain.pause.PauseRules.Screen
+import app.halia.domain.shortform.ShortFormRules
+import app.halia.domain.usage.HaliaDay
 import app.halia.words.clock
 import app.halia.words.inside
 
@@ -126,11 +128,7 @@ private fun explanation(state: PauseState): AnnotatedString {
     return when (state.screen) {
         Screen.FOCUS_BLOCK -> styledText(R.string.why_blocked, schedule?.name.orEmpty(), name)
 
-        Screen.HIDDEN -> styledText(
-            R.string.why_hidden,
-            LocalContext.current.resources.shortForm(state),
-            name
-        )
+        Screen.HIDDEN -> whyHidden(state)
 
         Screen.QUOTA -> styledText(R.string.why_quota, state.videos, name)
 
@@ -158,6 +156,15 @@ private fun explanation(state: PauseState): AnnotatedString {
             styledText(R.string.why_challenge, opens, name, state.level.challengeFrom ?: opens)
         }
     }
+}
+
+@Composable
+private fun whyHidden(state: PauseState): AnnotatedString {
+    val shortForm = LocalContext.current.resources.shortForm(state)
+    val name = state.app.name
+    if (!state.settings.shortFormQuota) return styledText(R.string.why_hidden, shortForm, name)
+    val back = clock(HaliaDay.START_HOUR * 60)
+    return styledText(R.string.why_short_quota, ShortFormRules.QUOTA_MINUTES, shortForm, name, back)
 }
 
 private fun Resources.reasons(state: PauseState): List<Reason> = state.level.steps.map { step ->

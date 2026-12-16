@@ -51,9 +51,20 @@ class AppsScreenshots : Screenshots() {
 
     @Test
     fun `an app with Reels and Explore`() {
-        app("app-instagram", height = 1_500) { One(state(Samples.instagram)) }
+        app("app-instagram", height = 1_600) { One(state(Samples.instagram)) }
         app("app-instagram-large-text", height = 3_700, fontScale = 2f) {
             One(state(Samples.instagram))
+        }
+    }
+
+    @Test
+    fun `Reels with a quota, or always there from before`() {
+        val instagram = state(Samples.instagram)
+        app("app-instagram-quota", height = 1_600) {
+            One(instagram.copy(settings = instagram.settings.copy(shortFormQuota = true)))
+        }
+        app("app-instagram-shown", height = 1_600) {
+            One(instagram.copy(settings = instagram.settings.copy(blockShortForm = false)))
         }
     }
 

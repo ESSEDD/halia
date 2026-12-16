@@ -63,7 +63,7 @@ class OverlayScreenshots {
             PanelCover(app, colors).showOver(Rect(0, 160, 390, 470), words)
             PanelCover(app, colors, minHeight = 36).showOver(Rect(0, 600, 390, 690), words)
             val tab = TabCover(app, Recorder(app.data) { error("Nothing is tapped") }, colors)
-            tab.showOver(Rect(78, 788, 156, 844), AppTargets.YOUTUBE, Rect(105, 796, 129, 820))
+            tab.showOver(Rect(78, 788, 156, 844), AppTargets.YOUTUBE, Rect(105, 796, 129, 820), "")
             Hint(app, colors) { tab.top }.show(app.getString(R.string.next_video))
         }
 

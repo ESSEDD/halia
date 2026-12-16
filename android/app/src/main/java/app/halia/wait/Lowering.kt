@@ -7,6 +7,7 @@ import app.halia.data.settings.FocusSchedule
 import app.halia.data.settings.Settings
 import app.halia.design.AppLook
 import app.halia.domain.pause.Level
+import app.halia.domain.shortform.ShortFormRules
 import app.halia.words.text
 
 /**
@@ -35,7 +36,15 @@ sealed interface Lowering {
             settings.withApp(app.packageName) { it.copy(sessionTimer = false) }
     }
 
-    data class ShowShortForm(override val app: AppLook) : Lowering {
+    /** Reels or Shorts for a while every day, instead of never. */
+    data class AllowShortFormQuota(override val app: AppLook) : Lowering {
+        override fun applyTo(settings: Settings) = settings.withApp(app.packageName) {
+            it.copy(blockShortForm = true, shortFormQuota = true)
+        }
+    }
+
+    /** TikTok's feed, which the strict mode stops. */
+    data class ReleaseFeed(override val app: AppLook) : Lowering {
         override fun applyTo(settings: Settings) =
             settings.withApp(app.packageName) { it.copy(blockShortForm = false) }
     }
@@ -134,19 +143,15 @@ fun Resources.words(lowering: Lowering): LoweringWords {
                 getString(R.string.lower_timer_effect, name)
             )
 
-        is Lowering.ShowShortForm -> {
-            val isTikTok = AppTargets.isTikTok(lowering.app.packageName)
-            change(
-                getString(
-                    if (isTikTok) R.string.lower_feed else R.string.lower_short_form,
-                    shortForm
-                ),
-                getString(
-                    if (isTikTok) R.string.lower_feed_effect else R.string.lower_short_form_effect,
-                    shortForm
-                )
-            )
-        }
+        is Lowering.AllowShortFormQuota -> change(
+            getString(R.string.lower_short_form, shortForm),
+            getString(R.string.lower_short_form_effect, ShortFormRules.QUOTA_MINUTES, shortForm)
+        )
+
+        is Lowering.ReleaseFeed -> change(
+            getString(R.string.lower_feed, shortForm),
+            getString(R.string.lower_feed_effect, shortForm)
+        )
 
         is Lowering.ShowExplore ->
             change(getString(R.string.lower_explore), getString(R.string.lower_explore_effect))

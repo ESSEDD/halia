@@ -28,7 +28,6 @@ import app.halia.design.RowsCard
 import app.halia.design.ScrollingScreen
 import app.halia.design.SwitchRow
 import app.halia.wait.Lowering
-import app.halia.wait.shortFormName
 import app.halia.words.clock
 import app.halia.words.duration
 import app.halia.words.figures
@@ -103,7 +102,6 @@ private fun Resources.opensToday(state: AppState): String {
 private fun Algorithm(state: AppState, actions: AppActions) {
     val app = state.app.packageName
     val isTikTok = AppTargets.isTikTok(app)
-    val shortForm = stringResource(shortFormName(app))
     GroupTitle(stringResource(R.string.app_algorithm))
     RowsCard(
         note = when (app) {
@@ -112,29 +110,7 @@ private fun Algorithm(state: AppState, actions: AppActions) {
             else -> null
         },
         rows = arrayOf(
-            {
-                SwitchRow(
-                    if (isTikTok) {
-                        stringResource(R.string.app_stop_feed)
-                    } else {
-                        stringResource(R.string.app_hide, shortForm)
-                    },
-                    stringResource(
-                        when (app) {
-                            AppTargets.INSTAGRAM -> R.string.app_hide_reels
-                            AppTargets.YOUTUBE -> R.string.app_hide_shorts
-                            else -> R.string.app_stop_feed_text
-                        }
-                    ),
-                    state.settings.blockShortForm
-                ) { isOn ->
-                    if (isOn) {
-                        actions.onChange { it.copy(blockShortForm = true) }
-                    } else {
-                        actions.onLower(Lowering.ShowShortForm(state.app))
-                    }
-                }
-            },
+            { if (isTikTok) FeedRow(state, actions) else ShortFormChoice(state, actions) },
             if (state.hasExplore) {
                 {
                     SwitchRow(

@@ -9,6 +9,7 @@ import android.view.accessibility.AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED
 import android.view.accessibility.AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
 import android.view.accessibility.AccessibilityNodeInfo
 import app.halia.data.settings.AppSettings
+import app.halia.domain.history.HistoryEvent
 import app.halia.domain.usage.HaliaDay
 import java.time.Duration
 import java.time.ZoneId
@@ -276,10 +277,7 @@ class ServiceTest {
         phone.wait(Duration.ofSeconds(20))
         assertEquals(emptyList<Int>(), phone.globalActions)
 
-        val pager = reels.findAccessibilityNodeInfosByViewId(
-            "com.instagram.android:id/clips_viewer_view_pager"
-        ).single()
-        phone.send(TYPE_VIEW_SCROLLED, AppTargets.INSTAGRAM, pager) { scrollDeltaY = 300 }
+        scrollReels(reels)
         assertEquals(listOf(GLOBAL_ACTION_BACK), phone.globalActions)
         assertEquals(1, today().getValue(AppTargets.INSTAGRAM).blocks)
     }
@@ -343,6 +341,73 @@ class ServiceTest {
         phone.show(shorts(handle = "@another"))
         phone.wait(Duration.ofSeconds(5))
         assertEquals(emptyList<Int>(), phone.globalActions)
+    }
+
+    /** Nine minutes and 50 seconds of the quota of today are gone. */
+    private fun almostSpendQuota(app: String) {
+        set(app) { it.copy(blockShortForm = true, shortFormQuota = true) }
+        data.history.record(HistoryEvent.ShortForm(app, System.currentTimeMillis(), 590))
+        data.sessions.startTimed(app, 30)
+    }
+
+    @Test
+    fun `with quota left, Reels are there and one can go on to the next`() {
+        almostSpendQuota(AppTargets.INSTAGRAM)
+        phone.open(AppTargets.INSTAGRAM, capturedScreen("instagram-home", AppTargets.INSTAGRAM))
+        assertTrue("Reels, cupo gastado" !in phone.overlayLabels)
+        val reels = capturedScreen("instagram-reels", AppTargets.INSTAGRAM)
+        phone.open(AppTargets.INSTAGRAM, reels)
+        phone.wait(Duration.ofSeconds(5))
+        scrollReels(reels)
+        assertNothingWasStopped(AppTargets.INSTAGRAM)
+    }
+
+    @Test
+    fun `the quota does not cut the Reel in progress, but there is no next one`() {
+        almostSpendQuota(AppTargets.INSTAGRAM)
+        val reels = capturedScreen("instagram-reels", AppTargets.INSTAGRAM)
+        phone.open(AppTargets.INSTAGRAM, reels)
+        phone.wait(Duration.ofSeconds(40))
+        assertNothingWasStopped(AppTargets.INSTAGRAM)
+        assertEquals(600, today().getValue(AppTargets.INSTAGRAM).shortFormSeconds)
+
+        scrollReels(reels)
+        assertEquals(listOf(GLOBAL_ACTION_BACK), phone.globalActions)
+        phone.open(AppTargets.INSTAGRAM, capturedScreen("instagram-home", AppTargets.INSTAGRAM))
+        assertTrue("${phone.overlayLabels}", "Reels, cupo gastado" in phone.overlayLabels)
+    }
+
+    @Test
+    fun `YouTube, which says nothing when the Short changes, has no next one either`() {
+        almostSpendQuota(AppTargets.YOUTUBE)
+        phone.open(AppTargets.YOUTUBE, shorts(handle = "@one"))
+        phone.wait(Duration.ofSeconds(5))
+        phone.show(shorts(handle = "@two"))
+        phone.wait(Duration.ofSeconds(30))
+        assertNothingWasStopped(AppTargets.YOUTUBE)
+        phone.show(shorts(handle = "@three"))
+        phone.wait(Duration.ofMillis(1_100))
+        assertEquals(listOf(GLOBAL_ACTION_BACK), phone.globalActions)
+    }
+
+    @Test
+    fun `out of Reels and behind another app the quota does not run`() {
+        almostSpendQuota(AppTargets.INSTAGRAM)
+        phone.open(AppTargets.INSTAGRAM, capturedScreen("instagram-reels", AppTargets.INSTAGRAM))
+        phone.wait(Duration.ofSeconds(4))
+        phone.openOwn()
+        phone.wait(Duration.ofMinutes(2))
+        phone.open(AppTargets.INSTAGRAM, capturedScreen("instagram-home", AppTargets.INSTAGRAM))
+        phone.wait(Duration.ofMinutes(2))
+        phone.open(LAUNCHER)
+        assertEquals(594, today().getValue(AppTargets.INSTAGRAM).shortFormSeconds)
+    }
+
+    private fun scrollReels(reels: AccessibilityNodeInfo) {
+        val pager = reels.findAccessibilityNodeInfosByViewId(
+            "com.instagram.android:id/clips_viewer_view_pager"
+        ).single()
+        phone.send(TYPE_VIEW_SCROLLED, AppTargets.INSTAGRAM, pager) { scrollDeltaY = 300 }
     }
 
     @Test

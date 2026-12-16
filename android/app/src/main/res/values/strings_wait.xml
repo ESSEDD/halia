@@ -28,8 +28,8 @@
     <string name="lower_pause_effect">%1$s se abrirá sin preguntarte nada y sin límite de tiempo.</string>
     <string name="lower_timer">Quitar el tiempo de %1$s</string>
     <string name="lower_timer_effect">Después de la pausa entrarás en %1$s sin elegir cuánto rato.</string>
-    <string name="lower_short_form">Mostrar %1$s</string>
-    <string name="lower_short_form_effect">Volverán los %1$s que elige el algoritmo.</string>
+    <string name="lower_short_form">%1$s, un cupo al día</string>
+    <string name="lower_short_form_effect">Volverás a ver, durante %1$d min al día, los %2$s que elige el algoritmo.</string>
     <string name="lower_feed">Soltar «%1$s»</string>
     <string name="lower_feed_effect">Volverás a poder pasar de un vídeo al siguiente en «%1$s».</string>
     <string name="lower_explore">Mostrar Explorar</string>

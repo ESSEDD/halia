@@ -351,6 +351,21 @@ class PauseTest {
     }
 
     @Test
+    fun `with the quota spent, it says when Reels are back`() {
+        data.settings.update { all ->
+            all.withApp(AppTargets.INSTAGRAM) { it.copy(shortFormQuota = true) }
+        }
+        open(AppTargets.INSTAGRAM) { putExtra(TimePromptActivity.EXTRA_HIDDEN, true) }
+        isShown("Reels, cupo gastado")
+        isShown("Hoy ya has visto tus 10 min de Reels.")
+        press("¿Por qué?")
+        isShown(
+            "Elegiste un cupo de 10 min al día de Reels en Instagram, y el de hoy está gastado. " +
+                "La pestaña queda tapada hasta las 6:00. Los vídeos que te mandan sí se ven."
+        )
+    }
+
+    @Test
     fun `where Reels would open, its setting is one tap away`() {
         val activity = open(AppTargets.INSTAGRAM) {
             putExtra(TimePromptActivity.EXTRA_HIDDEN, true)

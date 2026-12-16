@@ -6,13 +6,13 @@ import android.os.Looper
 import android.os.SystemClock
 import app.halia.R
 import app.halia.Recorder
+import app.halia.data.settings.AppSettings
 import app.halia.domain.foreground.ForegroundTracker
 import app.halia.domain.history.Block
 import app.halia.domain.history.HistoryEvent
 import app.halia.domain.shortform.ActionCooldown
 import app.halia.domain.shortform.ShortFormRules
-import app.halia.wait.shortFormName
-import app.halia.words.hidden
+import app.halia.words.hiddenShortForm
 import dagger.hilt.android.scopes.ServiceScoped
 import javax.inject.Inject
 
@@ -45,12 +45,12 @@ class VideoExit @Inject constructor(
     )
 
     /** The Reels / Shorts tab was tapped before its cover appeared: back once the tap lands. */
-    fun undoTabTap(pkg: String) {
+    fun undoTabTap(pkg: String, chosen: AppSettings) {
         if (!cooldown.tryAcquire(SystemClock.elapsedRealtime(), ActionCooldown.TAB_TAP_MS)) return
         handler.postDelayed({
             if (foreground.app == pkg) {
                 service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
-                overlays.hint.show(service.resources.hidden(shortFormName(pkg)))
+                overlays.hint.show(service.resources.hiddenShortForm(pkg, chosen))
             }
         }, ShortFormRules.TAB_BACK_DELAY_MS)
     }

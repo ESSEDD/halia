@@ -12,6 +12,10 @@ sealed interface HistoryEvent {
     data class Usage(override val app: String, override val atMs: Long, val seconds: Int) :
         HistoryEvent
 
+    /** [seconds] of them in front of Reels or Shorts, with a daily quota. They are in [Usage] too. */
+    data class ShortForm(override val app: String, override val atMs: Long, val seconds: Int) :
+        HistoryEvent
+
     /** The app was opened and the pause came up. */
     data class PauseShown(override val app: String, override val atMs: Long) : HistoryEvent
 

@@ -22,6 +22,7 @@ import app.halia.design.OpenAndSwitchRow
 import app.halia.design.OutlinedPill
 import app.halia.design.ScreenHeader
 import app.halia.design.ScrollingScreen
+import app.halia.domain.shortform.ShortFormRules
 import app.halia.wait.Lowering
 import app.halia.wait.shortFormName
 import app.halia.words.duration
@@ -94,7 +95,7 @@ fun Resources.whatHaliaDoes(state: AppState): String {
     if (!settings.enabled) return getString(R.string.app_off)
     val shortForm = getString(shortFormName(state.app.packageName))
     val hidden = listOfNotNull(
-        shortForm.takeIf { state.hasShortForm && settings.blockShortForm },
+        shortForm.takeIf { state.hasShortForm && settings.alwaysHidesShortForm },
         getString(R.string.explore).takeIf { state.hasExplore && settings.blockExplore }
     )
     val videos = settings.videosPerSession.takeIf { state.hasQuota && settings.pause && it > 0 }
@@ -106,6 +107,8 @@ fun Resources.whatHaliaDoes(state: AppState): String {
             hidden.size == 1 -> getString(R.string.app_without, hidden.single())
             else -> getString(R.string.app_without_both, hidden[0], hidden[1])
         },
+        getString(R.string.app_short_minutes, shortForm, ShortFormRules.QUOTA_MINUTES)
+            .takeIf { state.hasShortForm && settings.blockShortForm && settings.shortFormQuota },
         videos?.let { getString(R.string.app_videos, it) }
     )
     return parts.ifEmpty { listOf(getString(R.string.app_only_counts)) }

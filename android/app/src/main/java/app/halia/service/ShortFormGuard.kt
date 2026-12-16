@@ -18,7 +18,7 @@ import dagger.hilt.android.scopes.ServiceScoped
 import javax.inject.Inject
 
 /**
- * Keeps Reels and Shorts out of reach: covers their tab, Instagram's recommendation grid and
+ * Keeps Reels and Shorts out of reach, always or once their quota is spent: covers their tab, Instagram's recommendation grid and
  * YouTube's shelf, and stops the scroll in a viewer opened from a message or a link.
  */
 @ServiceScoped
@@ -26,6 +26,7 @@ class ShortFormGuard @Inject constructor(
     private val protections: Protections,
     private val foreground: ForegroundTracker,
     private val screen: ActiveScreen,
+    private val time: ShortFormTime,
     private val covers: VideoCovers,
     private val exit: VideoExit
 ) {
@@ -42,11 +43,9 @@ class ShortFormGuard @Inject constructor(
         if (foreground.app == pkg) scan(pkg, force = true)
     }
 
-    // YouTube says nothing when the video in the viewer changes: go and look, but only while the
-    // viewer is open
-    private val viewerCheck = Runnable {
-        if (foreground.app == AppTargets.YOUTUBE && viewer.isInViewer) rescan()
-    }
+    // YouTube says nothing when the video in the viewer changes, and no app says how the time goes
+    // by: go and look, but only while the viewer is open
+    private val viewerCheck = Runnable { if (viewer.isInViewer || time.isWatching) rescan() }
 
     /** A scroll that could be the viewer closing: it was not, if the viewer is still there. */
     private val unclearMove = Runnable {
@@ -65,10 +64,16 @@ class ShortFormGuard @Inject constructor(
     }
 
     /** Forgets the viewer: the user left it, or the app. */
-    fun reset() = viewer.reset()
+    fun reset() {
+        viewer.reset()
+        time.stop()
+    }
 
     /** Ends for good, with the service. */
-    fun stop() = handler.removeCallbacksAndMessages(null)
+    fun stop() {
+        time.stop()
+        handler.removeCallbacksAndMessages(null)
+    }
 
     /** Looks at the screen again, if it is the turn of any of its apps. */
     fun rescan() = scan(foreground.app, force = true)
@@ -88,14 +93,26 @@ class ShortFormGuard @Inject constructor(
         if (!force && now - lastScanMs < SCAN_MS) return
         lastScanMs = now
 
-        screen.rootOf(pkg)?.let { look(pkg, sensor, it, now) }
+        val root = screen.rootOf(pkg)
+        if (root == null) {
+            time.stop()
+        } else {
+            if (!time.isHidden(pkg)) {
+                covers.hideTabAndShelf()
+                viewer.reset()
+                time.look(pkg, sensor, root)
+            }
+            // The quota never cuts a video in progress: it is watched like one that was sent
+            if (time.isHidden(pkg)) keepOut(pkg, sensor, root, now)
+        }
         handler.removeCallbacks(viewerCheck)
-        if (pkg == AppTargets.YOUTUBE && viewer.isInViewer) {
+        if (time.isWatching || (pkg == AppTargets.YOUTUBE && viewer.isInViewer)) {
             handler.postDelayed(viewerCheck, VIEWER_CHECK_MS)
         }
     }
 
-    private fun look(pkg: String, sensor: ShortFormSensor, root: ScreenNode, now: Long) {
+    private fun keepOut(pkg: String, sensor: ShortFormSensor, root: ScreenNode, now: Long) {
+        time.stop()
         val sheetOpen = sensor.isSheetOpen(root)
         val viewerVisible = sensor.isViewerVisible(root)
 
@@ -112,12 +129,14 @@ class ShortFormGuard @Inject constructor(
 
     /** Fallback for a tap on the Reels / Shorts tab before its cover appears. */
     fun onClick(pkg: String, event: AccessibilityEvent) {
-        if (protections.of(pkg).blockShortForm && isTapOnTab(pkg, event)) exit.undoTabTap(pkg)
+        if (time.isHidden(pkg) && isTapOnTab(pkg, event)) {
+            exit.undoTabTap(pkg, protections.of(pkg))
+        }
     }
 
     fun onScroll(pkg: String, event: AccessibilityEvent) {
         if (!protections.of(pkg).blockShortForm) return
-        if (movesToNextVideo(pkg, event) && exit.leaveViewer(pkg)) reset()
+        if (time.isHidden(pkg) && movesToNextVideo(pkg, event) && exit.leaveViewer(pkg)) reset()
 
         if (SystemClock.elapsedRealtime() - lastScanMs >= SCROLL_SCAN_MS) scan(pkg, force = true)
         scrolledApp = pkg

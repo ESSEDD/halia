@@ -167,6 +167,15 @@ class PauseScreenshots : Screenshots() {
     }
 
     @Test
+    fun `with the quota of Reels spent`() = shot(
+        "10-quota",
+        TimeOfDay.AFTERNOON,
+        state(Screen.HIDDEN, opens = 4).let {
+            it.copy(settings = it.settings.copy(shortFormQuota = true), now = LocalTime.of(17, 5))
+        }
+    )
+
+    @Test
     fun `late, after deciding not to go in`() = sky("pause-8-good-night", TimeOfDay.NIGHT) {
         GoodNightScreen(GoodNight(stayedOut = 5, minutes = 65)) {}
     }

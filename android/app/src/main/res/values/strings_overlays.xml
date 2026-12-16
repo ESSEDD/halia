@@ -8,6 +8,12 @@
     <string name="shorts_title">Los Shorts pasan de uno a otro sin que lo decidas.</string>
     <string name="shorts_text">Lo que buscas sigue funcionando, y el vídeo que eliges se ve entero.</string>
     <string name="why_hidden">Elegiste <b>esconder %1$s</b> en %2$s. La pestaña está tapada y Halia no te deja entrar por ella. Los vídeos que te mandan sí se ven.</string>
+    <!-- With a daily quota. %2$s or %1$s: Reels or Shorts -->
+    <string name="short_quota_spent">%1$s, cupo gastado</string>
+    <string name="short_quota_title">Hoy ya has visto tus %1$d min de %2$s.</string>
+    <string name="short_quota_tomorrow">Vuelven mañana a las %1$s.</string>
+    <string name="short_quota_today">Vuelven a las %1$s.</string>
+    <string name="why_short_quota">Elegiste <b>un cupo de %1$d min al día</b> de %2$s en %3$s, y el de hoy está gastado. La pestaña queda tapada hasta las %4$s. Los vídeos que te mandan sí se ven.</string>
     <string name="why_where_app">Se cambia en la pantalla de %1$s, en Halia.</string>
 
     <string name="shelf_text">Desliza para seguir con tus vídeos.</string>

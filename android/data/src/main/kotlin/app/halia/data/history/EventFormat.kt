@@ -8,6 +8,7 @@ import app.halia.domain.history.Stop
 internal object EventFormat {
 
     const val USAGE = "USAGE"
+    private const val SHORT_FORM = "SHORT_FORM"
     private const val PAUSE_SHOWN = "PAUSE_SHOWN"
     private const val STAYED_OUT = "STAYED_OUT"
     private const val WENT_IN = "WENT_IN"
@@ -17,6 +18,7 @@ internal object EventFormat {
         val row = EventRow(atMs = event.atMs, app = event.app, kind = USAGE)
         return when (event) {
             is HistoryEvent.Usage -> row.copy(amount = event.seconds)
+            is HistoryEvent.ShortForm -> row.copy(kind = SHORT_FORM, amount = event.seconds)
             is HistoryEvent.PauseShown -> row.copy(kind = PAUSE_SHOWN)
             is HistoryEvent.StayedOut -> row.copy(kind = STAYED_OUT)
             is HistoryEvent.WentIn ->
@@ -28,6 +30,7 @@ internal object EventFormat {
     /** The event in [row], or null if it is of a kind this version does not know. */
     fun toEvent(row: EventRow): HistoryEvent? = when (row.kind) {
         USAGE -> HistoryEvent.Usage(row.app, row.atMs, row.amount ?: 0)
+        SHORT_FORM -> HistoryEvent.ShortForm(row.app, row.atMs, row.amount ?: 0)
         PAUSE_SHOWN -> HistoryEvent.PauseShown(row.app, row.atMs)
         STAYED_OUT -> HistoryEvent.StayedOut(row.app, row.atMs)
         WENT_IN -> Stop.entries.find { it.name == row.detail }

@@ -14,6 +14,7 @@ import app.halia.detection.ScreenNode
 import app.halia.detection.ShortFormSensor
 import app.halia.detection.YouTubeSensor
 import app.halia.words.hidden
+import app.halia.words.hiddenShortForm
 import dagger.hilt.android.scopes.ServiceScoped
 import javax.inject.Inject
 
@@ -47,7 +48,7 @@ class VideoCovers @Inject constructor(
             onShelfSwiped()
         }
         overlays.shelf.onTap = {
-            overlays.hint.show(service.resources.hidden(R.string.shorts))
+            overlays.hint.show(hiddenShortForm(AppTargets.YOUTUBE))
         }
     }
 
@@ -68,7 +69,12 @@ class VideoCovers @Inject constructor(
         if (tab == null) {
             overlays.tab.hide()
         } else {
-            overlays.tab.showOver(tab.area.toRect(), pkg, tab.icon.toRect())
+            overlays.tab.showOver(
+                tab.area.toRect(),
+                pkg,
+                tab.icon.toRect(),
+                hiddenShortForm(pkg)
+            )
         }
     }
 
@@ -83,7 +89,7 @@ class VideoCovers @Inject constructor(
         overlays.shelf.showOver(
             shelf.area.toRect(),
             PanelCover.Words(
-                name = service.resources.hidden(R.string.shorts),
+                name = hiddenShortForm(AppTargets.YOUTUBE),
                 title = service.getString(R.string.shorts_title),
                 text = service.getString(R.string.shelf_text)
             )
@@ -121,6 +127,9 @@ class VideoCovers @Inject constructor(
             )
         )
     }
+
+    private fun hiddenShortForm(pkg: String) =
+        service.resources.hiddenShortForm(pkg, data.settings.value.app(pkg))
 
     private fun Bounds.toRect() = Rect(left, top, right, bottom)
 
