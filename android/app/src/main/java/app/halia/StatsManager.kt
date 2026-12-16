@@ -3,8 +3,10 @@ package app.halia
 import android.content.Context
 import android.content.SharedPreferences
 import app.halia.domain.usage.DailyUsage
+import app.halia.domain.usage.HaliaDay
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.ZoneId
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -219,6 +221,9 @@ class StatsManager(context: Context) {
     // Today
     // ---------------------------------------------------------------------
 
+    /** The day it is now for Halia: until 06:00, still yesterday's date (see [HaliaDay]). */
+    fun currentDay(): LocalDate = HaliaDay.of(System.currentTimeMillis(), ZoneId.systemDefault())
+
     fun today(): DayStats = loadDay(currentDay())
 
     fun getImpulsesResistedToday(): Int = today().resists
@@ -277,7 +282,7 @@ class StatsManager(context: Context) {
         root.put("daily_goal_minutes", prefsManager.dailyGoalMinutes)
         root.put(
             "note",
-            "Datos medidos en el dispositivo: usage = segundos en pantalla, hours = aperturas interceptadas por hora"
+            "Datos medidos en el dispositivo: usage = segundos en pantalla, hours = aperturas interceptadas por hora. Cada día va de 06:00 a 06:00"
         )
         root.put("streak_days", getStreakDays(prefsManager.dailyGoalMinutes))
         root.put(
@@ -318,9 +323,6 @@ class StatsManager(context: Context) {
         saveDay(day)
         HaliaWidget.requestUpdate(appContext)
     }
-
-    /** The stats day now, as v1 defines it (see [DailyUsage.dayOf]). */
-    private fun currentDay(): LocalDate = DailyUsage.dayOf(LocalDateTime.now())
 
     private fun dayKey(date: LocalDate) = "day_$date"
 

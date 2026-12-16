@@ -15,27 +15,11 @@ class DailyUsageTest {
     private val today: LocalDate = LocalDate.of(2026, 12, 14)
 
     @Test
-    fun `the day changes at midnight, not at 6`() {
-        assertEquals(today, DailyUsage.dayOf(LocalDateTime.of(2026, 12, 14, 0, 0)))
-        assertEquals(today, DailyUsage.dayOf(LocalDateTime.of(2026, 12, 14, 5, 59)))
-        assertEquals(today, DailyUsage.dayOf(LocalDateTime.of(2026, 12, 14, 23, 59, 59)))
-        assertEquals(today.plusDays(1), DailyUsage.dayOf(LocalDateTime.of(2026, 12, 15, 0, 0)))
-    }
-
-    @Test
-    fun `the day follows local wall-clock time across DST changes`() {
-        val madrid = ZoneId.of("Europe/Madrid")
-        // Spring forward: 02:00 -> 03:00 on 29 March 2026. Still the same day on both sides.
-        val before = ZonedDateTime.of(2026, 3, 29, 1, 59, 0, 0, madrid)
-        val after = before.plusMinutes(1)
-        assertEquals(3, after.hour)
-        assertEquals(
-            DailyUsage.dayOf(before.toLocalDateTime()),
-            DailyUsage.dayOf(after.toLocalDateTime())
-        )
-        // The hour slot jumps from 1 to 3: nothing is ever counted in slot 2 that day
+    fun `the hour slot skips the hour lost when the clocks go forward`() {
+        // 02:00 -> 03:00 on 29 March 2026: nothing is ever counted in slot 2 that night
+        val before = ZonedDateTime.of(2026, 3, 29, 1, 59, 0, 0, ZoneId.of("Europe/Madrid"))
         assertEquals(1, DailyUsage.hourOf(before.toLocalDateTime()))
-        assertEquals(3, DailyUsage.hourOf(after.toLocalDateTime()))
+        assertEquals(3, DailyUsage.hourOf(before.plusMinutes(1).toLocalDateTime()))
     }
 
     @Test

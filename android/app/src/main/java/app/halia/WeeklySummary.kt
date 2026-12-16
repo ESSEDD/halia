@@ -85,8 +85,8 @@ object WeeklySummary {
         if (!prefs.sereneNotifications || !Perms.notificationsGranted(context)) return
         val stats = StatsManager(context)
         val goal = prefs.dailyGoalMinutes
-        val now = week(stats, goal, LocalDate.now())
-        val prev = week(stats, goal, LocalDate.now().minusDays(7))
+        val now = week(stats, goal, stats.currentDay())
+        val prev = week(stats, goal, stats.currentDay().minusDays(7))
         val manager = context.getSystemService(NotificationManager::class.java)
         if (manager.getNotificationChannel(CHANNEL_ID) == null) {
             manager.createNotificationChannel(
@@ -138,7 +138,7 @@ class WeeklyRecapActivity : AppCompatActivity() {
         val prefs = PrefsManager(this)
         val stats = StatsManager(this)
         val goal = prefs.dailyGoalMinutes
-        val today = LocalDate.now()
+        val today = stats.currentDay()
         val now = WeeklySummary.week(stats, goal, today)
         val prev = WeeklySummary.week(stats, goal, today.minusDays(7))
 

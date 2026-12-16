@@ -39,7 +39,7 @@ class NightRecapActivity : AppCompatActivity() {
         val prefs = PrefsManager(this)
         val stats = StatsManager(this)
         val today = stats.today()
-        val yesterday = stats.lastDays(1, java.time.LocalDate.now().minusDays(1)).first()
+        val yesterday = stats.lastDays(1, stats.currentDay().minusDays(1)).first()
         val goal = prefs.dailyGoalMinutes.coerceAtLeast(1)
 
         val scroll = ScrollView(this).apply {

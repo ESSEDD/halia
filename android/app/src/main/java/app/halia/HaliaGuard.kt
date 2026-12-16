@@ -17,7 +17,7 @@ import androidx.core.app.NotificationManagerCompat
  * killed by an aggressive battery saver, reset after an update…).
  *  - Immediate: the service posts the alert from onUnbind / onDestroy.
  *  - Fallback: one inexact, non-wakeup alarm every ~3 h re-checks the state. The same tick
- *    refreshes the home-screen widget (e.g. so it resets after midnight).
+ *    refreshes the home-screen widget (e.g. so it resets after 06:00).
  */
 object HaliaGuard {
 

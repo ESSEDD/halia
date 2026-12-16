@@ -16,7 +16,6 @@ import app.halia.ui.W
 import app.halia.ui.WRAP
 import app.halia.ui.lp
 import app.halia.ui.rounded
-import java.time.LocalDate
 import java.time.format.TextStyle
 import java.util.Locale
 
@@ -50,9 +49,9 @@ class StatsScreen(act: MainActivity) : Screen(act) {
             else -> stats.allRecordedDays()
         }
         val previous = when (period) {
-            0 -> stats.lastDays(7, LocalDate.now().minusDays(7))
+            0 -> stats.lastDays(7, stats.currentDay().minusDays(7))
             1 -> {
-                val prevEnd = LocalDate.now().withDayOfMonth(1).minusDays(1)
+                val prevEnd = stats.currentDay().withDayOfMonth(1).minusDays(1)
                 stats.lastDays(prevEnd.dayOfMonth, prevEnd)
             }
             else -> null
@@ -100,7 +99,7 @@ class StatsScreen(act: MainActivity) : Screen(act) {
             else "Media de ${StatsManager.formatMinutes(avg)} al día · ${t.sessions} sesiones concedidas (${StatsManager.formatMinutes(t.granted)} elegidos)"
         ).apply { lp(top = dp(6)) })
         addView(ui.text(
-            "Tiempo contado en segundos mientras una app vigilada está en pantalla. Sin estimaciones.",
+            "Tiempo contado en segundos mientras una app vigilada está en pantalla. Sin estimaciones. Tu día empieza a las 6:00.",
             11.5f, Palette.OUTLINE, lineSpacingSp = 3f
         ).apply { lp(top = dp(8)) })
 
@@ -156,7 +155,7 @@ class StatsScreen(act: MainActivity) : Screen(act) {
 
     private fun timeCard(days: List<StatsManager.DayStats>): View = ui.card(Palette.SURFACE_LOW, 32, 22) {
         val lifetime = period == 2
-        val today = LocalDate.now()
+        val today = stats.currentDay()
         val life = if (lifetime) stats.lifetimeUsageSec() else null
         val since = if (lifetime) stats.lifetimeSince() else stats.firstDate()
         val dayCount = if (lifetime) (java.time.temporal.ChronoUnit.DAYS.between(since, today) + 1).toInt().coerceAtLeast(1)
@@ -253,7 +252,7 @@ class StatsScreen(act: MainActivity) : Screen(act) {
             addView(ui.iconCircle(R.drawable.ic_calendar_view_week, Palette.ON_SURFACE, Palette.HIGH, 36, 18))
         })
         val week = stats.lastDays(7)
-        val today = LocalDate.now()
+        val today = stats.currentDay()
         addView(BarChartView(act).apply {
             bars = week.map {
                 val label = it.date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale("es", "ES"))
