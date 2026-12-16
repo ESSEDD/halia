@@ -45,7 +45,8 @@ class ScreenWriter(private val sanitizer: ScreenSanitizer = ScreenSanitizer()) {
         sanitizer.text(node.text)?.let { "\"text\":\"$it\"" },
         sanitizer.text(node.contentDescription)?.let { "\"desc\":\"$it\"" },
         "\"hidden\":true".takeUnless { node.isVisible },
-        "\"click\":true".takeIf { node.isClickable }
+        "\"click\":true".takeIf { node.isClickable },
+        "\"selected\":true".takeIf { node.isSelected }
     ).joinToString(",")
 
     private companion object {

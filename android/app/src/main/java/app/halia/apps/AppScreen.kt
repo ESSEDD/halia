@@ -107,6 +107,7 @@ private fun Algorithm(state: AppState, actions: AppActions) {
         note = when (app) {
             AppTargets.INSTAGRAM -> stringResource(R.string.app_sent_reels)
             AppTargets.YOUTUBE -> stringResource(R.string.app_sent_shorts)
+            AppTargets.FACEBOOK -> stringResource(R.string.app_sent_facebook)
             else -> null
         },
         rows = arrayOf(

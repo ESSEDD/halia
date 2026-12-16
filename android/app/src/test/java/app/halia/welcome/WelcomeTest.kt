@@ -53,10 +53,11 @@ class WelcomeTest {
     fun load() = runBlocking {
         data.awaitLoaded()
         data.settings.update { Settings(customApps = listOf(CustomApp(ADDED, "Added"))) }
-        shadowOf(app.packageManager).installPackage(
-            PackageInfo().apply { packageName = AppTargets.TIKTOK_TRILL }
-        )
+        install(AppTargets.TIKTOK_TRILL)
     }
+
+    private fun install(app: String) = shadowOf(this.app.packageManager)
+        .installPackage(PackageInfo().apply { packageName = app })
 
     private fun open() = Robolectric.buildActivity(OnboardingActivity::class.java).setup().get()
 
@@ -125,6 +126,16 @@ class WelcomeTest {
         assertTrue(settings.app(ADDED).enabled)
         assertNull("no goal is put without asking", settings.app(ADDED).goalMinutes)
         assertFalse("as it was", settings.app(AppTargets.TIKTOK_GLOBAL).pause)
+    }
+
+    @Test
+    fun `Facebook starts without its Reels, but who already had it keeps them`() {
+        install(AppTargets.FACEBOOK)
+        assertFalse(settings.app(AppTargets.FACEBOOK).blockShortForm)
+        open()
+        press("Empezar")
+        press("Seguir")
+        assertTrue(settings.app(AppTargets.FACEBOOK).blockShortForm)
     }
 
     private companion object {

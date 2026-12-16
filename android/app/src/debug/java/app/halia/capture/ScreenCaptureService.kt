@@ -19,13 +19,18 @@ import app.halia.detection.YouTubeSensor
 import java.io.File
 
 /**
- * Debug builds only. Saves the screen of Instagram, YouTube or TikTok, sanitised, to the app's
+ * Debug builds only. Saves the screen of Instagram, YouTube, TikTok or Facebook, sanitised, to the app's
  * private files, to be used as a test fixture. How to use it: "New captures" in AGENTS.md.
+ *
+ * For Facebook it also saves the last events, without any text (see [EventTrace]): it is not known
+ * yet what it says when a video changes.
  *
  * It is a separate service so that nothing about capturing exists in Halia's own, and it only
  * acts when asked from adb: the trigger needs the DUMP permission, which apps cannot hold.
  */
 class ScreenCaptureService : AccessibilityService() {
+
+    private val events = EventTrace()
 
     private val trigger = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -49,7 +54,9 @@ class ScreenCaptureService : AccessibilityService() {
         return super.onUnbind(intent)
     }
 
-    override fun onAccessibilityEvent(event: AccessibilityEvent?) = Unit
+    override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        if (event?.packageName == AppTargets.FACEBOOK) events.add(event)
+    }
 
     override fun onInterrupt() = Unit
 
@@ -60,25 +67,35 @@ class ScreenCaptureService : AccessibilityService() {
         val pkg = root?.packageName?.toString().orEmpty()
         val isSupported = pkg == AppTargets.INSTAGRAM ||
             pkg == AppTargets.YOUTUBE ||
+            pkg == AppTargets.FACEBOOK ||
             AppTargets.isTikTok(pkg)
         if (root == null || !isSupported || !NAME.matches(name)) {
             Log.w(TAG, "Not captured: needs a supported app in front and a name like app-screen")
             return
         }
+        val tabs = if (pkg == AppTargets.FACEBOOK) ScreenSanitizer.FACEBOOK_TABS else emptyList()
         val file = File(filesDir, "captures/$name.json")
         file.parentFile?.mkdirs()
-        file.writeText(ScreenWriter().write(AccessibilityScreenNode(root), unlisted(root)))
+        file.writeText(
+            ScreenWriter(ScreenSanitizer(tabs))
+                .write(AccessibilityScreenNode(root), unlisted(root, tabs))
+        )
+        if (pkg == AppTargets.FACEBOOK) {
+            File(filesDir, "captures/$name-events.txt").writeText(events.write())
+        }
         Log.i(TAG, "Captured $name")
     }
 
     /** See [ScreenWriter.write]. */
-    private fun unlisted(root: AccessibilityNodeInfo): List<ScreenNode> {
+    private fun unlisted(root: AccessibilityNodeInfo, tabs: List<String>): List<ScreenNode> {
         fun listed(node: AccessibilityNodeInfo): List<AccessibilityNodeInfo> = listOf(node) +
             (0 until node.childCount).mapNotNull { node.getChild(it) }.flatMap(::listed)
 
         val found = (InstagramSensor.lookupIds + YouTubeSensor.lookupIds)
             .flatMap { root.findAccessibilityNodeInfosByViewId(it) } +
-            (ScreenSanitizer.LABELS + "@").flatMap { root.findAccessibilityNodeInfosByText(it) }
+            (ScreenSanitizer.LABELS + tabs + "@").flatMap {
+                root.findAccessibilityNodeInfosByText(it)
+            }
         return (found.toSet() - listed(root).toSet()).map(::AccessibilityScreenNode)
     }
 

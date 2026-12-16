@@ -38,6 +38,7 @@ data class AppState(
     val hasShortForm: Boolean
         get() = app.packageName == AppTargets.INSTAGRAM ||
             app.packageName == AppTargets.YOUTUBE ||
+            app.packageName == AppTargets.FACEBOOK ||
             AppTargets.isTikTok(app.packageName)
 
     val hasExplore: Boolean get() = app.packageName == AppTargets.INSTAGRAM

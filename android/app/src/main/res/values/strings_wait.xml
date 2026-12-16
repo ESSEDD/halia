@@ -8,6 +8,7 @@
     <string name="turn_off_context">Apagar Halia en %1$s</string>
     <string name="turn_off_title">Para apagarla aquí, espera 30 segundos.</string>
     <string name="turn_off_instagram">Sin Halia, %1$s se abre sin pausa y con Reels y Explorar.</string>
+    <string name="turn_off_facebook">Sin Halia, %1$s se abre sin pausa y con Reels.</string>
     <string name="turn_off_youtube">Sin Halia, %1$s se abre sin pausa y con Shorts.</string>
     <string name="turn_off_other">Sin Halia, %1$s se abre sin pausa y sin límite de tiempo.</string>
     <string name="turn_off_back">Si cambias de idea, volver a encenderla es inmediato.</string>

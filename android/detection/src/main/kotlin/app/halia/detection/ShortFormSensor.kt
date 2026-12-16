@@ -51,7 +51,7 @@ abstract class ShortFormSensor internal constructor(
     }
 
     /** Is this tapped element the short-form tab? The caller checks that it is in the nav bar. */
-    fun isTab(viewId: String?, description: String?, text: String?): Boolean =
+    open fun isTab(viewId: String?, description: String?, text: String?): Boolean =
         isTabId(viewId.orEmpty().lowercase()) ||
             description.orEmpty().trim().equals(tabLabel, ignoreCase = true) ||
             text.orEmpty().trim().equals(tabLabel, ignoreCase = true)

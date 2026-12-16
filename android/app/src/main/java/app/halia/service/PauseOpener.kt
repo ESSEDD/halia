@@ -20,6 +20,14 @@ class PauseOpener @Inject constructor(
     /** Where Reels or Shorts would open. No cooldown: it only follows a tap. */
     fun openHidden(pkg: String) = start(pkg) { putExtra(TimePromptActivity.EXTRA_HIDDEN, true) }
 
+    /** They are on screen already: [leave] takes [pkg] out of them first. Not over another pause. */
+    fun openHiddenAfter(pkg: String, leave: () -> Unit) {
+        val now = SystemClock.elapsedRealtime()
+        if (!cooldown.tryAcquire(now, ActionCooldown.PROMPT_MS)) return
+        leave()
+        openHidden(pkg)
+    }
+
     fun open(pkg: String, videoQuota: Int = 0, focusBlock: Boolean = false) {
         val now = SystemClock.elapsedRealtime()
         if (!cooldown.tryAcquire(now, ActionCooldown.PROMPT_MS)) return

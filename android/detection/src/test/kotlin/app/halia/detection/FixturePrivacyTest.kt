@@ -17,12 +17,22 @@ class FixturePrivacyTest {
 
     private val labels = "(Reels|Shorts|Remix|Remezclar)"
     private val placeholder = Regex("|-|$labels|@handle-\\d+|text-\\d+( $labels)*( @)?-*")
+
+    /** Those of Facebook keep nothing but whether they say Reels. */
+    private val facebookPlaceholder = Regex("|-|text-\\d+( Reels)?")
+
+    /** The tabs of Facebook, which have no ids: the label alone, and only in its own screens. */
+    private val facebookTab = Regex(
+        "Inicio|Home|Reels|Vídeos?|Videos?|Watch|Amigos|Friends|Grupos|Groups|Marketplace|" +
+            "Perfil|Profile|Notificaciones|Notifications|Menú|Menu"
+    )
     private val allowed = mapOf(
         "text" to placeholder,
         "desc" to placeholder,
         "id" to Regex(
             "(com\\.instagram\\.android|com\\.google\\.android\\.youtube|" +
-                "com\\.zhiliaoapp\\.musically|com\\.ss\\.android\\.ugc\\.trill|android)" +
+                "com\\.zhiliaoapp\\.musically|com\\.ss\\.android\\.ugc\\.trill|" +
+                "com\\.facebook\\.katana|android)" +
                 ":id/[a-zA-Z_]+\\d{0,3}[a-zA-Z_]*"
         ),
         "class" to Regex("(android|androidx|com)(\\.[a-zA-Z0-9_$]+)+")
@@ -40,10 +50,17 @@ class FixturePrivacyTest {
             .forEach { check(file, it as JSONObject) }
     }
 
+    private fun isAllowed(where: String, key: String, value: String): Boolean {
+        if (where.startsWith("facebook-") && key in listOf("text", "desc")) {
+            return facebookTab.matches(value) || facebookPlaceholder.matches(value)
+        }
+        return allowed[key]?.matches(value) == true
+    }
+
     private fun checkField(where: String, key: String, value: Any) = when (key) {
         "kids", "unlisted" -> Unit
         "b" -> assertTrue(where, (value as JSONArray).all { it is Int })
-        "hidden", "click" -> assertEquals(where, true, value)
-        else -> assertTrue("$where is \"$value\"", allowed[key]?.matches(value as String) == true)
+        "hidden", "click", "selected" -> assertEquals(where, true, value)
+        else -> assertTrue("$where is \"$value\"", isAllowed(where, key, value as String))
     }
 }

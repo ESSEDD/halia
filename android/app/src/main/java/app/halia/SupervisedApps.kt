@@ -41,12 +41,10 @@ class SupervisedApps @Inject constructor(data: HaliaData) {
     fun isCustom(packageName: String): Boolean = packageName in derived().added
 
     /**
-     * Text feeds (X, Reddit), Facebook, whose Reels Halia cannot tell apart yet, and the apps the
-     * user added: protected by the mindful pause + session timer
+     * Text feeds (X, Reddit) and the apps the user added: protected by the mindful pause + session timer
      * only, so the service listens to window changes alone (no content / scroll events).
      */
-    fun isTextFeed(packageName: String): Boolean = packageName == AppTargets.FACEBOOK ||
-        packageName == AppTargets.X ||
+    fun isTextFeed(packageName: String): Boolean = packageName == AppTargets.X ||
         packageName == AppTargets.REDDIT ||
         isCustom(packageName)
 
@@ -58,14 +56,6 @@ class SupervisedApps @Inject constructor(data: HaliaData) {
         packageName == AppTargets.X -> "X"
         packageName == AppTargets.REDDIT -> "Reddit"
         else -> custom.firstOrNull { it.packageName == packageName }?.label ?: packageName
-    }
-
-    fun shortFormName(packageName: String): String = when {
-        packageName == AppTargets.INSTAGRAM -> "Reels"
-        packageName == AppTargets.YOUTUBE -> "Shorts"
-        AppTargets.isTikTok(packageName) -> "TikTok"
-        isTextFeed(packageName) -> "feed"
-        else -> "vídeos cortos"
     }
 
     fun add(packageName: String, label: String) {

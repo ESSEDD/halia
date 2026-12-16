@@ -19,6 +19,9 @@ interface ScreenNode {
     val bounds: Bounds
     val isVisible: Boolean
     val isClickable: Boolean
+
+    /** The tab that is open, among others. */
+    val isSelected: Boolean
     val parent: ScreenNode?
 
     /** Direct children, fetched one by one as the sequence is consumed. */

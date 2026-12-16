@@ -45,7 +45,7 @@ class PauseScreenshots : Screenshots() {
         isTimed = isTimed,
         onlyShort = false,
         opensToday = opens,
-        minutesToday = Samples.day.apps.getValue(app.packageName).usageSeconds / 60,
+        minutesToday = (Samples.day.apps[app.packageName]?.usageSeconds ?: 0) / 60,
         moreVideos = listOf(3, 5)
     )
 
@@ -155,6 +155,9 @@ class PauseScreenshots : Screenshots() {
         shot("10-reels", TimeOfDay.AFTERNOON, state(Screen.HIDDEN, opens = 4))
         sky("pause-10-shorts", TimeOfDay.AFTERNOON) {
             Pause(state(Screen.HIDDEN, opens = 3, Samples.youtube), TimeOfDay.AFTERNOON)
+        }
+        sky("pause-10-facebook", TimeOfDay.AFTERNOON) {
+            Pause(state(Screen.HIDDEN, opens = 3, Samples.facebook), TimeOfDay.AFTERNOON)
         }
     }
 

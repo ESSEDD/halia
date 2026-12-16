@@ -20,6 +20,7 @@ class AccessibilityScreenNode(val info: AccessibilityNodeInfo) : ScreenNode {
     }
     override val isVisible: Boolean get() = info.isVisibleToUser
     override val isClickable: Boolean get() = info.isClickable
+    override val isSelected: Boolean get() = info.isSelected
     override val parent: ScreenNode? get() = info.parent?.let(::AccessibilityScreenNode)
     override val children: Sequence<ScreenNode>
         get() = (0 until info.childCount).asSequence()

@@ -218,12 +218,13 @@ private fun Resources.change(context: String, effect: String) = LoweringWords(
 private fun Resources.turnOffEffect(app: AppLook): String = when (app.packageName) {
     AppTargets.INSTAGRAM -> getString(R.string.turn_off_instagram, app.name)
     AppTargets.YOUTUBE -> getString(R.string.turn_off_youtube, app.name)
+    AppTargets.FACEBOOK -> getString(R.string.turn_off_facebook, app.name)
     else -> getString(R.string.turn_off_other, app.name)
 }
 
 /** What each app calls its videos picked by the algorithm. */
 fun shortFormName(app: String): Int = when {
-    app == AppTargets.INSTAGRAM -> R.string.reels
+    app == AppTargets.INSTAGRAM || app == AppTargets.FACEBOOK -> R.string.reels
     app == AppTargets.YOUTUBE -> R.string.shorts
     else -> R.string.for_you
 }

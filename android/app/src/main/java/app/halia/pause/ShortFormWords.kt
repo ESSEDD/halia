@@ -13,14 +13,14 @@ internal fun Resources.hiddenTitle(state: PauseState): String = when {
     state.settings.shortFormQuota ->
         getString(R.string.short_quota_title, ShortFormRules.QUOTA_MINUTES, shortForm(state))
 
-    isInstagram(state) -> getString(R.string.reels_title)
+    isYouTube(state) -> getString(R.string.shorts_title)
 
-    else -> getString(R.string.shorts_title)
+    else -> getString(R.string.reels_title)
 }
 
 /** What can still be done, and when the quota comes back. */
 internal fun Resources.hiddenText(state: PauseState): String {
-    val rest = getString(if (isInstagram(state)) R.string.reels_text else R.string.shorts_text)
+    val rest = getString(if (isYouTube(state)) R.string.shorts_text else R.string.reels_text)
     if (!state.settings.shortFormQuota) return rest
     val isTomorrow = state.now.hour >= HaliaDay.START_HOUR
     val back = if (isTomorrow) R.string.short_quota_tomorrow else R.string.short_quota_today
@@ -31,4 +31,4 @@ internal fun Resources.hiddenText(state: PauseState): String {
 internal fun Resources.shortForm(state: PauseState) =
     getString(shortFormName(state.app.packageName))
 
-private fun isInstagram(state: PauseState) = state.app.packageName == AppTargets.INSTAGRAM
+private fun isYouTube(state: PauseState) = state.app.packageName == AppTargets.YOUTUBE

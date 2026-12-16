@@ -94,10 +94,18 @@ class WelcomeViewModel @Inject constructor(
         )
     }
 
-    /** An app that was never on starts with the pause, which Halia's own defaults leave off. */
+    /**
+     * An app that was never on starts with the pause and, in Facebook, without its Reels. Halia's
+     * own defaults leave both off, for who already had the app.
+     */
     private fun Settings.picked(app: String): AppSettings {
         val chosen = chosen(app)
-        return chosen.copy(enabled = true, pause = chosen.pause || !onboardingDone)
+        val isNew = !onboardingDone
+        return chosen.copy(
+            enabled = true,
+            pause = chosen.pause || isNew,
+            blockShortForm = chosen.blockShortForm || (isNew && app == AppTargets.FACEBOOK)
+        )
     }
 
     fun pick(app: String, isPicked: Boolean) {

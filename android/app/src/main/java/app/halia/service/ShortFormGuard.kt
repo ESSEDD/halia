@@ -6,6 +6,7 @@ import android.os.SystemClock
 import android.view.accessibility.AccessibilityEvent
 import app.halia.AccessibilityScreenNode
 import app.halia.AppTargets
+import app.halia.detection.FacebookSensor
 import app.halia.detection.InstagramSensor
 import app.halia.detection.ScreenNode
 import app.halia.detection.ShortFormSensor
@@ -18,8 +19,8 @@ import dagger.hilt.android.scopes.ServiceScoped
 import javax.inject.Inject
 
 /**
- * Keeps Reels and Shorts out of reach, always or once their quota is spent: covers their tab, Instagram's recommendation grid and
- * YouTube's shelf, and stops the scroll in a viewer opened from a message or a link.
+ * Keeps Reels and Shorts out of reach, always or once their quota is spent: covers their tab,
+ * Instagram's recommendation grid and YouTube's shelf, and stops the scroll in a viewer opened from a message or a link.
  */
 @ServiceScoped
 class ShortFormGuard @Inject constructor(
@@ -28,7 +29,8 @@ class ShortFormGuard @Inject constructor(
     private val screen: ActiveScreen,
     private val time: ShortFormTime,
     private val covers: VideoCovers,
-    private val exit: VideoExit
+    private val exit: VideoExit,
+    private val facebook: FacebookReels
 ) {
 
     private val handler = Handler(Looper.getMainLooper())
@@ -66,6 +68,7 @@ class ShortFormGuard @Inject constructor(
     /** Forgets the viewer: the user left it, or the app. */
     fun reset() {
         viewer.reset()
+        facebook.reset()
         time.stop()
     }
 
@@ -100,6 +103,7 @@ class ShortFormGuard @Inject constructor(
             if (!time.isHidden(pkg)) {
                 covers.hideTabAndShelf()
                 viewer.reset()
+                if (pkg == AppTargets.FACEBOOK) facebook.onAllowed(root)
                 time.look(pkg, sensor, root)
             }
             // The quota never cuts a video in progress: it is watched like one that was sent
@@ -113,6 +117,10 @@ class ShortFormGuard @Inject constructor(
 
     private fun keepOut(pkg: String, sensor: ShortFormSensor, root: ScreenNode, now: Long) {
         time.stop()
+        if (pkg == AppTargets.FACEBOOK && facebook.keepOut(root)) {
+            covers.hideTabAndShelf()
+            return
+        }
         val sheetOpen = sensor.isSheetOpen(root)
         val viewerVisible = sensor.isViewerVisible(root)
 
@@ -157,6 +165,7 @@ class ShortFormGuard @Inject constructor(
     }
 
     private fun movesToNextVideo(pkg: String, event: AccessibilityEvent): Boolean {
+        if (pkg == AppTargets.FACEBOOK) return facebook.movesToNextVideo(event)
         val sensor = sensorOf(pkg) ?: return false
         val root = screen.root
 
@@ -194,6 +203,7 @@ class ShortFormGuard @Inject constructor(
     private fun sensorOf(pkg: String): ShortFormSensor? = when (pkg) {
         AppTargets.INSTAGRAM -> InstagramSensor
         AppTargets.YOUTUBE -> YouTubeSensor
+        AppTargets.FACEBOOK -> FacebookSensor
         else -> null
     }
 

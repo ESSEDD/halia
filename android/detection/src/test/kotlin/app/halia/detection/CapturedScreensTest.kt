@@ -9,8 +9,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The sensors against real screens, captured on a real phone in Spanish with
- * Instagram 458, YouTube 21.49 and TikTok 48.1, and sanitised on the phone. When an app changes,
+ * The sensors against real screens, captured in Spanish with Instagram 458, YouTube 21.49, TikTok
+ * 48.1 and Facebook 590.1, and sanitised on the phone. When an app changes,
  * add a new capture next to the old one: see "New captures" in AGENTS.md.
  */
 class CapturedScreensTest {
@@ -125,6 +125,62 @@ class CapturedScreensTest {
     fun `youtube - a feed of regular videos has no shelf`() {
         assertNull(YouTubeSensor.shortsShelf(screen("youtube-home"), phone))
         assertNull(YouTubeSensor.shortsShelf(screen("youtube-shorts"), phone))
+    }
+
+    // --- Facebook ---
+
+    private fun FacebookSensor.tab(screen: String) = findTab(screen(screen), phone) { false }
+
+    @Test
+    fun `facebook - the Reels tab is found while its bar is there, and not once it slides away`() {
+        val expected = TabButton(
+            area = Bounds(176, 2200, 364, 2410),
+            icon = Bounds(239, 2242, 301, 2304)
+        )
+        assertEquals(expected, FacebookSensor.tab("facebook-home"))
+        assertNull(FacebookSensor.tab("facebook-home-scrolled"))
+        assertNull(FacebookSensor.tab("facebook-video"))
+    }
+
+    @Test
+    fun `facebook - the Reels tab is known to be open`() {
+        listOf("facebook-reels", "facebook-reels-next").forEach {
+            val tab = FacebookSensor.openTab(screen(it))
+            assertEquals(it, "Inicio", FacebookSensor.homeTab(tab!!)?.contentDescription)
+        }
+        listOf("facebook-home", "facebook-home-scrolled", "facebook-video").forEach {
+            assertNull(it, FacebookSensor.openTab(screen(it)))
+        }
+    }
+
+    @Test
+    fun `facebook - the viewer is told apart from the home and from the Reels tab`() {
+        listOf("facebook-video", "facebook-video-swiped-back").forEach {
+            assertTrue(it, FacebookSensor.isViewerVisible(screen(it)))
+        }
+        listOf("facebook-home", "facebook-home-scrolled", "facebook-reels").forEach {
+            assertFalse(it, FacebookSensor.isViewerVisible(screen(it)))
+        }
+    }
+
+    @Test
+    fun `facebook - only the list of videos is a pager of videos`() {
+        fun pagers(screen: String) = lists(screen(screen)).filter(FacebookSensor::isVideoPager)
+        listOf("facebook-video", "facebook-video-swiped-back", "facebook-reels-next").forEach {
+            assertEquals(it, 1, pagers(it).size)
+        }
+        listOf("facebook-home", "facebook-home-scrolled").forEach {
+            assertTrue(it, lists(screen(it)).isNotEmpty() && pagers(it).isEmpty())
+        }
+    }
+
+    private fun lists(node: ScreenNode): List<ScreenNode> =
+        listOf(node).filter { "RecyclerView" in it.className.orEmpty() } +
+            node.children.flatMap(::lists)
+
+    @Test
+    fun `facebook - what is called Reels without being the tab is not the tab`() {
+        assertFalse(FacebookSensor.isTab(null, "Reels", "Reels"))
     }
 
     // --- TikTok ---

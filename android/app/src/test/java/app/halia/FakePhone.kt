@@ -173,6 +173,7 @@ fun node(json: JSONObject, pkg: String): AccessibilityNodeInfo {
     node.contentDescription = json.opt("desc") as String?
     node.isVisibleToUser = !json.optBoolean("hidden")
     node.isClickable = json.optBoolean("click")
+    node.isSelected = json.optBoolean("selected")
     val shadow = Shadow.extract<FindableNode>(node)
     json.objects("kids").forEach { shadow.addChild(node(it, pkg)) }
     json.objects("unlisted").forEach { shadow.unlisted += node(it, pkg) }

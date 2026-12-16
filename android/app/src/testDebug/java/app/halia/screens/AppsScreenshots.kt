@@ -75,10 +75,15 @@ class AppsScreenshots : Screenshots() {
     }
 
     @Test
-    fun `Facebook, where there is no word of its Reels`() = app("app-facebook", height = 1_250) {
-        val settings = AppSettings(goalMinutes = 10)
+    fun `Facebook, with its Reels hidden, and in sight for who already had it`() {
+        val settings = AppSettings(goalMinutes = 10, blockShortForm = true)
         val general = GeneralGoal(35, listOf("Instagram", "Facebook"))
-        One(AppState(Samples.facebook, 4, 1, 0, settings, generalGoal = general))
+        val facebook = AppState(Samples.facebook, 4, 1, 0, settings, generalGoal = general)
+        app("app-facebook", height = 1_500) { One(facebook) }
+        app("app-facebook-large-text", height = 2_400, fontScale = 2f) { One(facebook) }
+        app("app-facebook-shown", height = 1_600) {
+            One(facebook.copy(settings = settings.copy(blockShortForm = false)))
+        }
     }
 
     @Test

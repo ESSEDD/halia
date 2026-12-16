@@ -5,6 +5,7 @@ import app.halia.AppTargets
 import app.halia.Days
 import app.halia.Recorder
 import app.halia.data.HaliaData
+import app.halia.detection.FacebookSensor
 import app.halia.detection.ScreenNode
 import app.halia.detection.ShortFormSensor
 import app.halia.domain.history.History
@@ -47,7 +48,9 @@ class ShortFormTime @Inject constructor(
 
     /** A look at the screen of [pkg]. The comments of a video are part of it. */
     fun look(pkg: String, sensor: ShortFormSensor, root: ScreenNode) {
-        val isThere = sensor.isViewerVisible(root) || (isWatching && sensor.isSheetOpen(root))
+        val isThere = sensor.isViewerVisible(root) ||
+            (isWatching && sensor.isSheetOpen(root)) ||
+            (sensor == FacebookSensor && FacebookSensor.openTab(root) != null)
         if (pkg != watched) stop()
         watched = pkg
         clock.look(isThere, SystemClock.elapsedRealtime())

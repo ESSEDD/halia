@@ -25,6 +25,24 @@ class ScreenSanitizerTest {
     }
 
     @Test
+    fun `a tab is reduced to its label, and only in the app that needs it`() {
+        val facebook = ScreenSanitizer(ScreenSanitizer.FACEBOOK_TABS)
+        assertEquals("Reels", facebook.text("Reels, pestaña 2 de 6"))
+        assertEquals("Notificaciones", facebook.text("Notificaciones, 3 de Ana López, pestaña 5"))
+        assertEquals("text-1", facebook.text("Inicio de Ana López"))
+        assertEquals("text-2 Reels", facebook.text("Los Reels de Ana, vídeo"))
+        assertEquals("text-1", sanitizer.text("Inicio, pestaña 1 de 6"))
+    }
+
+    @Test
+    fun `in Facebook a placeholder says nothing else, not even that the text was long`() {
+        val facebook = ScreenSanitizer(ScreenSanitizer.FACEBOOK_TABS)
+        assertEquals("text-1", facebook.text("Un vídeo de YouTube Shorts ".repeat(3)))
+        assertEquals("text-2", facebook.text("@ana.lopez"))
+        assertEquals("text-3 Reels", facebook.text("Los Reels de la semana ".repeat(3)))
+    }
+
+    @Test
     fun `handles keep their shape, not their name`() {
         assertEquals("@handle-1", sanitizer.text("@ana.lopez"))
         assertEquals("text-2 @", sanitizer.text("by @ana.lopez"))

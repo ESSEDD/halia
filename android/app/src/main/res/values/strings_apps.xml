@@ -36,6 +36,7 @@
     <string name="app_hide_shorts">En su pestaña, en tu inicio y al pasar al siguiente</string>
     <string name="app_hide_explore">La lupa y su cuadrícula de vídeos</string>
     <string name="app_sent_reels">Los Reels que te envía alguien se ven enteros.</string>
+    <string name="app_sent_facebook">Facebook pone los Reels y los demás vídeos en el mismo sitio. El que abres se ve entero, sea cual sea.</string>
     <string name="app_sent_shorts">Los Shorts que te envía alguien se ven enteros.</string>
     <string name="app_stop_feed">Parar «Para ti»</string>
     <string name="app_stop_feed_text">Al pasar al siguiente vídeo, salgo de TikTok. Ves los que te envían o buscas</string>

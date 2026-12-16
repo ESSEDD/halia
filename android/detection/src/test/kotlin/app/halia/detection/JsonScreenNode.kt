@@ -7,7 +7,8 @@ import org.json.JSONObject
  *
  * - `b`: bounds as `[left, top, right, bottom]` (always present)
  * - `id`, `class`, `text`, `desc`: strings, omitted when null
- * - `hidden`, `click`: `true` when not visible to the user / clickable, omitted otherwise
+ * - `hidden`, `click`, `selected`: `true` when not visible to the user / clickable / selected,
+ *   omitted otherwise (the oldest fixtures never have the last one)
  * - `kids`: child nodes, omitted when empty
  * - `unlisted` (root only): nodes that lookups find but no parent lists as a child; Android does
  *   that with views "not important for accessibility"
@@ -22,6 +23,7 @@ class JsonScreenNode(json: JSONObject, override val parent: ScreenNode? = null) 
     }
     override val isVisible: Boolean = !json.optBoolean("hidden")
     override val isClickable: Boolean = json.optBoolean("click")
+    override val isSelected: Boolean = json.optBoolean("selected")
     private val kids: List<JsonScreenNode> =
         json.optJSONArray("kids")?.map { JsonScreenNode(it as JSONObject, this) }.orEmpty()
     private val unlisted: List<JsonScreenNode> =

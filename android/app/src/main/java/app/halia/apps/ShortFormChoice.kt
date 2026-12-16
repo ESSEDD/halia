@@ -34,7 +34,7 @@ fun FeedRow(state: AppState, actions: AppActions) = SwitchRow(
 @Composable
 fun ShortFormChoice(state: AppState, actions: AppActions) {
     val settings = state.settings
-    val isInstagram = state.app.packageName == AppTargets.INSTAGRAM
+    val isYouTube = state.app.packageName == AppTargets.YOUTUBE
     RadioGroup(
         stringResource(shortFormName(state.app.packageName)),
         listOfNotNull(
@@ -42,7 +42,7 @@ fun ShortFormChoice(state: AppState, actions: AppActions) {
                 RadioRow(
                     stringResource(R.string.app_short_hidden),
                     stringResource(
-                        if (isInstagram) R.string.app_hide_reels else R.string.app_hide_shorts
+                        if (isYouTube) R.string.app_hide_shorts else R.string.app_hide_reels
                     ),
                     settings.alwaysHidesShortForm
                 ) { actions.onChange { it.copy(blockShortForm = true, shortFormQuota = false) } }
