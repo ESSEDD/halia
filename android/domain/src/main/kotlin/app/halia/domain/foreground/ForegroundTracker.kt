@@ -43,6 +43,7 @@ class ForegroundTracker(val ownPackage: String, val isSupervised: (String) -> Bo
         // on screen (e.g. rapid taps on the shield)
         val leaving = !isSupervised(window) && isSupervised(app)
         if (leaving && active()?.let(isSupervised) == true) return null
+        if (isSupervised(window) && isBehind(window, active())) return null
         return enter(window)
     }
 
@@ -73,9 +74,16 @@ class ForegroundTracker(val ownPackage: String, val isSupervised: (String) -> Bo
             ownCheckedMs = nowMs
             if (active() == window) isOwnScreenOpen = false
         }
-        if (window == app) return null
+        if (window == app || isBehind(window, active())) return null
         return Entry(window, previous = app).also { app = window }
     }
+
+    /**
+     * Another app is in front: [window] is only in a floating window (a video that keeps playing
+     * over the home screen) or has not finished opening. Not known when there is no active window.
+     */
+    private fun isBehind(window: String, active: String?) =
+        active != null && active != window && !isSystem(active)
 
     /** While Halia's screen opens, the active window can still be the app's for a moment. */
     private fun isOwnScreenSettled(nowMs: Long) = nowMs - ownCheckedMs > OWN_CHECK_MS

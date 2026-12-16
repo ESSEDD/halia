@@ -93,6 +93,7 @@ class Supervision @Inject constructor(
 
     private fun onContent(pkg: String, event: AccessibilityEvent) {
         val entry = foreground.onContent(pkg, SystemClock.elapsedRealtime()) { screen.app }
+        if (foreground.app != pkg) return // only in a floating window
         if (!foreground.isOwnScreenOpen) usage.start(pkg, "content event ${event.eventType}")
         guard.onContent(pkg, event, isEntry = entry != null)
     }

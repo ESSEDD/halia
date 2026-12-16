@@ -5,6 +5,7 @@ import android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME
 import android.content.Intent
 import android.view.accessibility.AccessibilityEvent.TYPE_VIEW_CLICKED
 import android.view.accessibility.AccessibilityEvent.TYPE_VIEW_SCROLLED
+import android.view.accessibility.AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED
 import android.view.accessibility.AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
 import android.view.accessibility.AccessibilityNodeInfo
 import app.halia.data.settings.AppSettings
@@ -80,6 +81,25 @@ class ServiceTest {
         phone.show(emptyScreen(AppTargets.YOUTUBE))
         assertNull(phone.openedPause())
         phone.wait(Duration.ofMillis(600))
+        assertNotNull(phone.openedPause())
+    }
+
+    @Test
+    fun `an app in a floating window is not open, and opening it again brings its pause`() {
+        phone.open(AppTargets.YOUTUBE)
+        assertNotNull(phone.openedPause())
+        phone.openOwn()
+        phone.wait(Duration.ofSeconds(8))
+        phone.open(LAUNCHER) // the user stays out, and the video keeps playing over the home screen
+        listOf(TYPE_WINDOW_STATE_CHANGED, TYPE_WINDOW_CONTENT_CHANGED).forEach {
+            phone.wait(Duration.ofSeconds(3))
+            phone.send(it, AppTargets.YOUTUBE)
+        }
+        phone.wait(Duration.ofSeconds(30))
+        assertNull(phone.openedPause())
+        assertEquals(0, usedSeconds(AppTargets.YOUTUBE))
+
+        phone.open(AppTargets.YOUTUBE)
         assertNotNull(phone.openedPause())
     }
 

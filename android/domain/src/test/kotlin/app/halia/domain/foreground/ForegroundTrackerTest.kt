@@ -106,4 +106,14 @@ class ForegroundTrackerTest {
         assertEquals(Entry(VIDEO, previous = VIDEO), recheck(VIDEO, nowMs = 2_500))
         assertFalse(tracker.isOwnScreenOpen)
     }
+
+    @Test
+    fun `an app that is not the active window has not opened`() {
+        window(LAUNCHER)
+        assertNull(window(VIDEO, active = LAUNCHER))
+        assertNull(content(VIDEO, nowMs = 1, active = LAUNCHER))
+        assertEquals(LAUNCHER, tracker.app)
+        // With no active window to compare with, the event is all there is
+        assertEquals(Entry(VIDEO, previous = LAUNCHER), window(VIDEO, active = null))
+    }
 }
