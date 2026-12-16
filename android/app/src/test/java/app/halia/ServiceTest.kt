@@ -1,0 +1,221 @@
+package app.halia
+
+import android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK
+import android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME
+import android.content.Intent
+import android.view.accessibility.AccessibilityEvent.TYPE_VIEW_CLICKED
+import android.view.accessibility.AccessibilityEvent.TYPE_VIEW_SCROLLED
+import android.view.accessibility.AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
+import app.halia.data.settings.AppSettings
+import app.halia.domain.usage.HaliaDay
+import java.time.Duration
+import java.time.ZoneId
+import kotlinx.coroutines.runBlocking
+import org.json.JSONObject
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+
+private const val LAUNCHER = "com.example.launcher"
+
+/** The accessibility service from end to end: events of Android in, what it does about them out. */
+@RunWith(RobolectricTestRunner::class)
+@Config(shadows = [FindableNode::class], qualifiers = "w411dp-h918dp-420dpi")
+class ServiceTest {
+
+    private val data = (RuntimeEnvironment.getApplication() as HaliaApp).data
+    private lateinit var phone: FakePhone
+
+    @Before
+    fun start() {
+        runBlocking { data.awaitLoaded() }
+        data.settings.update { it.copy(onboardingDone = true) }
+        phone = FakePhone()
+    }
+
+    @After
+    fun stop() = phone.stop()
+
+    // --- Sessions ---
+
+    @Test
+    fun `an app without a session opens the pause`() {
+        phone.open(AppTargets.YOUTUBE)
+        assertEquals(TimePromptActivity::class.java.name, phone.openedPause()?.className)
+    }
+
+    @Test
+    fun `an app with a session, without the pause or not supervised opens as usual`() {
+        data.sessions.startTimed(AppTargets.YOUTUBE, 5)
+        phone.open(AppTargets.YOUTUBE)
+        set(AppTargets.INSTAGRAM) { it.copy(pause = false) }
+        phone.open(AppTargets.INSTAGRAM)
+        phone.open(LAUNCHER)
+        phone.wait(Duration.ofSeconds(2))
+        assertNull(phone.openedPause())
+    }
+
+    @Test
+    fun `turning the screen off ends the sessions`() {
+        data.sessions.startTimed(AppTargets.YOUTUBE, 5)
+        phone.open(AppTargets.YOUTUBE)
+        RuntimeEnvironment.getApplication().sendBroadcast(Intent(Intent.ACTION_SCREEN_OFF))
+        phone.idle()
+        assertTrue(!data.sessions.isActive(AppTargets.YOUTUBE))
+    }
+
+    @Test
+    fun `a launch masked by the launcher is noticed shortly after`() {
+        phone.open(LAUNCHER)
+        phone.show(emptyScreen(AppTargets.YOUTUBE))
+        assertNull(phone.openedPause())
+        phone.wait(Duration.ofMillis(600))
+        assertNotNull(phone.openedPause())
+    }
+
+    // --- Usage ---
+
+    @Test
+    fun `the time in a supervised app is recorded`() {
+        data.sessions.startTimed(AppTargets.YOUTUBE, 5)
+        phone.open(AppTargets.YOUTUBE)
+        phone.wait(Duration.ofSeconds(90))
+        phone.open(LAUNCHER)
+        phone.wait(Duration.ofSeconds(90))
+        assertEquals(90, usedSeconds(AppTargets.YOUTUBE))
+    }
+
+    @Test
+    fun `a window of the launcher while the app is still there does not stop the count`() {
+        data.sessions.startTimed(AppTargets.YOUTUBE, 5)
+        phone.open(AppTargets.YOUTUBE)
+        phone.send(TYPE_WINDOW_STATE_CHANGED, LAUNCHER)
+        phone.wait(Duration.ofSeconds(30))
+        phone.open(LAUNCHER)
+        assertEquals(30, usedSeconds(AppTargets.YOUTUBE))
+    }
+
+    @Test
+    fun `an exit that nobody told about is found within a minute and not counted`() {
+        data.sessions.startTimed(AppTargets.YOUTUBE, 5)
+        phone.open(AppTargets.YOUTUBE)
+        phone.show(emptyScreen(LAUNCHER))
+        phone.wait(Duration.ofMinutes(10))
+        assertEquals(0, usedSeconds(AppTargets.YOUTUBE))
+    }
+
+    // --- Reels and Shorts ---
+
+    @Test
+    fun `a tap on the Shorts tab goes back`() {
+        data.sessions.startTimed(AppTargets.YOUTUBE, 5)
+        phone.open(AppTargets.YOUTUBE, capturedScreen("youtube-home", AppTargets.YOUTUBE))
+        val tab = node(
+            JSONObject("""{"b":[266,2221,544,2347],"desc":"Shorts"}"""),
+            AppTargets.YOUTUBE
+        )
+        phone.send(TYPE_VIEW_CLICKED, AppTargets.YOUTUBE, tab)
+        phone.wait(Duration.ofMillis(200))
+        assertEquals(listOf(GLOBAL_ACTION_BACK), phone.globalActions)
+        assertTrue(phone.overlayTexts.any { "Shorts bloqueados" in it })
+    }
+
+    @Test
+    fun `the Shorts shelf is covered`() {
+        data.sessions.startTimed(AppTargets.YOUTUBE, 5)
+        phone.open(AppTargets.YOUTUBE, capturedScreen("youtube-home-shelf", AppTargets.YOUTUBE))
+        assertTrue("${phone.overlayTexts}", "Shorts en pausa" in phone.overlayTexts)
+        phone.open(LAUNCHER)
+        assertTrue("${phone.overlayTexts}", "Shorts en pausa" !in phone.overlayTexts)
+    }
+
+    @Test
+    fun `the Explore grid is covered`() {
+        data.sessions.startTimed(AppTargets.INSTAGRAM, 5)
+        phone.open(AppTargets.INSTAGRAM, capturedScreen("instagram-explore", AppTargets.INSTAGRAM))
+        assertTrue("${phone.overlayTexts}", "Explorar en pausa" in phone.overlayTexts)
+    }
+
+    @Test
+    fun `a sent Reel can be watched, and scrolling to the next one goes back`() {
+        data.sessions.startTimed(AppTargets.INSTAGRAM, 5)
+        val reels = capturedScreen("instagram-reels", AppTargets.INSTAGRAM)
+        phone.open(AppTargets.INSTAGRAM, reels)
+        phone.wait(Duration.ofSeconds(20))
+        assertEquals(emptyList<Int>(), phone.globalActions)
+
+        val pager = reels.findAccessibilityNodeInfosByViewId(
+            "com.instagram.android:id/clips_viewer_view_pager"
+        ).single()
+        phone.send(TYPE_VIEW_SCROLLED, AppTargets.INSTAGRAM, pager) { scrollDeltaY = 300 }
+        assertEquals(listOf(GLOBAL_ACTION_BACK), phone.globalActions)
+        assertEquals(1, today().getValue(AppTargets.INSTAGRAM).blocks)
+    }
+
+    // --- TikTok ---
+
+    @Test
+    fun `strict mode leaves TikTok on the first scroll`() {
+        set(AppTargets.TIKTOK_GLOBAL) { it.copy(blockShortForm = true) }
+        data.sessions.startTimed(AppTargets.TIKTOK_GLOBAL, 5)
+        phone.open(AppTargets.TIKTOK_GLOBAL)
+        scrollTikTokTo(page = 1)
+        assertEquals(listOf(GLOBAL_ACTION_HOME), phone.globalActions)
+    }
+
+    @Test
+    fun `the video quota brings the pause back`() {
+        set(AppTargets.TIKTOK_GLOBAL) { it.copy(pause = true, videosPerSession = 3) }
+        data.sessions.startTimed(AppTargets.TIKTOK_GLOBAL, 5)
+        phone.open(AppTargets.TIKTOK_GLOBAL)
+        (1..2).forEach(::scrollTikTokTo)
+        assertNull(phone.openedPause())
+        scrollTikTokTo(page = 3)
+        assertNotNull(phone.openedPause())
+        assertTrue(!data.sessions.isActive(AppTargets.TIKTOK_GLOBAL))
+    }
+
+    // --- Signals ---
+
+    @Test
+    fun `the time left appears with the session and goes when the sessions are cleared`() {
+        data.sessions.startTimed(AppTargets.YOUTUBE, 5)
+        phone.open(AppTargets.YOUTUBE)
+        val withTimer = phone.overlayCount
+        assertTrue(withTimer > 0)
+        phone.signals.send(ServiceSignal.SessionsCleared)
+        phone.idle()
+        assertEquals(withTimer - 1, phone.overlayCount)
+    }
+
+    private fun scrollTikTokTo(page: Int) {
+        val height = 2_200
+        val id = "${AppTargets.TIKTOK_GLOBAL}:id/viewpager"
+        val pager = node(
+            JSONObject("""{"b":[0,0,1080,$height],"id":"$id"}"""),
+            AppTargets.TIKTOK_GLOBAL
+        )
+        phone.send(TYPE_VIEW_SCROLLED, AppTargets.TIKTOK_GLOBAL, pager) {
+            scrollY = page * height
+            scrollDeltaY = height
+        }
+    }
+
+    private fun set(app: String, change: (AppSettings) -> AppSettings) = data.settings.update {
+        it.copy(apps = it.apps + (app to change(it.apps[app] ?: AppSettings())))
+    }
+
+    private fun usedSeconds(app: String) = data.history.value.lifetimeSeconds()[app] ?: 0
+
+    private fun today() = HaliaDay.of(System.currentTimeMillis(), ZoneId.systemDefault()).let {
+        data.history.value.days(it, it, ZoneId.systemDefault()).single().apps
+    }
+}

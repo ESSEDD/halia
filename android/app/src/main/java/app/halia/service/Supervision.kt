@@ -1,0 +1,111 @@
+package app.halia.service
+
+import android.content.res.Configuration
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
+import android.util.Log
+import android.view.accessibility.AccessibilityEvent
+import app.halia.BuildConfig
+import app.halia.domain.foreground.ForegroundTracker
+import dagger.hilt.android.scopes.ServiceScoped
+import javax.inject.Inject
+
+/**
+ * What the accessibility service does with each event: works out which app is on screen, measures
+ * it and leaves the rest to [AppGuard]. Exists only while the stored data is in memory.
+ */
+@ServiceScoped
+class Supervision @Inject constructor(
+    private val foreground: ForegroundTracker,
+    private val screen: ActiveScreen,
+    private val events: EventStream,
+    private val overlays: ServiceOverlays,
+    private val usage: UsageRecorder,
+    val guard: AppGuard
+) {
+
+    private val handler = Handler(Looper.getMainLooper())
+    private val recheck = Runnable { foreground.onRecheck(screen.app)?.let(::onForeground) }
+
+    fun start() {
+        events.onlyWindows()
+        // If the service (re)starts while a supervised app is already open, pick it up
+        scheduleRecheck()
+    }
+
+    fun stop() {
+        handler.removeCallbacksAndMessages(null)
+        usage.stop("service destroyed")
+        guard.stop()
+    }
+
+    fun onEvent(event: AccessibilityEvent) {
+        val pkg = event.packageName?.toString().orEmpty()
+        val isWindow = event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
+        when {
+            pkg.isEmpty() || ForegroundTracker.isSystem(pkg) -> Unit
+            pkg == foreground.ownPackage -> if (isWindow) onOwnWindow(event)
+            isWindow -> onWindow(pkg)
+            foreground.isSupervised(pkg) -> onContent(pkg, event)
+        }
+    }
+
+    fun onScreenOff() {
+        usage.stop("screen off")
+        guard.onScreenOff()
+    }
+
+    fun onConfigurationChanged(config: Configuration) =
+        guard.onConfigurationChanged(foreground.app, config)
+
+    /**
+     * Our overlay windows (shield, timer bar, hints) also fire window events but the user is still
+     * inside the supervised app: only a real Halia screen (an Activity) stops it.
+     */
+    private fun onOwnWindow(event: AccessibilityEvent) {
+        val name = event.className?.toString().orEmpty()
+        if (!name.endsWith("Activity")) return
+        foreground.onOwnScreen()
+        usage.stop("Halia screen ${name.substringAfterLast('.')}")
+        if (name.endsWith("MainActivity") || name.endsWith("TimePromptActivity")) overlays.hideAll()
+    }
+
+    private fun onWindow(pkg: String) {
+        if (BuildConfig.DEBUG) Log.d("Halia", "window: $pkg")
+        val entry = foreground.onWindow(pkg) { screen.app }
+        if (entry != null) onForeground(entry)
+        if (entry == null || !foreground.isSupervised(pkg)) scheduleRecheck()
+    }
+
+    private fun onContent(pkg: String, event: AccessibilityEvent) {
+        val entry = foreground.onContent(pkg, SystemClock.elapsedRealtime()) { screen.app }
+        if (!foreground.isOwnScreenOpen) usage.start(pkg, "content event ${event.eventType}")
+        guard.onContent(pkg, event, isEntry = entry != null)
+    }
+
+    /** Applies a (verified) foreground app change. */
+    private fun onForeground(entry: ForegroundTracker.Entry) {
+        val pkg = entry.app
+        events.follow(pkg)
+        if (foreground.isSupervised(pkg)) {
+            usage.start(pkg, "window of $pkg")
+        } else {
+            usage.stop("foreground is ${usage.diagName(pkg)}")
+        }
+        guard.onForeground(entry)
+    }
+
+    /**
+     * App launches can be masked by a launcher event fired during the opening animation.
+     * Re-verify the real foreground app shortly after (package name only, two cheap checks).
+     */
+    private fun scheduleRecheck() {
+        handler.removeCallbacks(recheck)
+        RECHECK_MS.forEach { handler.postDelayed(recheck, it) }
+    }
+
+    private companion object {
+        val RECHECK_MS = listOf(500L, 1_500L)
+    }
+}

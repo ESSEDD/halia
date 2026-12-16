@@ -41,6 +41,9 @@ android {
         buildConfig = true
     }
 
+    // The service is tested against the same captured screens as the sensors
+    sourceSets["test"].resources.srcDir("../detection/src/test/resources")
+
     testOptions {
         unitTests.isIncludeAndroidResources = true // Robolectric opens the real screens
     }

@@ -56,7 +56,7 @@ class WiringTest {
         val service = Robolectric.buildService(AntiScrollAccessibilityService::class.java)
             .create()
             .get()
-        assertNotNull(service.prefs)
+        assertNotNull(service.loadedSupervision.get())
         assertEquals(context.data, service.data)
     }
 }

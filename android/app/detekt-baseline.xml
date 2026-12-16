@@ -3,8 +3,6 @@
   <ManuallySuppressedIssues/>
   <CurrentIssues>
     <ID>ComplexCondition:ButtonBlockerOverlay.kt$ButtonBlockerOverlay$overlayView != null &amp;&amp; lastRect != null &amp;&amp; isCloseEnough(lastRect!!, rect) &amp;&amp; sameIcon(lastIconRect, iconRect)</ID>
-    <ID>CyclomaticComplexMethod:AntiScrollAccessibilityService.kt$AntiScrollAccessibilityService$override fun onAccessibilityEvent(event: AccessibilityEvent?)</ID>
-    <ID>CyclomaticComplexMethod:AntiScrollAccessibilityService.kt$AntiScrollAccessibilityService$private fun scanViewerStateThrottled(pkg: String, force: Boolean)</ID>
     <ID>CyclomaticComplexMethod:ButtonBlockerOverlay.kt$ButtonBlockerOverlay$fun showOver(rect: Rect, packageName: String, iconRect: Rect? = null)</ID>
     <ID>CyclomaticComplexMethod:ExploreBlockerOverlay.kt$ExploreBlockerOverlay$private fun buildPanel(title: String, subtitle: String, compact: Boolean): View</ID>
     <ID>CyclomaticComplexMethod:FocusActivities.kt$FocusEditActivity$override fun render()</ID>
@@ -43,9 +41,7 @@
     <ID>ImplicitDefaultLocale:HomeScreen.kt$HomeScreen.Companion$String.format("%02d:%02d", minutes / 60, minutes % 60)</ID>
     <ID>ImplicitDefaultLocale:ProtectionScreen.kt$ProtectionScreen$String.format("Sesión activa · quedan %dm %02ds", r / 60, r % 60)</ID>
     <ID>ImplicitDefaultLocale:SessionTimerOverlay.kt$SessionTimerOverlay$String.format("%02d:%02d", remainingSec / 60, remainingSec % 60)</ID>
-    <ID>LargeClass:AntiScrollAccessibilityService.kt$AntiScrollAccessibilityService : AccessibilityService</ID>
     <ID>LargeClass:TimePromptActivity.kt$TimePromptActivity : HaliaActivity</ID>
-    <ID>LongMethod:AntiScrollAccessibilityService.kt$AntiScrollAccessibilityService$override fun onAccessibilityEvent(event: AccessibilityEvent?)</ID>
     <ID>LongMethod:ButtonBlockerOverlay.kt$ButtonBlockerOverlay$fun showOver(rect: Rect, packageName: String, iconRect: Rect? = null)</ID>
     <ID>LongMethod:ExploreBlockerOverlay.kt$ExploreBlockerOverlay$private fun buildPanel(title: String, subtitle: String, compact: Boolean): View</ID>
     <ID>LongMethod:FocusActivities.kt$FocusEditActivity$override fun render()</ID>
@@ -70,9 +66,7 @@
     <ID>LongParameterList:Ui.kt$Ui$( title: CharSequence, subtitle: CharSequence?, checked: Boolean, enabled: Boolean = true, subtitleColor: Int = Palette.ON_VARIANT, @DrawableRes trailingTitleIcon: Int? = null, onChange: (Boolean) -&gt; Unit )</ID>
     <ID>LongParameterList:Ui.kt$Ui$( value: CharSequence, sp: Float = 14f, color: Int = Palette.ON_SURFACE, weight: W = W.REGULAR, lineSpacingSp: Float = 0f, letterSpacing: Float = 0f, caps: Boolean = false, maxLines: Int = Int.MAX_VALUE, gravity: Int = Gravity.START )</ID>
     <ID>LongParameterList:Ui.kt$Ui$( value: CharSequence, textColor: Int = Palette.PRIMARY, bg: Int = Palette.HIGH, dotColor: Int? = null, @DrawableRes iconRes: Int? = null, sp: Float = 11f, caps: Boolean = false )</ID>
-    <ID>NestedBlockDepth:AntiScrollAccessibilityService.kt$AntiScrollAccessibilityService$override fun onAccessibilityEvent(event: AccessibilityEvent?)</ID>
     <ID>NestedBlockDepth:ButtonBlockerOverlay.kt$ButtonBlockerOverlay$fun showOver(rect: Rect, packageName: String, iconRect: Rect? = null)</ID>
-    <ID>TooManyFunctions:AntiScrollAccessibilityService.kt$AntiScrollAccessibilityService : AccessibilityService</ID>
     <ID>TooManyFunctions:AppTargets.kt$AppTargets</ID>
     <ID>TooManyFunctions:HomeScreen.kt$HomeScreen : Screen</ID>
     <ID>TooManyFunctions:MainActivity.kt$MainActivity : HaliaActivity</ID>

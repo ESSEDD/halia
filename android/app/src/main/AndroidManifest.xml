@@ -32,7 +32,7 @@
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:theme="@style/Theme.AntiScroll"
+        android:theme="@style/Theme.Halia"
         tools:targetApi="s">
 
         <activity
@@ -57,7 +57,7 @@
             android:launchMode="singleTop"
             android:noHistory="true"
             android:taskAffinity=""
-            android:theme="@style/Theme.AntiScroll.TimePrompt" />
+            android:theme="@style/Theme.Halia.TimePrompt" />
 
         <activity
             android:name=".NightRecapActivity"
