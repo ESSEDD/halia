@@ -2,6 +2,9 @@ name: Bug
 description: Something does not work as it should.
 labels: ["bug"]
 body:
+  - type: markdown
+    attributes:
+      value: "You can write in English or Spanish / Puedes escribir en español. This is public: do not attach screenshots with names, photos or messages."
   - type: textarea
     id: what
     attributes:
@@ -9,19 +12,11 @@ body:
       description: What you did, what you expected and what happened instead.
     validations:
       required: true
-  - type: dropdown
-    id: piece
-    attributes:
-      label: Where
-      options:
-        - Android app
-    validations:
-      required: true
   - type: input
     id: device
     attributes:
       label: Device and version
-      placeholder: e.g. Pixel 7, Android 14, Halia 1.3
+      placeholder: e.g. Pixel 7, Android 14, Halia 2.0
   - type: textarea
     id: app
     attributes:

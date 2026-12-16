@@ -80,8 +80,7 @@ cd android
 
 ## Contributing
 
-Issues and ideas are welcome, and there are templates for them. Read [`AGENTS.md`](AGENTS.md) first:
-every change has to protect the social part or hold back the algorithmic one.
+Problems, ideas and code are welcome, in English or Spanish. [`CONTRIBUTING.md`](CONTRIBUTING.md) says how.
 
 Halia is designed and directed by [ESSEDD](https://github.com/ESSEDD) and written with the help of
 AI coding tools, with tests and reviews at each step.
