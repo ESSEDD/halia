@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Halia</string>
-    <string name="accessibility_service_label">Halia (Pausa consciente y bloqueo de Reels/Shorts)</string>
-    <string name="accessibility_service_description">Detecta cuándo abres Instagram, YouTube, TikTok, X o Reddit para preguntarte cuánto tiempo quieres usarlos, bloquea los botones de Reels y Shorts, y evita el scroll infinito si abres un vídeo desde un mensaje privado.</string>
+    <string name="accessibility_service_label">Halia</string>
+    <string name="accessibility_service_description">Halia mira qué app tienes abierta. Cuando es una de las que elegiste, te hace una pausa antes de entrar y esconde lo que elige el algoritmo, como los Reels y los Shorts. No guarda lo que lees ni lo que escribes, y nada sale de tu teléfono.</string>
 
     <string name="subtitle_main">Recupera el control sobre Instagram y YouTube</string>
     <string name="section_permissions">Permisos necesarios</string>

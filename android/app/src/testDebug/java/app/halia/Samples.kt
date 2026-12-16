@@ -1,5 +1,6 @@
 package app.halia
 
+import app.halia.data.settings.Settings
 import app.halia.design.AppLook
 import app.halia.domain.history.DaySummary
 import app.halia.domain.history.Tally
@@ -18,6 +19,15 @@ object Samples {
 
     val date: LocalDate = LocalDate.of(2030, 5, 12)
     val now: LocalDateTime = date.atTime(17, 5)
+
+    const val GOAL_MINUTES = 50
+
+    /** As the welcome leaves them, with Reddit turned off afterwards. */
+    val settings: Settings = apps.fold(
+        Settings(onboardingDone = true, dailyGoalMinutes = GOAL_MINUTES)
+    ) { settings, app ->
+        settings.withApp(app.packageName) { it.copy(enabled = app != reddit, pause = true) }
+    }
 
     /** 65 minutes and 14 opens, 5 of them not gone into. */
     val day: DaySummary = day(

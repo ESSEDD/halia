@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="welcome">Te doy la bienvenida</string>
+    <string name="welcome_step">Paso %1$d de 4</string>
+    <string name="welcome_next">Seguir</string>
+    <string name="welcome_not_now">Ahora no</string>
+    <string name="welcome_what">Qué es</string>
+    <string name="welcome_why">Para qué lo uso</string>
+    <string name="welcome_never">Lo que nunca hago</string>
+    <string name="welcome_in_android">En Ajustes de Android</string>
+    <string name="welcome_come_back">Vuelve aquí con el botón Atrás.</string>
+    <string name="welcome_still_off">Todavía no está activado.</string>
+
+    <string name="hello_title">Halia te acompaña cuando abres tus redes.</string>
+    <string name="hello_pause">Antes de entrar, te pregunta si quieres seguir.</string>
+    <string name="hello_hide">Esconde lo que elige el algoritmo: Reels, Shorts, el «Para ti».</string>
+    <string name="hello_time">Te cuenta tu tiempo con ejemplos: «un capítulo de serie».</string>
+    <string name="hello_friends">Tus amigos y tus mensajes, intactos. Gratis, sin anuncios, y todo se queda en tu teléfono.</string>
+    <string name="hello_start">Empezar</string>
+
+    <string name="pick_title">¿En qué apps quieres que te acompañe?</string>
+    <string name="pick_found">Las he encontrado en tu teléfono.</string>
+    <string name="pick_not_found">No he encontrado ninguna que conozca. Añade la que quieras.</string>
+    <string name="pick_other">Otra app</string>
+    <plurals name="pick_count">
+        <item quantity="one">%1$d elegida. Lo cambias cuando quieras en Apps.</item>
+        <item quantity="many">%1$d elegidas. Lo cambias cuando quieras en Apps.</item>
+        <item quantity="other">%1$d elegidas. Lo cambias cuando quieras en Apps.</item>
+    </plurals>
+    <string name="pick_fixed">Las que ya tienes encendidas se apagan en Apps.</string>
+
+    <string name="access_title">Necesito saber qué app tienes abierta.</string>
+    <string name="access_what">Un permiso de Android llamado «Accesibilidad». Lo usan las apps de ayuda.</string>
+    <string name="access_why">Para saber cuándo abres una de tus apps, hacerte la pausa y esconder los Reels.</string>
+    <string name="access_never">No guardo lo que lees ni lo que escribes, y nada sale de tu teléfono.</string>
+    <string name="access_step_1">Toca <b>Halia</b> y activa <b>Usar Halia</b>.</string>
+    <string name="access_step_2">Android avisará de «control total»; lo dice de todas estas apps. Toca <b>Permitir</b>.</string>
+    <string name="access_open">Abrir Ajustes de Android</string>
+
+    <string name="done_title">Hecho.\nYa puedo acompañarte.</string>
+    <string name="done_accessibility">Activado ahora mismo</string>
+    <string name="done_overlay_missing">Falta este, más corto</string>
+    <string name="done_overlay">Activado</string>
+    <string name="overlay_why">Con él, la pausa aparece al momento, encima de la app que abres.</string>
+    <string name="overlay_how">Activa el interruptor de <b>Halia</b>. Después, Atrás.</string>
+    <string name="overlay_skip">Seguir sin esto</string>
+    <string name="overlay_open">Abrir ese permiso</string>
+
+    <string name="battery_title">Que Android no detenga a Halia.</string>
+    <string name="battery_what">Un ajuste de Android llamado «Batería sin restricciones».</string>
+    <string name="battery_why">Algunos móviles detienen a Halia para ahorrar batería, y entonces no te acompaña en tus apps.</string>
+    <string name="battery_never">No gasto batería de más: solo trabajo cuando abres una de tus apps.</string>
+    <string name="battery_step_1">Toca <b>Batería</b>.</string>
+    <string name="battery_step_2">Elige <b>Sin restricciones</b>.</string>
+    <string name="battery_open">Abrir ajustes de batería</string>
+    <string name="battery_done_title">Hecho.\nAndroid no me detendrá.</string>
+
+    <string name="first_goal_title">Una meta para tus apps.</string>
+    <string name="first_goal_later">La cambias cuando quieras en Ajustes.</string>
+    <string name="first_goal_start">Empezar con esta meta</string>
+</resources>

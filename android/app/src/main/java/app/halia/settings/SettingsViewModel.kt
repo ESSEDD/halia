@@ -7,7 +7,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.halia.AppLooks
 import app.halia.NightSummary
-import app.halia.Perms
 import app.halia.ServiceSignal
 import app.halia.ServiceSignals
 import app.halia.WeeklySummary
@@ -23,14 +22,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-
-@Immutable
-data class Permissions(
-    val accessibility: Boolean,
-    val overlay: Boolean,
-    val battery: Boolean,
-    val notifications: Boolean
-)
 
 @Immutable
 data class SettingsState(
@@ -53,13 +44,7 @@ class SettingsViewModel @Inject constructor(
 
     /** Null until the data is in memory. */
     val state: StateFlow<SettingsState?> = data.ticks(everyMs = 1_000).map {
-        val permissions = Permissions(
-            Perms.isAccessibilityEnabled(context),
-            Perms.canDrawOverlays(context),
-            Perms.isBatteryUnrestricted(context),
-            Perms.notificationsGranted(context)
-        )
-        SettingsState(data.settings.value, permissions, looks.all())
+        SettingsState(data.settings.value, Permissions.read(context), looks.all())
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(), null)
 
     fun change(change: (Settings) -> Settings) {

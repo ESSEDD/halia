@@ -43,20 +43,6 @@ class ScreensSmokeTest {
     }
 
     @Test
-    fun `onboarding - every step`() = withAndWithoutData {
-        listOf(
-            "Recupera tu atención",
-            "¿Dónde sientes",
-            "YouTube",
-            "pausa",
-            "Servicio de Accesibilidad"
-        ).forEachIndexed { step, text ->
-            val state = Bundle().apply { putInt("step", step) }
-            assertShows(OnboardingActivity::class, text, state = state)
-        }
-    }
-
-    @Test
     fun `pause - on opening, when the time or the videos run out, in focus and as practice`() =
         withAndWithoutData {
             fun pause(app: String) = Intent().putExtra(TimePromptActivity.EXTRA_PACKAGE, app)

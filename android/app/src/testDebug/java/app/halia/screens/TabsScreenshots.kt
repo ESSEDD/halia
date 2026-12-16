@@ -14,8 +14,11 @@ import org.junit.Test
 
 class TabsScreenshots : Screenshots() {
 
-    private fun today(day: DaySummary = Samples.day, goal: Int = 50, stopped: Stopped? = null) =
-        TodayState.of(Samples.now, day, Samples.apps, goal, stopped)
+    private fun today(
+        day: DaySummary = Samples.day,
+        goal: Int = Samples.GOAL_MINUTES,
+        stopped: Stopped? = null
+    ) = TodayState.of(Samples.now, day, Samples.apps, goal, stopped)
 
     private fun progress(days: List<DaySummary> = Samples.weeks, isNew: Boolean = false) =
         ProgressState.of(

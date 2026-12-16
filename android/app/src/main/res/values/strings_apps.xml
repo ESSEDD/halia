@@ -18,7 +18,7 @@
     <string name="app_without_both">sin %1$s ni %2$s</string>
     <string name="app_still">«%1$s» parado</string>
     <string name="app_videos">%1$d vídeos por sesión</string>
-    <string name="app_only_counts">solo cuenta el tiempo</string>
+    <string name="app_only_counts">sin pausa: solo cuenta el tiempo</string>
 
     <!-- The screen of an app -->
     <string name="app_today">hoy · %1$s</string>

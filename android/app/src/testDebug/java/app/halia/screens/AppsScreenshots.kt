@@ -9,7 +9,6 @@ import app.halia.apps.AppScreen
 import app.halia.apps.AppState
 import app.halia.apps.AppsScreen
 import app.halia.data.settings.CustomApp
-import app.halia.data.settings.Settings
 import app.halia.design.AppLook
 import app.halia.design.Sky
 import app.halia.domain.history.Tally
@@ -26,7 +25,7 @@ class AppsScreenshots : Screenshots() {
             minutes = tally.usageSeconds / 60,
             opens = tally.opens,
             stayedOut = tally.stayedOut,
-            settings = Settings().app(app.packageName).copy(enabled = app != Samples.reddit),
+            settings = Samples.settings.chosen(app.packageName),
             isAdded = app == Samples.forum,
             hasSession = app == Samples.forum
         )

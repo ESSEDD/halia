@@ -5,7 +5,6 @@ import app.halia.Samples
 import app.halia.Screenshots
 import app.halia.data.settings.FocusSchedule
 import app.halia.data.settings.NightSettings
-import app.halia.data.settings.Settings
 import app.halia.design.Sky
 import app.halia.settings.AboutPage
 import app.halia.settings.GoalPage
@@ -32,7 +31,7 @@ class SettingsScreenshots : Screenshots() {
     )
     private val afternoon =
         work.copy(id = "2", name = "La tarde", days = 0b0010101, block = false, enabled = false)
-    private val settings = Settings(
+    private val settings = Samples.settings.copy(
         night = NightSettings(enabled = true, endMinutes = 7 * 60),
         focusSchedules = listOf(work, afternoon)
     )

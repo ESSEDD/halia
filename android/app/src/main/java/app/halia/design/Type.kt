@@ -7,6 +7,7 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.em
@@ -40,7 +41,8 @@ object HaliaType {
     val number = style(96.sp, weight = 200, lineHeight = 1f)
 
     /** The name of the screen, the question of the pause. */
-    val title = style(28.sp, weight = 700, lineHeight = 1.2f).copy(letterSpacing = (-0.3).sp)
+    val title = style(28.sp, weight = 700, lineHeight = 1.2f)
+        .copy(letterSpacing = (-0.3).sp, lineBreak = LineBreak.Heading)
 
     /** What Halia says. */
     val line = style(20.sp, weight = 600, lineHeight = 1.3f)

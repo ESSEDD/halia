@@ -42,22 +42,31 @@ fun MainScreen(viewModel: MainViewModel, requestedTab: Tab?, onTabOpened: () -> 
     val entry by nav.currentBackStackEntryAsState()
     val tab = entry?.destination?.let(::tabOf)
     Sky {
-        Column(Modifier.imePadding()) {
-            Box(Modifier.weight(1f)) { Destinations(nav, viewModel) }
-            if (tab != null && !WindowInsets.isImeVisible) {
-                val bars = WindowInsets.navigationBars.asPaddingValues()
-                TabBar(
-                    Tab.entries.map { it.icon to stringResource(it.title) },
-                    tab.ordinal,
-                    bottom = (bars.calculateBottomPadding() + 4.dp).coerceAtLeast(20.dp)
-                ) { nav.open(Tab.entries[it], current = tab) }
-            }
-        }
+        TabsFrame(
+            tab.takeIf { !WindowInsets.isImeVisible },
+            onTab = { nav.open(it, current = tab) }
+        ) { Destinations(nav, viewModel) }
     }
     LaunchedEffect(requestedTab) {
         if (requestedTab != null) {
             nav.open(requestedTab, current = null)
             onTabOpened()
+        }
+    }
+}
+
+/** A screen with the tabs under it, or alone without a [tab]. */
+@Composable
+fun TabsFrame(tab: Tab?, onTab: (Tab) -> Unit, content: @Composable () -> Unit) {
+    Column(Modifier.imePadding()) {
+        Box(Modifier.weight(1f)) { content() }
+        if (tab != null) {
+            val bars = WindowInsets.navigationBars.asPaddingValues()
+            TabBar(
+                Tab.entries.map { it.icon to stringResource(it.title) },
+                tab.ordinal,
+                bottom = (bars.calculateBottomPadding() + 4.dp).coerceAtLeast(20.dp)
+            ) { onTab(Tab.entries[it]) }
         }
     }
 }
