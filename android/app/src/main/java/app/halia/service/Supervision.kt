@@ -6,6 +6,7 @@ import android.os.SystemClock
 import android.util.Log
 import android.view.accessibility.AccessibilityEvent
 import app.halia.BuildConfig
+import app.halia.OwnScreens
 import app.halia.ServiceSignal
 import app.halia.domain.foreground.ForegroundTracker
 import dagger.hilt.android.scopes.ServiceScoped
@@ -22,6 +23,7 @@ class Supervision @Inject constructor(
     private val events: EventStream,
     private val overlays: ServiceOverlays,
     private val usage: UsageRecorder,
+    private val ownScreens: OwnScreens,
     val guard: AppGuard
 ) {
 
@@ -32,11 +34,14 @@ class Supervision @Inject constructor(
 
     fun start() {
         events.onlyWindows()
+        ownScreens.onChange = ::onOwnScreen
+        ownScreens.name?.let(::onOwnScreen)
         // If the service (re)starts while a supervised app is already open, pick it up
         scheduleRecheck()
     }
 
     fun stop() {
+        ownScreens.onChange = null
         handler.removeCallbacksAndMessages(null)
         usage.stop("service destroyed")
         guard.stop()
@@ -44,11 +49,14 @@ class Supervision @Inject constructor(
 
     fun onEvent(event: AccessibilityEvent) {
         val pkg = event.packageName?.toString().orEmpty()
-        val isWindow = event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
         when {
             pkg.isEmpty() || ForegroundTracker.isSystem(pkg) -> Unit
-            pkg == foreground.ownPackage -> if (isWindow) onOwnWindow(event)
-            isWindow -> onWindow(pkg)
+
+            // Its screens come from [OwnScreens], and its overlays do not cover the app
+            pkg == foreground.ownPackage -> Unit
+
+            event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> onWindow(pkg)
+
             foreground.isSupervised(pkg) -> onContent(pkg, event)
         }
     }
@@ -64,16 +72,16 @@ class Supervision @Inject constructor(
         guard.onSignal(signal)
     }
 
-    /**
-     * Our overlay windows (shield, timer bar, hints) also fire window events but the user is still
-     * inside the supervised app: only a real Halia screen (an Activity) stops it.
-     */
-    private fun onOwnWindow(event: AccessibilityEvent) {
-        val name = event.className?.toString().orEmpty()
-        if (!name.endsWith("Activity")) return
+    /** [name] of the screen of Halia in front, or null when it closes. */
+    private fun onOwnScreen(name: String?) {
+        if (name == null) {
+            // What is there now does not always say so
+            scheduleRecheck()
+            return
+        }
         foreground.onOwnScreen(SystemClock.elapsedRealtime())
-        usage.stop("Halia screen ${name.substringAfterLast('.')}")
-        if (name.endsWith("MainActivity") || name.endsWith("TimePromptActivity")) overlays.hideAll()
+        usage.stop("Halia screen $name")
+        overlays.hideAll()
     }
 
     private fun onWindow(pkg: String) {

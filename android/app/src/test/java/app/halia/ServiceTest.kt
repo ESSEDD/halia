@@ -21,6 +21,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
@@ -128,6 +129,27 @@ class ServiceTest {
         phone.open(LAUNCHER)
         phone.wait(Duration.ofSeconds(2))
         assertEquals(0, usedSeconds(AppTargets.YOUTUBE))
+    }
+
+    @Test
+    fun `nor is it when Android never tells about the window of the pause`() {
+        phone.open(AppTargets.YOUTUBE)
+        val pause = Robolectric.buildActivity(TimePromptActivity::class.java, phone.openedScreen())
+            .create().start().resume()
+        phone.show(emptyScreen("app.halia"))
+        repeat(13) {
+            phone.content(AppTargets.YOUTUBE)
+            phone.wait(Duration.ofSeconds(1))
+        }
+        // The user goes in, and only from then on it counts
+        data.sessions.startTimed(AppTargets.YOUTUBE, 5)
+        phone.signals.send(ServiceSignal.SessionGranted(AppTargets.YOUTUBE))
+        phone.show(emptyScreen(AppTargets.YOUTUBE))
+        pause.pause().stop().destroy()
+        phone.wait(Duration.ofSeconds(30))
+        phone.open(LAUNCHER)
+        val counted = usedSeconds(AppTargets.YOUTUBE)
+        assertTrue("$counted", counted in 29..30)
     }
 
     @Test

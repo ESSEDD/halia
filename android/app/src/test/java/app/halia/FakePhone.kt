@@ -1,6 +1,7 @@
 package app.halia
 
 import android.accessibilityservice.AccessibilityService
+import android.app.Activity
 import android.content.ComponentName
 import android.content.Intent
 import android.graphics.Rect
@@ -16,6 +17,7 @@ import org.json.JSONObject
 import org.robolectric.Robolectric
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Implementation
 import org.robolectric.annotation.Implements
 import org.robolectric.annotation.RealObject
@@ -34,6 +36,7 @@ class FakePhone {
     private val controller = Robolectric.buildService(AntiScrollAccessibilityService::class.java)
     private val service = controller.create().get()
     private val shadow = shadowOf(service as AccessibilityService)
+    private var ownScreen: ActivityController<Activity>? = null
 
     init {
         wait(Duration.ofMinutes(1)) // the clock starts at 0, which means "never" to the cooldowns
@@ -74,15 +77,20 @@ class FakePhone {
     /** [pkg] opens: its window becomes the active one, and Android says so. */
     fun open(pkg: String, root: AccessibilityNodeInfo = emptyScreen(pkg)) {
         show(root)
+        closeOwn()
         send(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED, pkg)
     }
 
-    /** One of Halia's screens opens on top. */
-    fun openOwn(screen: Class<*> = TimePromptActivity::class.java) {
+    /** One of Halia's screens opens on top, and Android does not tell the service. */
+    fun openOwn() {
         show(emptyScreen(service.packageName))
-        send(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED, service.packageName) {
-            className = screen.name
-        }
+        ownScreen = Robolectric.buildActivity(Activity::class.java).setup()
+        idle()
+    }
+
+    private fun closeOwn() {
+        ownScreen?.pause()
+        ownScreen = null
     }
 
     fun content(pkg: String) = send(AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED, pkg)

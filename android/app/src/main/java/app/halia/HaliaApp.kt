@@ -22,6 +22,8 @@ class HaliaApp : Application() {
     /** Asked for here so that it starts loading as soon as the process does. */
     @Inject lateinit var data: HaliaData
 
+    @Inject lateinit var ownScreens: OwnScreens
+
     override fun onCreate() {
         if (BuildConfig.DEBUG) {
             // The main thread also runs the accessibility service: waiting for the disk is a bug
@@ -34,6 +36,7 @@ class HaliaApp : Application() {
             )
         }
         super.onCreate()
+        registerActivityLifecycleCallbacks(ownScreens)
     }
 }
 
