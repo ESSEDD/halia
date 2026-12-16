@@ -2,6 +2,7 @@ package app.halia.service
 
 import android.accessibilityservice.AccessibilityService
 import android.content.Intent
+import android.os.Bundle
 import android.os.SystemClock
 import app.halia.TimePromptActivity
 import app.halia.domain.shortform.ActionCooldown
@@ -16,6 +17,14 @@ class PauseOpener @Inject constructor(
 ) {
 
     private val cooldown = ActionCooldown()
+
+    /**
+     * Asks Android not to shrink the app under the pause into a floating window, where its video
+     * would go on over the pause. The option has no public name; an Android without it ignores it.
+     */
+    private val noFloatingVideo = Bundle().apply {
+        putBoolean("android:activity.disallowEnterPictureInPictureWhileLaunching", true)
+    }
 
     /** Where Reels or Shorts would open. No cooldown: it only follows a tap. */
     fun openHidden(pkg: String) = start(pkg) { putExtra(TimePromptActivity.EXTRA_HIDDEN, true) }
@@ -48,6 +57,6 @@ class PauseOpener @Inject constructor(
             .putExtra(TimePromptActivity.EXTRA_PACKAGE, pkg)
             .apply(why)
         // The system can restrict the launch for a moment: nothing to do about it
-        runCatching { service.startActivity(intent) }
+        runCatching { service.startActivity(intent, noFloatingVideo) }
     }
 }

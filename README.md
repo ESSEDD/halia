@@ -52,9 +52,10 @@ leaves your phone. No accounts, ads or analytics, and no copy in the cloud.
 Halia uses the Accessibility service to know which app and which screen are open. It stores times
 and decisions, never what you read or write. It is open source so that anybody can check it.
 
-## Status
+## Download
 
-The app works and is in testing. There are no releases yet.
+[**Halia 2.0**](https://github.com/ESSEDD/halia/releases/tag/v2.0) is the first public version, for testing. It needs
+Android 8.0 or newer. The page of the release says how to install it, step by step.
 
 ## Inside
 
