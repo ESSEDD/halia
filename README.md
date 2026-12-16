@@ -33,8 +33,9 @@ design, not the person.** It never blames or lectures. It is on your side, again
 - **A pause before you go in.** The first time of the day it says hello. Later it asks what you came
   for, then it makes you wait, and after many opens it sets a small challenge. The way out is always
   the same button, in the same place.
-- **Hides what the algorithm picks:** Reels, Shorts and Explore, or gives them a small daily quota. A Reel that a friend sends you
-  still plays whole; Halia only stops the jump to the next one.
+- **Hides what the algorithm picks:** the Reels of Instagram and Facebook, Shorts and Explore, or gives
+  short videos a small daily quota. A Reel that a friend sends you still plays whole; Halia only stops
+  the jump to the next one.
 - **Tells your time in human terms:** "almost an episode and a half of a series", instead of one
   more chart.
 - **You set the pace:** three levels, a goal for each app or none, and schedules. Raising a

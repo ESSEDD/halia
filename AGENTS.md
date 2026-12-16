@@ -314,5 +314,9 @@ second.
   next change of window. The place to fix it is `Supervision.onContent`.
 - **The quota of Reels and Shorts** also counts the ones somebody sends, because from outside they look
   the same. It can be wrong by a second or two for each visit.
+- **Facebook plays normal videos and Reels in one viewer** and nothing tells them apart. The one you
+  open plays whole and the next one goes back, whatever it is. The viewer numbers its videos and the
+  first one is 1. A quick swipe sends a single event, so that number cannot be learned on the way. Its
+  Reels shelf on the home is not covered. Seen with version 590.1, in Spanish.
 - **The TikTok quota is for each session,** not for the day.
 - **Schedule timers** can fire an hour early or late on the day the clocks change.
