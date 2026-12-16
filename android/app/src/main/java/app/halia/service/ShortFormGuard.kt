@@ -8,6 +8,7 @@ import app.halia.AccessibilityScreenNode
 import app.halia.AppTargets
 import app.halia.PrefsManager
 import app.halia.detection.InstagramSensor
+import app.halia.detection.ScreenNode
 import app.halia.detection.ShortFormSensor
 import app.halia.detection.ShortFormSensor.ScrollSource
 import app.halia.detection.YouTubeSensor
@@ -42,6 +43,12 @@ class ShortFormGuard @Inject constructor(
         if (foreground.app == pkg) scan(pkg, force = true)
     }
 
+    // YouTube says nothing when the video in the viewer changes: go and look, but only while the
+    // viewer is open
+    private val viewerCheck = Runnable {
+        if (foreground.app == AppTargets.YOUTUBE && viewer.isInViewer) rescan()
+    }
+
     init {
         covers.onShelfSwiped = {
             handler.postDelayed({
@@ -74,7 +81,14 @@ class ShortFormGuard @Inject constructor(
         if (!force && now - lastScanMs < SCAN_MS) return
         lastScanMs = now
 
-        val root = screen.rootOf(pkg) ?: return
+        screen.rootOf(pkg)?.let { look(pkg, sensor, it, now) }
+        handler.removeCallbacks(viewerCheck)
+        if (pkg == AppTargets.YOUTUBE && viewer.isInViewer) {
+            handler.postDelayed(viewerCheck, VIEWER_CHECK_MS)
+        }
+    }
+
+    private fun look(pkg: String, sensor: ShortFormSensor, root: ScreenNode, now: Long) {
         val sheetOpen = sensor.isSheetOpen(root)
         val viewerVisible = sensor.isViewerVisible(root)
 
@@ -161,5 +175,6 @@ class ShortFormGuard @Inject constructor(
         /** The last look, once the scroll and its animation end. */
         const val TRAILING_SCAN_MS = 260L
         const val SHELF_RESCAN_MS = 350L
+        const val VIEWER_CHECK_MS = 1_000L
     }
 }

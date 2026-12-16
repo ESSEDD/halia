@@ -207,6 +207,50 @@ class ServiceTest {
         assertEquals(1, today().getValue(AppTargets.INSTAGRAM).blocks)
     }
 
+    @Test
+    fun `a Short opened by a link can be watched, and the next one goes back`() {
+        openShort()
+        phone.wait(Duration.ofSeconds(20))
+        assertEquals(emptyList<Int>(), phone.globalActions)
+
+        // YouTube says nothing when the video changes
+        phone.show(shorts(handle = "@another"))
+        phone.wait(Duration.ofMillis(1_100))
+        assertEquals(listOf(GLOBAL_ACTION_BACK), phone.globalActions)
+        assertEquals(1, today().getValue(AppTargets.YOUTUBE).blocks)
+        assertTrue(phone.overlayTexts.any { "Scroll detenido en Shorts" in it })
+    }
+
+    @Test
+    fun `a sponsored Short, which has no handle, is let through but not the one after it`() {
+        openShort()
+        phone.wait(Duration.ofSeconds(5))
+        phone.show(capturedScreen("youtube-shorts-ad", AppTargets.YOUTUBE))
+        phone.wait(Duration.ofSeconds(5))
+        assertEquals(emptyList<Int>(), phone.globalActions)
+        phone.show(shorts(handle = "@another"))
+        phone.wait(Duration.ofSeconds(2))
+        assertEquals(listOf(GLOBAL_ACTION_BACK), phone.globalActions)
+    }
+
+    @Test
+    fun `nobody looks at the Shorts viewer once it is closed, or when Shorts are allowed`() {
+        openShort()
+        phone.wait(Duration.ofSeconds(5))
+        phone.show(capturedScreen("youtube-home", AppTargets.YOUTUBE))
+        phone.wait(Duration.ofSeconds(2))
+        phone.show(shorts(handle = "@another"))
+        phone.wait(Duration.ofSeconds(5))
+        assertEquals(emptyList<Int>(), phone.globalActions)
+
+        set(AppTargets.YOUTUBE) { it.copy(blockShortForm = false) }
+        openShort()
+        phone.wait(Duration.ofSeconds(5))
+        phone.show(shorts(handle = "@another"))
+        phone.wait(Duration.ofSeconds(5))
+        assertEquals(emptyList<Int>(), phone.globalActions)
+    }
+
     // --- TikTok ---
 
     @Test
@@ -241,6 +285,15 @@ class ServiceTest {
         phone.signals.send(ServiceSignal.SessionsCleared)
         phone.idle()
         assertEquals(withTimer - 1, phone.overlayCount)
+    }
+
+    private fun openShort() {
+        data.sessions.startTimed(AppTargets.YOUTUBE, 5)
+        phone.open(AppTargets.YOUTUBE, shorts(handle = "@sent"))
+    }
+
+    private fun shorts(handle: String) = capturedScreen("youtube-shorts", AppTargets.YOUTUBE) {
+        it.replace("@handle-2", handle)
     }
 
     private fun scrollTikTokTo(page: Int) {

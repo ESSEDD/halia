@@ -110,6 +110,8 @@ abstract class ShortFormSensor internal constructor(
 
         val ScreenNode.trimmedText: String get() = text.orEmpty().trim()
 
+        val ScreenNode.trimmedDescription: String get() = contentDescription.orEmpty().trim()
+
         private const val MIN_SHEET_HEIGHT = 250
         private const val MIN_SHEET_WIDTH = 200
         private val NOT_VIDEO_IDS = listOf("comment", "share", "direct", "engagement_panel")

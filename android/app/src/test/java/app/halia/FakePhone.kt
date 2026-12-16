@@ -115,9 +115,13 @@ fun emptyScreen(pkg: String): AccessibilityNodeInfo =
     AccessibilityNodeInfo.obtain().apply { packageName = pkg }
 
 /** One of the captured screens of the `:detection` tests, as Android would hand it over. */
-fun capturedScreen(name: String, pkg: String): AccessibilityNodeInfo =
+fun capturedScreen(
+    name: String,
+    pkg: String,
+    change: (String) -> String = { it }
+): AccessibilityNodeInfo =
     checkNotNull(FakePhone::class.java.getResourceAsStream("/screens/$name.json")) { name }
-        .bufferedReader().use { node(JSONObject(it.readText()), pkg) }
+        .bufferedReader().use { node(JSONObject(change(it.readText())), pkg) }
 
 /** The format is that of `JsonScreenNode` in `:detection`. */
 fun node(json: JSONObject, pkg: String): AccessibilityNodeInfo {

@@ -64,6 +64,34 @@ class YouTubeSensorTest {
         assertNull(creator("@handle", ""","hidden":true"""))
     }
 
+    private fun page(bottom: Int, vararg kids: String) =
+        """{"b":[0,0,1080,$bottom],"id":"$ID/reel_player_page_container",
+            "kids":[{"b":[0,0,9,9],"kids":[${kids.joinToString()}]}]}"""
+
+    @Test
+    fun `inside the video's page the handle can be a description`() {
+        val handle = """{"b":[0,0,9,9],"desc":"@handle"}"""
+        val button = """{"b":[0,0,9,9],"desc":"Subscribe to @handle"}"""
+        assertEquals("@handle", YouTubeSensor.creator(root(page(2000, button, handle))))
+        // Elsewhere it can be anybody's
+        assertNull(YouTubeSensor.creator(root(page(2000, button), handle)))
+        assertNull(YouTubeSensor.creator(root(handle)))
+    }
+
+    @Test
+    fun `between two videos, the creator is that of the one that shows most`() {
+        val leaving = page(600, """{"b":[0,0,9,9],"desc":"@leaving"}""")
+        val coming = page(1400, """{"b":[0,0,9,9],"desc":"@coming"}""")
+        assertEquals("@coming", YouTubeSensor.creator(root(leaving, coming)))
+    }
+
+    @Test
+    fun `the search for the handle is bounded`() {
+        val others = Array(100) { """{"b":[0,0,9,9],"desc":"text"}""" }
+        val handle = """{"b":[0,0,9,9],"desc":"@handle"}"""
+        assertNull(YouTubeSensor.creator(root(page(2000, *others, handle))))
+    }
+
     // --- Tab ---
 
     @Test

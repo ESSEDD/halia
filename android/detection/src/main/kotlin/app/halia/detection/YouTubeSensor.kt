@@ -5,7 +5,7 @@ object YouTubeSensor : ShortFormSensor(
     viewerIds = listOf(
         "$ID/reel_recycler",
         "$ID/reel_watch_fragment_root",
-        "$ID/reel_player_page_container",
+        PAGE,
         "$ID/reel_watch_player",
         "$ID/reel_watch_player_view",
         "$ID/reel_player_overlay_container",
@@ -21,6 +21,7 @@ object YouTubeSensor : ShortFormSensor(
     /** A Shorts shelf on screen: the [feed] it scrolls with and the area to cover. */
     data class Shelf(val feed: ScreenNode, val area: Bounds)
 
+    private const val MAX_PAGE_NODES = 60
     private const val FEED = "$ID/results"
     private const val TOP_TABS = "$ID/home_tabs_bar"
     private const val BOTTOM_BAR = "$ID/pivot_bar"
@@ -34,10 +35,34 @@ object YouTubeSensor : ShortFormSensor(
     override fun isViewerVisible(root: ScreenNode): Boolean = super.isViewerVisible(root) ||
         REMIX_LABELS.any { label -> root.findByText(label).any { it.isVisible } }
 
-    /** Without view ids either, channel handles always start with "@". */
+    /** Without view ids either, channel handles always start with "@". Sponsored Shorts have none. */
     override fun creator(root: ScreenNode): String? = super.creator(root)
+        ?: pageNodes(root).flatMap { sequenceOf(it.trimmedText, it.trimmedDescription) }
+            .firstOrNull(::isHandle)
         ?: root.findByText("@").filter { it.isVisible }.map { it.trimmedText }
-            .firstOrNull { it.startsWith("@") && it.length in CREATOR_LENGTH && " " !in it }
+            .firstOrNull(::isHandle)
+
+    private fun isHandle(text: String) =
+        text.startsWith("@") && text.length in CREATOR_LENGTH && " " !in text
+
+    /**
+     * What is drawn over the video on screen, level by level. There the handle is a description,
+     * and it can only be the creator's. Walked, as the captures were, because parts of a screen that
+     * are not real views do not have to answer searches by text.
+     */
+    private fun pageNodes(root: ScreenNode): Sequence<ScreenNode> {
+        // While one video replaces another there are two
+        val page = root.findByViewId(PAGE).filter { it.isVisible }.maxByOrNull { it.bounds.height }
+            ?: return emptySequence()
+        return sequence {
+            val queue = ArrayDeque(listOf(page))
+            while (queue.isNotEmpty()) {
+                val node = queue.removeFirst()
+                yield(node)
+                queue.addAll(node.children)
+            }
+        }.take(MAX_PAGE_NODES).filter { it.isVisible }
+    }
 
     override fun isTabId(id: String): Boolean = "pivot_bar_shorts" in id
 
@@ -66,3 +91,6 @@ object YouTubeSensor : ShortFormSensor(
 }
 
 private const val ID = "com.google.android.youtube:id"
+
+/** One video of the Shorts viewer, with its buttons. */
+private const val PAGE = "$ID/reel_player_page_container"

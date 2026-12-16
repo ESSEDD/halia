@@ -104,13 +104,9 @@ class CapturedScreensTest {
     }
 
     @Test
-    fun `youtube - the creator of a Short is not found (v1 quirk)`() {
-        // The handle is on screen, but as a description, and v1 only reads texts
-        val shorts = screen("youtube-shorts")
-        assertTrue(
-            shorts.findByText("@").any { it.contentDescription.orEmpty().startsWith("@handle") }
-        )
-        assertNull(YouTubeSensor.creator(shorts))
+    fun `youtube - the creator of a Short is read, and a sponsored one has none`() {
+        assertEquals("@handle-2", YouTubeSensor.creator(screen("youtube-shorts")))
+        assertNull(YouTubeSensor.creator(screen("youtube-shorts-ad")))
     }
 
     @Test
