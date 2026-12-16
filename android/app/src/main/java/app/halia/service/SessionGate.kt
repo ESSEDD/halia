@@ -2,8 +2,9 @@ package app.halia.service
 
 import android.os.Handler
 import android.os.Looper
-import app.halia.FocusStore
-import app.halia.PrefsManager
+import app.halia.AppTargets
+import app.halia.FocusNow
+import app.halia.data.HaliaData
 import app.halia.domain.foreground.ForegroundTracker
 import app.halia.domain.schedule.FocusRules
 import app.halia.domain.session.SessionRules
@@ -17,13 +18,16 @@ import javax.inject.Inject
  */
 @ServiceScoped
 class SessionGate @Inject constructor(
-    private val prefs: PrefsManager,
-    private val focusStore: FocusStore,
+    data: HaliaData,
+    private val protections: Protections,
+    private val focusNow: FocusNow,
     private val foreground: ForegroundTracker,
     private val overlays: ServiceOverlays,
     private val pause: PauseOpener
 ) {
 
+    private val sessions = data.sessions
+    private val key = AppTargets::canonicalKey
     private val handler = Handler(Looper.getMainLooper())
 
     /** The app whose session has a timer set for its end. */
@@ -31,7 +35,7 @@ class SessionGate @Inject constructor(
     private val expiry = Runnable {
         val pkg = expiringApp ?: return@Runnable
         expiringApp = null
-        if (foreground.app == pkg && isGated(pkg) && !prefs.isSessionActive(pkg)) {
+        if (foreground.app == pkg && isGated(pkg) && !sessions.isActive(key(pkg))) {
             overlays.timer.hide()
             pause.open(pkg, isTimeUp = true)
         }
@@ -47,9 +51,9 @@ class SessionGate @Inject constructor(
     /** [pkg] is on screen: let it be, or open the pause. */
     fun onEntry(pkg: String) {
         scheduleFocusStart(pkg)
-        val focus = focusStore.activeFor(pkg)
+        val focus = focusNow.on(pkg)
         val entry = TimeGate.onEntry(
-            pauseEnabled = prefs.isTimePromptEnabled(pkg),
+            pauseEnabled = protections.hasPause(pkg),
             focusActive = focus != null,
             focusBlocks = focus?.block == true
         )
@@ -63,8 +67,8 @@ class SessionGate @Inject constructor(
             TimeGate.Entry.NOT_GATED -> overlays.timer.hide()
 
             TimeGate.Entry.NEEDS_SESSION -> {
-                prefs.expireSessionIfAwayTooLong(pkg)
-                if (prefs.isSessionActive(pkg)) {
+                sessions.onReturn(key(pkg))
+                if (sessions.isActive(key(pkg))) {
                     showTimeLeft(pkg)
                 } else {
                     overlays.timer.hide()
@@ -76,7 +80,7 @@ class SessionGate @Inject constructor(
 
     /** [pkg] is still on screen, maybe after the pause: the time left has to be too. */
     fun onStillOpen(pkg: String) {
-        if (isGated(pkg) && prefs.isSessionActive(pkg) && !overlays.timer.isShowingFor(pkg)) {
+        if (isGated(pkg) && sessions.isActive(key(pkg)) && !overlays.timer.isShowingFor(pkg)) {
             showTimeLeft(pkg)
         }
     }
@@ -95,8 +99,8 @@ class SessionGate @Inject constructor(
 
     fun scheduleExpiry(pkg: String) {
         val check = SessionRules.expiryCheck(
-            isOpen = prefs.isOpenSession(pkg),
-            expiryMs = prefs.getSessionExpiryMs(pkg),
+            isOpen = sessions.isOpen(key(pkg)),
+            expiryMs = sessions.expiryMs(key(pkg)),
             nowMs = System.currentTimeMillis()
         )
         when (check) {
@@ -122,8 +126,8 @@ class SessionGate @Inject constructor(
 
     /** The pause applies if the user enabled it, or a focus window currently covers this app. */
     private fun isGated(pkg: String): Boolean = TimeGate.isGated(
-        pauseEnabled = prefs.isTimePromptEnabled(pkg),
-        focusActive = focusStore.activeFor(pkg) != null
+        pauseEnabled = protections.hasPause(pkg),
+        focusActive = focusNow.on(pkg) != null
     )
 
     private fun showTimeLeft(pkg: String) {
@@ -132,14 +136,14 @@ class SessionGate @Inject constructor(
     }
 
     private fun endSession(pkg: String) {
-        prefs.clearSession(pkg)
+        sessions.end(key(pkg))
         cancelExpiry()
         overlays.timer.hide()
     }
 
     private fun scheduleFocusStart(pkg: String) {
         handler.removeCallbacks(focusStart)
-        val delayMs = FocusRules.boundaryCheckDelay(focusStore.millisUntilNextStart(pkg)) ?: return
+        val delayMs = FocusRules.boundaryCheckDelay(focusNow.millisUntilNext(pkg)) ?: return
         focusApp = pkg
         handler.postDelayed(focusStart, delayMs)
     }

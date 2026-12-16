@@ -37,28 +37,28 @@ class SnapshotStoreTest {
     fun `a change is visible at once, before it is written`() = runTest {
         val store = inProcess().store
         store.awaitLoaded()
-        store.update { it.copy(userName = "Name") }
-        assertEquals("Name", store.value.userName)
+        store.update { it.copy(summaries = true) }
+        assertTrue(store.value.summaries)
     }
 
     @Test
     fun `changes survive the process`() = runTest {
         val first = inProcess()
         first.store.awaitLoaded()
-        first.store.update { it.copy(userName = "Name") }
+        first.store.update { it.copy(summaries = true) }
         first.store.update { it.copy(dailyGoalMinutes = 45) }
         first.end()
 
         val second = inProcess().store
         second.awaitLoaded()
-        assertEquals(Settings(userName = "Name", dailyGoalMinutes = 45), second.value)
+        assertEquals(Settings(summaries = true, dailyGoalMinutes = 45), second.value)
     }
 
     @Test
     fun `changing nothing writes nothing`() = runTest {
         val process = inProcess()
         process.store.awaitLoaded()
-        process.store.update { it.copy(userName = "") }
+        process.store.update { it.copy(summaries = false) }
         process.end()
         assertFalse(file.exists())
     }
@@ -79,8 +79,8 @@ class SnapshotStoreTest {
         val store = inProcess().store
         store.awaitLoaded()
         assertEquals(Settings(), store.value)
-        store.update { it.copy(userName = "Name") }
-        assertEquals("Name", store.value.userName)
+        store.update { it.copy(summaries = true) }
+        assertTrue(store.value.summaries)
     }
 
     private class Process(val store: SnapshotStore<Settings>, private val scope: CoroutineScope) {

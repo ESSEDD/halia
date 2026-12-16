@@ -64,8 +64,6 @@ dependencies {
     implementation(project(":detection"))
 
     implementation(libs.androidx.core.ktx)
-    implementation(libs.androidx.appcompat)
-    implementation(libs.material)
     implementation(libs.androidx.lifecycle.runtime)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
@@ -86,11 +84,4 @@ dependencies {
     testImplementation(libs.compose.ui.test.junit4)
     testImplementation(libs.roborazzi)
     testImplementation(libs.roborazzi.compose)
-}
-
-// Existing v1 code predates ktlint. Its current violations are recorded in a
-// baseline so the check only fails on new ones; files are formatted as they
-// are moved or rewritten in later migration phases.
-ktlint {
-    baseline.set(file("ktlint-baseline.xml"))
 }

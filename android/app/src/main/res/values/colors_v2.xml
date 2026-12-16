@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- The colours of the design that Android needs outside Compose: see HaliaColors -->
-<resources>
-    <color name="accent">#B5552E</color>
-    <color name="widget_card">#DCE8F8</color>
-</resources>

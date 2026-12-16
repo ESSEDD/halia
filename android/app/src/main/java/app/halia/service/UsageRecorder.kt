@@ -5,8 +5,9 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import app.halia.DiagLog
-import app.halia.StatsManager
+import app.halia.Recorder
 import app.halia.SupervisedApps
+import app.halia.domain.history.HistoryEvent
 import app.halia.domain.usage.UsageMeter
 import dagger.hilt.android.scopes.ServiceScoped
 import javax.inject.Inject
@@ -16,7 +17,7 @@ import javax.inject.Inject
 class UsageRecorder @Inject constructor(
     private val service: AccessibilityService,
     private val screen: ActiveScreen,
-    private val stats: StatsManager,
+    private val recorder: Recorder,
     private val supervised: SupervisedApps
 ) {
 
@@ -85,7 +86,11 @@ class UsageRecorder @Inject constructor(
             )
         }
         val seconds = flush.recordedSeconds
-        if (seconds > 0) stats.recordUsage(pkg, seconds)
+        if (seconds > 0) {
+            recorder.record(pkg) { app, atMs ->
+                HistoryEvent.Usage(app, atMs - seconds * 1_000L, seconds)
+            }
+        }
         runSeconds += seconds
         startMs = now - flush.carryMs
     }

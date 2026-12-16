@@ -2,10 +2,12 @@ package app.halia.service
 
 import android.view.accessibility.AccessibilityEvent
 import app.halia.AccessibilityScreenNode
-import app.halia.PrefsManager
-import app.halia.StatsManager
+import app.halia.AppTargets
+import app.halia.Recorder
+import app.halia.data.HaliaData
 import app.halia.detection.TikTokSensor
 import app.halia.domain.history.Block
+import app.halia.domain.history.HistoryEvent
 import app.halia.domain.quota.FeedVideoCounter
 import app.halia.domain.quota.VideoQuota
 import dagger.hilt.android.scopes.ServiceScoped
@@ -17,8 +19,9 @@ import javax.inject.Inject
  */
 @ServiceScoped
 class TikTokGuard @Inject constructor(
-    private val prefs: PrefsManager,
-    private val stats: StatsManager,
+    private val data: HaliaData,
+    private val protections: Protections,
+    private val recorder: Recorder,
     private val screen: ActiveScreen,
     private val gate: SessionGate,
     private val exit: VideoExit
@@ -26,7 +29,9 @@ class TikTokGuard @Inject constructor(
 
     private val counter = FeedVideoCounter()
 
-    fun onEntered(pkg: String) = counter.onAppEntered(sessionActive = prefs.isSessionActive(pkg))
+    fun onEntered(pkg: String) = counter.onAppEntered(
+        sessionActive = data.sessions.isActive(AppTargets.canonicalKey(pkg))
+    )
 
     fun onSessionGranted() = counter.onSessionGranted()
 
@@ -36,8 +41,8 @@ class TikTokGuard @Inject constructor(
      * Reads only the pager's id and bounds — never any video content.
      */
     fun onScroll(pkg: String, event: AccessibilityEvent) {
-        val strict = prefs.blockTikTokScroll
-        val quota = VideoQuota.forSession(prefs.promptTikTokTime, prefs.effectiveQuota(pkg))
+        val strict = protections.of(pkg).blockShortForm
+        val quota = VideoQuota.forSession(protections.hasPause(pkg), protections.quota(pkg))
         if (!VideoQuota.isWatching(strict, quota)) return
 
         val pager = event.source?.let(::AccessibilityScreenNode) ?: return
@@ -57,7 +62,7 @@ class TikTokGuard @Inject constructor(
                 if (exit.leaveFeed(pkg)) counter.onFeedBlocked()
 
             is FeedVideoCounter.Outcome.QuotaReached -> {
-                stats.recordBlocked(pkg, Block.QUOTA)
+                recorder.record(pkg) { app, at -> HistoryEvent.Blocked(app, at, Block.QUOTA) }
                 counter.onQuotaStop()
                 gate.onQuotaReached(pkg, outcome.videos)
             }

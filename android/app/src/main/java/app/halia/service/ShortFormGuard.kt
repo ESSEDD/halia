@@ -6,7 +6,6 @@ import android.os.SystemClock
 import android.view.accessibility.AccessibilityEvent
 import app.halia.AccessibilityScreenNode
 import app.halia.AppTargets
-import app.halia.PrefsManager
 import app.halia.detection.InstagramSensor
 import app.halia.detection.ScreenNode
 import app.halia.detection.ShortFormSensor
@@ -24,7 +23,7 @@ import javax.inject.Inject
  */
 @ServiceScoped
 class ShortFormGuard @Inject constructor(
-    private val prefs: PrefsManager,
+    private val protections: Protections,
     private val foreground: ForegroundTracker,
     private val screen: ActiveScreen,
     private val covers: VideoCovers,
@@ -71,7 +70,7 @@ class ShortFormGuard @Inject constructor(
         if (pkg == AppTargets.INSTAGRAM) covers.coverExplore(force) else covers.hideExplore()
 
         val sensor = sensorOf(pkg)
-        if (sensor == null || !prefs.isShortFormBlockingEnabled(pkg)) {
+        if (sensor == null || !protections.of(pkg).blockShortForm) {
             covers.hideTabAndShelf()
             reset()
             return
@@ -105,11 +104,11 @@ class ShortFormGuard @Inject constructor(
 
     /** Fallback for a tap on the Reels / Shorts tab before its cover appears. */
     fun onClick(pkg: String, event: AccessibilityEvent) {
-        if (prefs.isShortFormBlockingEnabled(pkg) && isTapOnTab(pkg, event)) exit.undoTabTap(pkg)
+        if (protections.of(pkg).blockShortForm && isTapOnTab(pkg, event)) exit.undoTabTap(pkg)
     }
 
     fun onScroll(pkg: String, event: AccessibilityEvent) {
-        if (!prefs.isShortFormBlockingEnabled(pkg)) return
+        if (!protections.of(pkg).blockShortForm) return
         if (movesToNextVideo(pkg, event) && exit.leaveViewer(pkg)) reset()
 
         if (SystemClock.elapsedRealtime() - lastScanMs >= SCROLL_SCAN_MS) scan(pkg, force = true)

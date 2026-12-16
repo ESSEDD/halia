@@ -1,33 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.Halia" parent="Theme.Material3.Dark.NoActionBar">
-        <item name="colorPrimary">@color/primary</item>
-        <item name="colorOnPrimary">@color/on_primary</item>
-        <item name="colorPrimaryContainer">@color/primary_container</item>
-        <item name="colorSecondary">@color/secondary</item>
-        <item name="colorTertiary">@color/tertiary</item>
-        <item name="colorSurface">@color/surface</item>
-        <item name="colorOnSurface">@color/on_surface</item>
-        <item name="colorOnSurfaceVariant">@color/on_surface_variant</item>
-        <item name="colorOutline">@color/outline</item>
-        <item name="android:colorBackground">@color/surface</item>
-        <item name="android:windowBackground">@color/surface</item>
-        <item name="android:statusBarColor">@android:color/transparent</item>
-        <item name="android:navigationBarColor">@color/surface</item>
-        <item name="android:windowLightStatusBar">false</item>
-        <item name="android:fontFamily">@font/jakarta_regular</item>
-        <item name="fontFamily">@font/jakarta_regular</item>
-        <item name="materialAlertDialogTheme">@style/ThemeOverlay.Halia.Dialog</item>
+    <!-- Everything else is in HaliaTheme -->
+    <style name="Theme.Halia" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/window</item>
+        <item name="android:colorAccent">@color/accent</item>
     </style>
 
-    <style name="ThemeOverlay.Halia.Dialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
-        <item name="colorSurface">@color/surface_container</item>
-        <item name="colorPrimary">@color/primary</item>
-        <item name="android:fontFamily">@font/jakarta_regular</item>
-        <item name="fontFamily">@font/jakarta_regular</item>
-    </style>
-
-    <style name="Theme.Halia.TimePrompt" parent="Theme.Halia">
+    <!-- The pause comes and goes like an app, not like one more screen of Halia -->
+    <style name="Theme.Halia.TimePrompt">
         <item name="android:windowAnimationStyle">@android:style/Animation.Activity</item>
     </style>
 </resources>

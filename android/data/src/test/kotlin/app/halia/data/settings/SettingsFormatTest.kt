@@ -21,15 +21,11 @@ class SettingsFormatTest {
         onboardingDone = true,
         theme = Theme.DARK,
         stoppedAtMs = 1_000,
-        userName = "Name",
-        profileTitle = "Descanso Protegido",
-        attentionPatterns = setOf(0, 2),
         dailyGoalMinutes = 45,
-        pause = PauseSettings(6, false, 2, "Respira", false),
+        pause = PauseSettings(6, false),
         night = NightSettings(true, 60, 420, false),
         timerIndicator = 1,
         summaries = true,
-        protectionLock = false,
         apps = mapOf("org.example" to AppSettings(false, false, false, true, true, 5)),
         customApps = listOf(CustomApp("org.example", "Example")),
         focusSchedules = listOf(
@@ -47,17 +43,17 @@ class SettingsFormatTest {
     @Test
     fun `a file from another version loads - missing fields get defaults, unknown ones go`() =
         runTest {
-            val stored = """{"userName":"Name","apps":{"a":{"pause":false}},"fromTheFuture":1}"""
+            val stored = """{"dailyGoalMinutes":45,"apps":{"a":{"pause":false}},"new":1}"""
             val settings = read(stored)
-            assertEquals("Name", settings.userName)
-            assertEquals(30, settings.dailyGoalMinutes)
+            assertEquals(45, settings.dailyGoalMinutes)
+            assertEquals(Theme.SYSTEM, settings.theme)
             assertEquals(AppSettings(pause = false), settings.app("a"))
         }
 
     @Test
     fun `a damaged file is reported as such`() = runTest {
         try {
-            read("""{"userName":"Na""")
+            read("""{"dailyGoalMin""")
             fail("It should not load")
         } catch (_: CorruptionException) {
             // The store starts from the defaults (see HaliaData)
@@ -80,7 +76,7 @@ class SettingsFormatTest {
         assertFalse(settings.app("com.twitter.android").pause)
         assertFalse(settings.app("com.reddit.frontpage").pause)
         assertEquals(NightSettings(false, 23 * 60, 8 * 60, true), settings.night)
-        assertEquals(PauseSettings(2, true, 0, "", true), settings.pause)
+        assertEquals(PauseSettings(2, true), settings.pause)
     }
 
     @Test

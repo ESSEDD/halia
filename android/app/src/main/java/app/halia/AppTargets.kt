@@ -41,11 +41,4 @@ object AppTargets {
     } catch (_: PackageManager.NameNotFoundException) {
         false
     }
-
-    fun isInstagramInstalled(context: Context): Boolean = isPackageInstalled(context, INSTAGRAM)
-
-    fun isYouTubeInstalled(context: Context): Boolean = isPackageInstalled(context, YOUTUBE)
-
-    fun isTikTokInstalled(context: Context): Boolean =
-        isPackageInstalled(context, TIKTOK_GLOBAL) || isPackageInstalled(context, TIKTOK_TRILL)
 }

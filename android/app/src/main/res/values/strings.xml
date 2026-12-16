@@ -3,34 +3,4 @@
     <string name="app_name">Halia</string>
     <string name="accessibility_service_label">Halia</string>
     <string name="accessibility_service_description">Halia mira qué app tienes abierta. Cuando es una de las que elegiste, te hace una pausa antes de entrar y esconde lo que elige el algoritmo, como los Reels y los Shorts. No guarda lo que lees ni lo que escribes, y nada sale de tu teléfono.</string>
-
-    <string name="subtitle_main">Recupera el control sobre Instagram y YouTube</string>
-    <string name="section_permissions">Permisos necesarios</string>
-    <string name="perm_accessibility_title">Servicio de Accesibilidad</string>
-    <string name="perm_overlay_title">Mostrar sobre otras apps</string>
-    <string name="status_active">Activo</string>
-    <string name="status_inactive">Inactivo</string>
-    <string name="btn_activate">Activar</string>
-
-    <string name="section_instagram">Instagram</string>
-    <string name="switch_ig_reels">Bloquear botón de Reels y evitar scroll</string>
-    <string name="switch_ig_time">Preguntar tiempo antes de abrir (5 / 10 / 15 min)</string>
-
-    <string name="section_youtube">YouTube</string>
-    <string name="switch_yt_shorts">Bloquear botón de Shorts y evitar scroll</string>
-    <string name="switch_yt_time">Preguntar tiempo antes de abrir (5 / 10 / 15 min)</string>
-
-    <string name="session_none">Sin sesión activa</string>
-    <string name="btn_reset_sessions">Reiniciar temporizadores activos</string>
-    <string name="toast_sessions_reset">Temporizadores reiniciados</string>
-
-    <string name="help_text">• El botón de Reels/Shorts queda bloqueado con una capa protectora.\n• Si abres un Reel o Short desde un chat privado, podrás verlo entero, pero en cuanto intentes hacer scroll al siguiente se cerrará automáticamente.\n• Antes de entrar a Instagram o YouTube te preguntará si quieres 5, 10 o 15 minutos.</string>
-
-    <string name="prompt_question">¿Cuántos minutos quieres pasar en %1$s?</string>
-    <string name="prompt_time_up_title">¡Tiempo agotado!</string>
-    <string name="prompt_time_up_subtitle">Has terminado tu tiempo en %1$s. ¿Quieres salir o añadir más minutos?</string>
-    <string name="btn_5_min">5 minutos</string>
-    <string name="btn_10_min">10 minutos</string>
-    <string name="btn_15_min">15 minutos</string>
-    <string name="btn_exit_app">Salir de la app</string>
 </resources>

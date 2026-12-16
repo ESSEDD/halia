@@ -3,9 +3,9 @@ package app.halia.service
 import android.content.res.Configuration
 import android.view.accessibility.AccessibilityEvent
 import app.halia.AppTargets
-import app.halia.PrefsManager
 import app.halia.ServiceSignal
 import app.halia.SupervisedApps
+import app.halia.data.HaliaData
 import app.halia.domain.foreground.ForegroundTracker
 import dagger.hilt.android.scopes.ServiceScoped
 import javax.inject.Inject
@@ -13,7 +13,7 @@ import javax.inject.Inject
 /** Applies to the app on screen the protections it has: the pause, Reels and Shorts, TikTok. */
 @ServiceScoped
 class AppGuard @Inject constructor(
-    private val prefs: PrefsManager,
+    private val data: HaliaData,
     private val supervised: SupervisedApps,
     private val overlays: ServiceOverlays,
     private val gate: SessionGate,
@@ -23,7 +23,9 @@ class AppGuard @Inject constructor(
 
     fun onForeground(entry: ForegroundTracker.Entry) {
         val pkg = entry.app
-        if (entry.isNew && entry.previous in supervised) prefs.markAppLeft(entry.previous)
+        if (entry.isNew && entry.previous in supervised) {
+            data.sessions.markLeft(AppTargets.canonicalKey(entry.previous))
+        }
         if (pkg !in supervised) {
             overlays.hideAll()
             gate.onLeft()
@@ -87,7 +89,7 @@ class AppGuard @Inject constructor(
     fun onInterrupt() = overlays.hideAll()
 
     fun onScreenOff() {
-        prefs.clearAllSessions()
+        data.sessions.endAll()
         overlays.hideAll()
         gate.cancelExpiry()
         shortForm.reset()

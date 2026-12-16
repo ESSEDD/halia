@@ -3,15 +3,14 @@ package app.halia.pause
 import app.halia.AppLooks
 import app.halia.AppTargets
 import app.halia.Days
+import app.halia.FocusNow
 import app.halia.data.HaliaData
-import app.halia.data.settings.FocusSchedule
 import app.halia.data.settings.Settings
 import app.halia.domain.history.Tally
 import app.halia.domain.pause.NightWindow
 import app.halia.domain.pause.PauseRules
 import app.halia.domain.pause.PauseRules.Screen
 import app.halia.domain.quota.VideoQuota
-import app.halia.domain.schedule.FocusRules
 import app.halia.domain.usage.DailyUsage
 import java.time.LocalDateTime
 import javax.inject.Inject
@@ -20,7 +19,8 @@ import javax.inject.Inject
 class PauseReader @Inject constructor(
     private val data: HaliaData,
     private val days: Days,
-    private val looks: AppLooks
+    private val looks: AppLooks,
+    private val focusNow: FocusNow
 ) {
 
     private val settings: Settings get() = data.settings.value
@@ -29,7 +29,7 @@ class PauseReader @Inject constructor(
     fun read(request: PauseRequest, repeatCount: Int): PauseState {
         val app = AppTargets.canonicalKey(request.app)
         val chosen = settings.app(app)
-        val focus = focusOn(app)
+        val focus = focusNow.on(app)
         val today = days.today()
         val here = today.apps[app] ?: Tally()
         val overGoal = focus == null &&
@@ -71,13 +71,6 @@ class PauseReader @Inject constructor(
     }
 
     fun goodNight() = days.today().total.let { GoodNight(it.stayedOut, it.usageSeconds / 60) }
-
-    private fun focusOn(app: String): FocusSchedule? {
-        val now = LocalDateTime.now()
-        return FocusRules.strongest(settings.schedules(app).filter { it.isActiveAt(now) }) {
-            it.block
-        }
-    }
 
     private fun seconds(repeatCount: Int, overGoal: Boolean): Int {
         val base = PauseRules.baseSeconds(

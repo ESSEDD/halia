@@ -14,19 +14,13 @@ data class Settings(
     val theme: Theme = Theme.SYSTEM,
     /** When the accessibility service stopped (wall clock), or null while it works or is new. */
     val stoppedAtMs: Long? = null,
-    val userName: String = "",
-    val profileTitle: String = "Pausa Consciente",
-    /** Patterns picked in the onboarding (positions in its list). */
-    val attentionPatterns: Set<Int> = emptySet(),
-    /** v1's goal: a single one for all the supervised apps together. */
+    /** One for all the supervised apps together. */
     val dailyGoalMinutes: Int = 30,
     val pause: PauseSettings = PauseSettings(),
     val night: NightSettings = NightSettings(),
     /** How the session time is shown over the app: 0 = line, 1 = pill, 2 = hidden. */
     val timerIndicator: Int = 0,
     val summaries: Boolean = false,
-    /** Lowering a protection asks for a 30 s wait. */
-    val protectionLock: Boolean = true,
     /** By package name, as the user left them. What applies is [app]. */
     val apps: Map<String, AppSettings> = AppSettings.BUILT_IN,
     /** Apps the user added, in the order they were added. */
@@ -62,10 +56,6 @@ enum class Theme { SYSTEM, LIGHT, DARK }
 @Serializable
 data class PauseSettings(
     val seconds: Int = 2,
-    val breathingOrb: Boolean = true,
-    /** 0 = empathic, 1 = direct, 2 = [mantra]. */
-    val tone: Int = 0,
-    val mantra: String = "",
     /** Offers skipping the wait when in a real hurry. */
     val emergencySkip: Boolean = true
 )

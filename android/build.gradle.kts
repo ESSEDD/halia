@@ -20,11 +20,10 @@ subprojects {
     configure<org.jlleitschuh.gradle.ktlint.KtlintExtension> {
         version.set(rootProject.libs.versions.ktlint.cli.get())
     }
-    // Bugs and complexity; formatting is ktlint's job. Only v1 code in :app has a baseline.
+    // Bugs and complexity; formatting is ktlint's job.
     configure<io.gitlab.arturbosch.detekt.extensions.DetektExtension> {
         buildUponDefaultConfig = true
         parallel = true
         config.setFrom(rootProject.file("config/detekt.yml"))
-        baseline = file("detekt-baseline.xml")
     }
 }
