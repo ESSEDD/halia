@@ -68,7 +68,6 @@ class AntiScrollAccessibilityService : AccessibilityService() {
         widget.updateAll()
         nightSummary.schedule()
         registerReceiver(screenOffReceiver, IntentFilter(Intent.ACTION_SCREEN_OFF))
-        DiagLog.log(this, "SERVICE connected")
         val started = loadedSupervision.get()
         supervision = started
         // Not immediate: a screen finishes what it is doing before the service reacts
@@ -106,7 +105,6 @@ class AntiScrollAccessibilityService : AccessibilityService() {
             unregisterReceiver(screenOffReceiver)
         }
         supervision = null
-        DiagLog.log(this, "SERVICE destroyed")
         super.onDestroy()
     }
 }

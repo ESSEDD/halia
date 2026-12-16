@@ -87,4 +87,7 @@ AI coding tools, with tests and reviews at each step.
 
 ## License
 
-[GNU GPL v3](LICENSE). Halia exists for the common good, not for profit.
+[GNU GPL v3](LICENSE). Halia exists for the common good, not for profit. It comes without warranty.
+
+Halia is an independent project. It is not affiliated with Instagram, Facebook, YouTube, TikTok or any
+other app it works with; their names belong to their owners.

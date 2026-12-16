@@ -242,7 +242,7 @@ figures in them are invented and add up (`Samples`). Never use real ones, nor re
 - The repository is in English. The app speaks Spanish today; English comes later.
 - No signing keys, builds or personal data in the repository.
 - No networking or proprietary libraries, so that Halia stays compatible with F-Droid. No crash
-  reporting: the diagnostic log stays on the phone, and only its owner can export it.
+  reporting and no diagnostic log.
 
 ## 6. Design system
 

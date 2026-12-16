@@ -43,7 +43,7 @@ class Supervision @Inject constructor(
     fun stop() {
         ownScreens.onChange = null
         handler.removeCallbacksAndMessages(null)
-        usage.stop("service destroyed")
+        usage.stop()
         guard.stop()
     }
 
@@ -62,7 +62,7 @@ class Supervision @Inject constructor(
     }
 
     fun onScreenOff() {
-        usage.stop("screen off")
+        usage.stop()
         guard.onScreenOff()
     }
 
@@ -80,7 +80,7 @@ class Supervision @Inject constructor(
             return
         }
         foreground.onOwnScreen(SystemClock.elapsedRealtime())
-        usage.stop("Halia screen $name")
+        usage.stop()
         overlays.hideAll()
     }
 
@@ -94,7 +94,7 @@ class Supervision @Inject constructor(
     private fun onContent(pkg: String, event: AccessibilityEvent) {
         val entry = foreground.onContent(pkg, SystemClock.elapsedRealtime()) { screen.app }
         if (foreground.app != pkg) return // only in a floating window
-        if (!foreground.isOwnScreenOpen) usage.start(pkg, "content event ${event.eventType}")
+        if (!foreground.isOwnScreenOpen) usage.start(pkg)
         guard.onContent(pkg, event, isEntry = entry != null)
     }
 
@@ -103,9 +103,9 @@ class Supervision @Inject constructor(
         val pkg = entry.app
         events.follow(pkg)
         if (foreground.isSupervised(pkg)) {
-            usage.start(pkg, "window of $pkg")
+            usage.start(pkg)
         } else {
-            usage.stop("foreground is ${usage.diagName(pkg)}")
+            usage.stop()
         }
         guard.onForeground(entry)
     }

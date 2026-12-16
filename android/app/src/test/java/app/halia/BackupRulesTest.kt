@@ -30,7 +30,7 @@ class BackupRulesTest {
         storage.getDatabasePath("history.db"),
         storage.getDatabasePath("history.db-wal"),
         storage.filesDir.resolve("datastore/sessions.json"),
-        storage.filesDir.resolve("diag.log"),
+        storage.filesDir.resolve("anything"),
         storage.dataDir.resolve("shared_prefs/anything.xml"),
         storage.dataDir.resolve("anything"),
         checkNotNull(context.getExternalFilesDir(null)).resolve("anything"),
