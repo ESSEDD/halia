@@ -211,6 +211,7 @@ class PauseTest {
     @Test
     fun `when the videos run out there can be some more, but not forever`() {
         open(AppTargets.TIKTOK_GLOBAL, timeUp(videos = 10))
+        isShown("Cupo gastado")
         isShown("Has visto 10 vídeos.")
         waitFor(2)
         press("5 vídeos más")
@@ -255,7 +256,7 @@ class PauseTest {
         val activity = open(AppTargets.INSTAGRAM) {
             putExtra(TimePromptActivity.EXTRA_HIDDEN, true)
         }
-        isShown("Reels, escondido")
+        isShown("Reels, escondidos")
         press("Salir de Reels")
         assertTrue(activity.isFinishing)
         assertNull(shadowOf(activity).nextStartedActivity)

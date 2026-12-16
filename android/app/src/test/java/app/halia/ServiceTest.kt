@@ -215,7 +215,7 @@ class ServiceTest {
         phone.send(TYPE_VIEW_CLICKED, AppTargets.YOUTUBE, tab)
         phone.wait(Duration.ofMillis(200))
         assertEquals(listOf(GLOBAL_ACTION_BACK), phone.globalActions)
-        assertTrue(phone.overlayTexts.any { "Shorts, escondido" in it })
+        assertTrue(phone.overlayTexts.any { "Shorts, escondidos" in it })
     }
 
     @Test
@@ -223,7 +223,7 @@ class ServiceTest {
         data.sessions.startTimed(AppTargets.YOUTUBE, 5)
         phone.open(AppTargets.YOUTUBE, capturedScreen("youtube-home", AppTargets.YOUTUBE))
         repeat(2) {
-            phone.tapOverlay("Shorts, escondido")
+            phone.tapOverlay("Shorts, escondidos")
             val screen = phone.openedScreen()
             assertEquals(true, screen?.getBooleanExtra(TimePromptActivity.EXTRA_HIDDEN, false))
             // Back in the app, the cover is there again and there is no pause
@@ -239,9 +239,9 @@ class ServiceTest {
     fun `the Shorts shelf is covered`() {
         data.sessions.startTimed(AppTargets.YOUTUBE, 5)
         phone.open(AppTargets.YOUTUBE, capturedScreen("youtube-home-shelf", AppTargets.YOUTUBE))
-        assertTrue("${phone.overlayTexts}", "Shorts, escondido" in phone.overlayTexts)
+        assertTrue("${phone.overlayTexts}", "Shorts, escondidos" in phone.overlayTexts)
         phone.open(LAUNCHER)
-        assertTrue("${phone.overlayTexts}", "Shorts, escondido" !in phone.overlayTexts)
+        assertTrue("${phone.overlayTexts}", "Shorts, escondidos" !in phone.overlayTexts)
     }
 
     @Test
@@ -279,6 +279,23 @@ class ServiceTest {
         assertEquals(listOf(GLOBAL_ACTION_BACK), phone.globalActions)
         assertEquals(1, today().getValue(AppTargets.YOUTUBE).blocks)
         assertTrue(phone.overlayTexts.any { "aquí paro" in it })
+    }
+
+    @Test
+    fun `another link, opened from another app, is another choice`() {
+        openShort()
+        phone.wait(Duration.ofSeconds(5))
+        phone.open(LAUNCHER)
+        phone.wait(Duration.ofSeconds(5))
+        // The first Short is still there for a moment
+        phone.open(AppTargets.YOUTUBE, shorts(handle = "@sent"))
+        phone.wait(Duration.ofMillis(500))
+        phone.show(shorts(handle = "@another"))
+        phone.wait(Duration.ofSeconds(20))
+        assertNothingWasStopped(AppTargets.YOUTUBE)
+        phone.show(shorts(handle = "@next"))
+        phone.wait(Duration.ofMillis(1_100))
+        assertEquals(listOf(GLOBAL_ACTION_BACK), phone.globalActions)
     }
 
     @Test

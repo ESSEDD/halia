@@ -10,14 +10,17 @@ import app.halia.wait.shortFormName
 import app.halia.words.clock
 import app.halia.words.duration
 import app.halia.words.equivalence
+import app.halia.words.hidden
 
 /** The small line over the title. */
 internal fun Resources.context(state: PauseState, time: TimeOfDay): String = when (state.screen) {
     Screen.FOCUS_BLOCK -> getString(R.string.blocked, state.focus?.name.orEmpty())
 
-    Screen.HIDDEN -> getString(R.string.hidden, shortForm(state))
+    Screen.HIDDEN -> hidden(shortFormName(state.app.packageName))
 
-    Screen.QUOTA, Screen.TIME_UP -> getString(R.string.time_up)
+    Screen.QUOTA -> getString(R.string.quota_spent)
+
+    Screen.TIME_UP -> getString(R.string.time_up)
 
     Screen.GREETING -> getString(
         when (time) {

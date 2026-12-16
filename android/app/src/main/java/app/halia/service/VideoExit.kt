@@ -12,6 +12,7 @@ import app.halia.domain.history.HistoryEvent
 import app.halia.domain.shortform.ActionCooldown
 import app.halia.domain.shortform.ShortFormRules
 import app.halia.wait.shortFormName
+import app.halia.words.hidden
 import dagger.hilt.android.scopes.ServiceScoped
 import javax.inject.Inject
 
@@ -49,9 +50,7 @@ class VideoExit @Inject constructor(
         handler.postDelayed({
             if (foreground.app == pkg) {
                 service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
-                overlays.hint.show(
-                    service.getString(R.string.hidden, service.getString(shortFormName(pkg)))
-                )
+                overlays.hint.show(service.resources.hidden(shortFormName(pkg)))
             }
         }, ShortFormRules.TAB_BACK_DELAY_MS)
     }

@@ -13,6 +13,7 @@ import app.halia.detection.InstagramSensor
 import app.halia.detection.ScreenNode
 import app.halia.detection.ShortFormSensor
 import app.halia.detection.YouTubeSensor
+import app.halia.words.hidden
 import dagger.hilt.android.scopes.ServiceScoped
 import javax.inject.Inject
 
@@ -46,7 +47,7 @@ class VideoCovers @Inject constructor(
             onShelfSwiped()
         }
         overlays.shelf.onTap = {
-            overlays.hint.show(hiddenName(R.string.shorts))
+            overlays.hint.show(service.resources.hidden(R.string.shorts))
         }
     }
 
@@ -82,7 +83,7 @@ class VideoCovers @Inject constructor(
         overlays.shelf.showOver(
             shelf.area.toRect(),
             PanelCover.Words(
-                name = hiddenName(R.string.shorts),
+                name = service.resources.hidden(R.string.shorts),
                 title = service.getString(R.string.shorts_title),
                 text = service.getString(R.string.shelf_text)
             )
@@ -114,14 +115,12 @@ class VideoCovers @Inject constructor(
         overlays.explore.showOver(
             grid.toRect(),
             PanelCover.Words(
-                name = hiddenName(R.string.explore),
+                name = service.resources.hidden(R.string.explore),
                 title = service.getString(R.string.explore_title),
                 text = service.getString(R.string.explore_text)
             )
         )
     }
-
-    private fun hiddenName(name: Int) = service.getString(R.string.hidden, service.getString(name))
 
     private fun Bounds.toRect() = Rect(left, top, right, bottom)
 

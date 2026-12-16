@@ -10,7 +10,6 @@ import android.view.WindowManager.LayoutParams
 import android.widget.FrameLayout
 import android.widget.ImageView
 import app.halia.AppTargets
-import app.halia.R
 import app.halia.Recorder
 import app.halia.design.HaliaColors
 import app.halia.design.HaliaIcon
@@ -19,6 +18,7 @@ import app.halia.design.dp
 import app.halia.domain.history.Block
 import app.halia.domain.history.HistoryEvent
 import app.halia.wait.shortFormName
+import app.halia.words.hidden
 
 /**
  * Over the Reels / Shorts button of the app: takes its taps and leaves the rest of the screen
@@ -97,8 +97,7 @@ class TabCover(
         }
         addView(badge)
         this@TabCover.badge = badge
-        contentDescription =
-            context.getString(R.string.hidden, context.getString(shortFormName(app)))
+        contentDescription = resources.hidden(shortFormName(app))
         setOnClickListener { onClick() }
     }
 

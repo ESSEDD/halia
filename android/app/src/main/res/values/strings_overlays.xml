@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- What Halia says over other apps. %1$s is Reels or Shorts -->
-    <string name="hidden">%1$s, escondido</string>
+    <!-- What Halia says over other apps. %1$s is Reels or Shorts; Explorar is the only one -->
+    <string name="hidden_many">%1$s, escondidos</string>
+    <string name="hidden_one">%1$s, escondido</string>
     <string name="reels_title">Aquí empiezan los vídeos que elige el algoritmo.</string>
     <string name="reels_text">Tu inicio, las historias de tus amigos y tus mensajes siguen donde estaban.</string>
     <string name="shorts_title">Los Shorts pasan de uno a otro sin que lo decidas.</string>

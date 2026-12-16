@@ -22,6 +22,7 @@ import app.halia.service.TabCover
 import app.halia.service.TimeLeftLine
 import app.halia.service.TimeLeftPill
 import app.halia.service.TimeLeftView
+import app.halia.words.hidden
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -67,7 +68,7 @@ class OverlayScreenshots {
         }
 
     private fun words(name: Int, title: Int, text: Int) = PanelCover.Words(
-        app.getString(R.string.hidden, app.getString(name)),
+        app.resources.hidden(name),
         app.getString(title),
         app.getString(text)
     )

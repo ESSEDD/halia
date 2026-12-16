@@ -72,6 +72,7 @@
     <string name="time_up_title">Tu tiempo en %1$s ha terminado.</string>
     <string name="time_up_more">5 minutos más</string>
     <string name="time_up_go_on">Seguir</string>
+    <string name="quota_spent">Cupo gastado</string>
     <string name="quota_title">Has visto %1$d vídeos.</string>
     <string name="quota_more">%1$d vídeos más</string>
     <string name="quota_none">Ya has usado las tandas extra. Podrás volver a entrar más tarde.</string>
