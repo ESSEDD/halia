@@ -76,3 +76,6 @@ enum class Tab(
         )
     )
 }
+
+/** Where a notification or a pause leads. */
+data class Requested(val tab: Tab, val app: String? = null)

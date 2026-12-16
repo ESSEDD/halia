@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="why">¿Por qué?</string>
+    <string name="why_title">¿Por qué veo esto?</string>
+
+    <!-- Which time it is today -->
+    <string-array name="times_today">
+        <item>Primera vez hoy</item>
+        <item>Segunda vez hoy</item>
+        <item>Tercera vez hoy</item>
+        <item>Cuarta vez hoy</item>
+        <item>Quinta vez hoy</item>
+        <item>Sexta vez hoy</item>
+        <item>Séptima vez hoy</item>
+        <item>Octava vez hoy</item>
+        <item>Novena vez hoy</item>
+        <item>Décima vez hoy</item>
+    </string-array>
+    <string name="time_today">%1$d.ª vez hoy</string>
+
+    <!-- The first open of the day -->
+    <string name="good_morning">Buenos días</string>
+    <string name="good_afternoon">Buenas tardes</string>
+    <string name="good_evening">Buenas noches</string>
+    <string name="greeting">Primera vez hoy en %1$s. Adelante.</string>
+    <string name="greeting_out">Ahora no</string>
+
+    <!-- The question: one or the other, always with the same answers -->
+    <string-array name="questions">
+        <item>¿A qué vienes?</item>
+        <item>¿Qué te trae por aquí?</item>
+    </string-array>
+    <string name="purpose_message">Mandar un mensaje</string>
+    <string name="purpose_friends">Ver qué hacen mis amigos</string>
+    <string name="purpose_something">Algo en concreto</string>
+    <string name="purpose_nothing">Nada en concreto</string>
+    <string name="for_message">Para mandar un mensaje</string>
+    <string name="for_friends">Para ver a tus amigos</string>
+    <string name="for_something">Para algo en concreto</string>
+    <string name="for_nothing">Sin nada en concreto</string>
+
+    <!-- Before going in -->
+    <string name="tell_you">Te aviso al acabar.</string>
+    <string name="without_tell_you">Sin %1$s. Te aviso al acabar.</string>
+    <string name="without_both_tell_you">Sin %1$s ni %2$s. Te aviso al acabar.</string>
+    <string name="until_time">hasta las %1$s</string>
+
+    <!-- The long wait -->
+    <string name="wait_question">Mientras esperas: ¿qué buscas exactamente?</string>
+    <string name="wait_minutes">Llevas %1$s hoy aquí.</string>
+    <string name="wait_minutes_like">Llevas %1$s hoy aquí, %2$s.</string>
+    <string name="wait_over_goal">Has pasado tu meta de hoy: entras 5 min.</string>
+    <string name="wait_focus">Es tu horario «%1$s», hasta las %2$s: entras 5 min.</string>
+    <string name="wait_field">Si quieres, escríbelo</string>
+    <string name="wait_placeholder">Lo que busco</string>
+
+    <!-- Buttons -->
+    <string name="go_in">Entrar</string>
+    <string name="go_in_minutes">Entrar %1$d min</string>
+    <string name="only_short">Mejor solo 5 min</string>
+    <string name="go_in_waiting">Podrás entrar en %1$d&#160;s</string>
+    <string name="go_on_waiting">Podrás seguir en %1$d&#160;s</string>
+    <string name="go_in_now">Tengo prisa: entrar ya</string>
+    <string name="stay_out">Mejor no entro</string>
+    <string name="leave_app">Salir de %1$s</string>
+    <string name="spoken_waiting">Podrás entrar en %1$d segundos</string>
+    <string name="spoken_five_left">Quedan 5 segundos</string>
+    <string name="spoken_wait_over">Ya puedes entrar</string>
+
+    <!-- The time or the videos ran out -->
+    <string name="time_up">Tiempo cumplido</string>
+    <string name="time_up_title">Tu tiempo en %1$s ha terminado.</string>
+    <string name="time_up_more">5 minutos más</string>
+    <string name="time_up_go_on">Seguir</string>
+    <string name="quota_title">Has visto %1$d vídeos.</string>
+    <string name="quota_more">%1$d vídeos más</string>
+    <string name="quota_none">Ya has usado las tandas extra. Podrás volver a entrar más tarde.</string>
+
+    <!-- No way in during a schedule -->
+    <string name="blocked">Horario «%1$s»</string>
+    <string name="blocked_title">%1$s descansa hasta las %2$s.</string>
+    <string name="blocked_text">Es el horario que elegiste.</string>
+
+    <!-- Deciding not to go in late at night -->
+    <string name="good_night">Buenas noches.</string>
+    <string name="good_night_text">Mañana empieza de cero.</string>
+    <plurals name="good_night_times">
+        <item quantity="one">vez</item>
+        <item quantity="many">veces</item>
+        <item quantity="other">veces</item>
+    </plurals>
+    <string name="good_night_stayed_out">has decidido no entrar hoy</string>
+    <string name="good_night_time">%1$s en tus apps.</string>
+    <string name="good_night_time_like">%1$s en tus apps, %2$s.</string>
+    <string name="close">Cerrar</string>
+
+    <!-- The explanation -->
+    <string name="why_opening">Es tu <b>%1$d.ª apertura de %2$s</b> hoy. Antes de entrar, Halia te pide una espera. Crece en estos casos:</string>
+    <string name="why_time_up">Se ha acabado <b>el tiempo que elegiste</b> en %1$s. Antes de seguir, Halia te pide una espera. Crece en estos casos:</string>
+    <string name="why_quota">Has visto <b>%1$d vídeos</b> en %2$s, el cupo de una sesión. Antes de seguir, Halia te pide una espera. Crece en estos casos:</string>
+    <string name="why_blocked">Estás en tu horario <b>%1$s</b>. Mientras dura, %2$s no se abre.</string>
+    <string name="why_usual">Normalmente</string>
+    <string name="why_second">Si vuelves en menos de 10 minutos</string>
+    <string name="why_over_goal">Pasada tu meta del día</string>
+    <string name="why_night">De %1$s a %2$s</string>
+    <string name="why_focus">En tu horario «%1$s»</string>
+    <string name="why_seconds">%1$d s</string>
+    <string name="why_seconds_or">%1$d s, o %2$d s a la tercera</string>
+    <string name="why_seconds_short">%1$d s como poco, y entras 5 min</string>
+    <string name="why_focus_seconds">%1$d s, y entras 5 min</string>
+    <string name="why_double">El doble</string>
+    <string name="why_now">Ahora</string>
+    <string name="why_where">La espera se cambia en Ajustes, en Pausas.</string>
+    <string name="why_where_schedule">Se cambia en Ajustes, en Horarios.</string>
+    <string name="adjust_app">Ajustar %1$s</string>
+    <string name="adjust_schedules">Ajustar horarios</string>
+    <string name="got_it">Entendido</string>
+</resources>

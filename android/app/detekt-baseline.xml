@@ -6,21 +6,10 @@
     <ID>CyclomaticComplexMethod:ButtonBlockerOverlay.kt$ButtonBlockerOverlay$fun showOver(rect: Rect, packageName: String, iconRect: Rect? = null)</ID>
     <ID>CyclomaticComplexMethod:ExploreBlockerOverlay.kt$ExploreBlockerOverlay$private fun buildPanel(title: String, subtitle: String, compact: Boolean): View</ID>
     <ID>CyclomaticComplexMethod:SessionTimerOverlay.kt$SessionTimerOverlay$private fun ensureViewAttached(style: Int)</ID>
-    <ID>CyclomaticComplexMethod:TimePromptActivity.kt$TimePromptActivity$private fun bindUi()</ID>
-    <ID>CyclomaticComplexMethod:TimePromptActivity.kt$TimePromptActivity$private fun buildIntercept(content: LinearLayout)</ID>
-    <ID>CyclomaticComplexMethod:TimePromptActivity.kt$TimePromptActivity$private fun buildOverGoal(content: LinearLayout)</ID>
-    <ID>CyclomaticComplexMethod:TimePromptActivity.kt$TimePromptActivity$private fun buildVideoRounds(content: LinearLayout)</ID>
-    <ID>CyclomaticComplexMethod:TimePromptActivity.kt$TimePromptActivity$private fun copyFor(appName: String): Pair&lt;String, String&gt;</ID>
     <ID>ImplicitDefaultLocale:SessionTimerOverlay.kt$SessionTimerOverlay$String.format("%02d:%02d", remainingSec / 60, remainingSec % 60)</ID>
-    <ID>LargeClass:TimePromptActivity.kt$TimePromptActivity : HaliaActivity</ID>
     <ID>LongMethod:ButtonBlockerOverlay.kt$ButtonBlockerOverlay$fun showOver(rect: Rect, packageName: String, iconRect: Rect? = null)</ID>
     <ID>LongMethod:ExploreBlockerOverlay.kt$ExploreBlockerOverlay$private fun buildPanel(title: String, subtitle: String, compact: Boolean): View</ID>
     <ID>LongMethod:SessionTimerOverlay.kt$SessionTimerOverlay$private fun ensureViewAttached(style: Int)</ID>
-    <ID>LongMethod:TimePromptActivity.kt$TimePromptActivity$private fun bindUi()</ID>
-    <ID>LongMethod:TimePromptActivity.kt$TimePromptActivity$private fun buildFocusBlock(content: LinearLayout, appName: String)</ID>
-    <ID>LongMethod:TimePromptActivity.kt$TimePromptActivity$private fun buildIntercept(content: LinearLayout)</ID>
-    <ID>LongMethod:TimePromptActivity.kt$TimePromptActivity$private fun buildOverGoal(content: LinearLayout)</ID>
-    <ID>LongMethod:TimePromptActivity.kt$TimePromptActivity$private fun buildVideoRounds(content: LinearLayout)</ID>
     <ID>LongParameterList:Ui.kt$( w: Int = MATCH, h: Int = WRAP, weight: Float = 0f, top: Int = 0, bottom: Int = 0, start: Int = 0, end: Int = 0, gravity: Int = -1 )</ID>
     <ID>LongParameterList:Ui.kt$Ui$( title: CharSequence, subtitle: CharSequence?, checked: Boolean, enabled: Boolean = true, subtitleColor: Int = Palette.ON_VARIANT, @DrawableRes trailingTitleIcon: Int? = null, onChange: (Boolean) -&gt; Unit )</ID>
     <ID>LongParameterList:Ui.kt$Ui$( value: CharSequence, sp: Float = 14f, color: Int = Palette.ON_SURFACE, weight: W = W.REGULAR, lineSpacingSp: Float = 0f, letterSpacing: Float = 0f, caps: Boolean = false, maxLines: Int = Int.MAX_VALUE, gravity: Int = Gravity.START )</ID>
@@ -30,7 +19,6 @@
     <ID>TooManyFunctions:PrefsManager.kt$PrefsManager</ID>
     <ID>TooManyFunctions:SessionTimerOverlay.kt$SessionTimerOverlay</ID>
     <ID>TooManyFunctions:StatsManager.kt$StatsManager</ID>
-    <ID>TooManyFunctions:TimePromptActivity.kt$TimePromptActivity : HaliaActivity</ID>
     <ID>TooManyFunctions:Ui.kt$Ui</ID>
   </CurrentIssues>
 </SmellBaseline>

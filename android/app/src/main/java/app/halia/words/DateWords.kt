@@ -11,7 +11,8 @@ import java.util.Locale
 /** "17:05". */
 fun clock(time: TemporalAccessor): String = CLOCK.format(time)
 
-fun clock(minuteOfDay: Int): String = clock(LocalTime.ofSecondOfDay(minuteOfDay * 60L))
+/** A day may end at 24:00, which is 0:00. */
+fun clock(minuteOfDay: Int): String = clock(LocalTime.MIN.plusMinutes(minuteOfDay.toLong()))
 
 private val CLOCK = DateTimeFormatter.ofPattern("H:mm", Locale.ROOT)
 

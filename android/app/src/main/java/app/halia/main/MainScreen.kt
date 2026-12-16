@@ -30,14 +30,10 @@ import app.halia.design.TabBar
 import app.halia.wait.Lowering
 import app.halia.wait.WaitScreen
 
-/**
- * The four tabs and what opens from them.
- *
- * @param requestedTab where a notification leads, or null.
- */
+/** The four tabs and what opens from them. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun MainScreen(viewModel: MainViewModel, requestedTab: Tab?, onTabOpened: () -> Unit) {
+fun MainScreen(viewModel: MainViewModel, requested: Requested?, onOpened: () -> Unit) {
     val nav = rememberNavController()
     val entry by nav.currentBackStackEntryAsState()
     val tab = entry?.destination?.let(::tabOf)
@@ -47,10 +43,11 @@ fun MainScreen(viewModel: MainViewModel, requestedTab: Tab?, onTabOpened: () -> 
             onTab = { nav.open(it, current = tab) }
         ) { Destinations(nav, viewModel) }
     }
-    LaunchedEffect(requestedTab) {
-        if (requestedTab != null) {
-            nav.open(requestedTab, current = null)
-            onTabOpened()
+    LaunchedEffect(requested) {
+        if (requested != null) {
+            nav.open(requested.tab, current = null)
+            requested.app?.let { nav.navigate(AppRoute(it)) { launchSingleTop = true } }
+            onOpened()
         }
     }
 }

@@ -8,13 +8,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -31,6 +26,7 @@ import app.halia.design.Label
 import app.halia.design.OutlinedPill
 import app.halia.design.Sky
 import app.halia.design.Title
+import app.halia.design.countdown
 
 const val WAIT_SECONDS = 30
 
@@ -39,12 +35,8 @@ const val WAIT_SECONDS = 30
 fun WaitScreen(lowering: Lowering, onConfirm: () -> Unit, onKeep: () -> Unit) {
     BackHandler(onBack = onKeep)
     val start = rememberSaveable { SystemClock.elapsedRealtime() }
-    var now by remember { mutableLongStateOf(start) }
-    val totalMs = WAIT_SECONDS * 1_000L
-    LaunchedEffect(Unit) {
-        while (now - start < totalMs) withFrameMillis { now = SystemClock.elapsedRealtime() }
-    }
-    WaitContent(lowering, (totalMs - (now - start)).coerceAtLeast(0), onConfirm, onKeep)
+    val left by countdown(start, WAIT_SECONDS * 1_000L)
+    WaitContent(lowering, left, onConfirm, onKeep)
 }
 
 @Composable

@@ -1,7 +1,5 @@
 package app.halia.welcome
 
-import android.text.Spanned
-import android.text.style.StyleSpan
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,10 +23,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.halia.R
@@ -49,6 +43,7 @@ import app.halia.design.Label
 import app.halia.design.NumberedSteps
 import app.halia.design.OutlinedPill
 import app.halia.design.Say
+import app.halia.design.styledText
 import app.halia.settings.GoalStepper
 
 @Composable
@@ -191,20 +186,4 @@ internal fun StepsCard(vararg steps: Int) = HaliaCard(
         Modifier.padding(bottom = 12.dp).semantics { heading() }
     )
     NumberedSteps(steps.map { styledText(it) } + styledText(R.string.welcome_come_back))
-}
-
-/** A text of the resources with its parts in bold. */
-@Composable
-internal fun styledText(id: Int): AnnotatedString = buildAnnotatedString {
-    val text = LocalContext.current.resources.getText(id)
-    append(text.toString())
-    if (text is Spanned) {
-        text.getSpans(0, text.length, StyleSpan::class.java).forEach {
-            addStyle(
-                SpanStyle(fontWeight = FontWeight.Bold),
-                text.getSpanStart(it),
-                text.getSpanEnd(it)
-            )
-        }
-    }
 }

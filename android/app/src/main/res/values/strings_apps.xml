@@ -37,7 +37,7 @@
     <string name="app_pause_title">Pausa al abrir</string>
     <string name="app_pause_text">La espera crece si vuelves a abrirla enseguida</string>
     <string name="app_timer_title">Elegir cuánto rato</string>
-    <string name="app_timer_text">5, 10 o 15 min; al acabar, vuelvo a preguntarte</string>
+    <string name="app_timer_text">5 o 10 min; al acabar, vuelvo a preguntarte</string>
     <string name="app_pause_note">Quitar algo te pide 30 s de espera. Ponerlo es inmediato.</string>
     <string name="app_videos_title">Vídeos por sesión</string>
     <string name="app_videos_option">%1$d vídeos</string>

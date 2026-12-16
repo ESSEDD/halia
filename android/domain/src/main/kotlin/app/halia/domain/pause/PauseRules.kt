@@ -1,10 +1,9 @@
 package app.halia.domain.pause
 
 /**
- * How long the pause before opening a supervised app lasts and what it offers. Rules as in v1.
+ * How long the pause before opening a supervised app lasts and what it offers.
  *
- * The pause is a breathing countdown; the entry options unlock when it ends (or at once with
- * the emergency skip, when offered).
+ * Going in is possible when the wait ends (or at once with the emergency skip, when offered).
  */
 object PauseRules {
 
@@ -18,8 +17,9 @@ object PauseRules {
     /** Pause length during a focus window (long-pause mode). */
     const val FOCUS_SECONDS = 20
 
-    /** Session lengths offered by the standard pause, in minutes. */
-    val SESSION_MINUTES = listOf(5, 10, 15)
+    /** The shorter session: for something quick, or with the goal exceeded. */
+    const val SHORT_MINUTES = 5
+    const val LONG_MINUTES = 10
 
     /**
      * Base pause before escalation: the configured seconds clamped to 1..10, doubled inside the
@@ -52,33 +52,41 @@ object PauseRules {
     fun offersEmergencySkip(enabled: Boolean, focusActive: Boolean): Boolean =
         enabled && !focusActive
 
-    /** Session lengths offered: only the shortest one during a focus window. */
-    fun sessionMinutes(focusActive: Boolean): List<Int> =
-        if (focusActive) SESSION_MINUTES.filter { it == 5 } else SESSION_MINUTES
+    /** Only the shorter session during a focus window and once the goal is exceeded. */
+    fun onlyShort(focusActive: Boolean, overGoal: Boolean): Boolean = focusActive || overGoal
 
-    /**
-     * The session timer is off for this app: the pause offers a single untimed entry.
-     * Practice pauses and focus windows are never untimed.
-     */
-    fun isUntimed(practice: Boolean, focusActive: Boolean, sessionTimerEnabled: Boolean): Boolean =
-        !practice && !focusActive && !sessionTimerEnabled
+    /** The session timer is off for this app. Focus windows are never untimed. */
+    fun isUntimed(focusActive: Boolean, sessionTimerEnabled: Boolean): Boolean =
+        !focusActive && !sessionTimerEnabled
 
-    /** Which pause screen to show. */
+    /** What the pause is about. */
     enum class Screen {
         /** A focus window blocks the app: only a way out. */
         FOCUS_BLOCK,
 
-        /** Daily goal exceeded: longer pause and only 5 minutes. */
-        OVER_GOAL,
+        /** The videos of the session ran out. */
+        QUOTA,
+        TIME_UP,
 
-        /** Breathing pause with the usual options. */
-        STANDARD
+        /** A long wait, with something to think about. */
+        WAIT,
+
+        /** The first open of the day: a greeting. */
+        GREETING,
+
+        /** What the user is here for. */
+        QUESTION
     }
 
-    /** Over the goal with the session timer off still gets the standard (untimed) screen. */
-    fun screen(focusBlock: Boolean, overGoal: Boolean, untimed: Boolean): Screen = when {
-        focusBlock -> Screen.FOCUS_BLOCK
-        overGoal && !untimed -> Screen.OVER_GOAL
-        else -> Screen.STANDARD
+    /**
+     * The screen for an opening. The wait is the long one ([Screen.WAIT]) when something made it
+     * longer than configured: a focus window, the goal or opening the app again and again.
+     *
+     * @param opensToday this one included.
+     */
+    fun screenOnOpening(onlyShort: Boolean, repeatCount: Int, opensToday: Int): Screen = when {
+        onlyShort || repeatCount >= 2 -> Screen.WAIT
+        opensToday <= 1 -> Screen.GREETING
+        else -> Screen.QUESTION
     }
 }

@@ -22,6 +22,7 @@ import app.halia.design.HaliaTheme
 import app.halia.design.appColors
 import app.halia.main.MainScreen
 import app.halia.main.MainViewModel
+import app.halia.main.Requested
 import app.halia.main.Tab
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
@@ -42,11 +43,11 @@ class MainActivity : ComponentActivity() {
 
     private val viewModel: MainViewModel by viewModels()
 
-    private var requestedTab by mutableStateOf<Tab?>(null)
+    private var requested by mutableStateOf<Requested?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (savedInstanceState == null) readTab(intent)
+        if (savedInstanceState == null) readRequest(intent)
         setContent {
             // Nothing can be drawn before: not even whether it is in light or in dark
             val settings by viewModel.settings.collectAsStateWithLifecycle()
@@ -55,7 +56,7 @@ class MainActivity : ComponentActivity() {
             LaunchedEffect(dark) { showEdgeToEdge(dark) }
             if (loaded.onboardingDone) {
                 HaliaTheme(appColors(dark)) {
-                    MainScreen(viewModel, requestedTab) { requestedTab = null }
+                    MainScreen(viewModel, requested) { requested = null }
                 }
             } else {
                 LaunchedEffect(Unit) {
@@ -68,11 +69,13 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        readTab(intent)
+        readRequest(intent)
     }
 
-    private fun readTab(intent: Intent) {
-        requestedTab = Tab.entries.getOrNull(intent.getIntExtra(EXTRA_TAB, -1))
+    private fun readRequest(intent: Intent) {
+        val app = intent.getStringExtra(EXTRA_APP)
+        val tab = Tab.entries.getOrNull(intent.getIntExtra(EXTRA_TAB, -1))
+        requested = if (app != null) Requested(Tab.APPS, app) else tab?.let { Requested(it) }
     }
 
     override fun onResume() {
@@ -90,6 +93,9 @@ class MainActivity : ComponentActivity() {
     companion object {
         /** The position of a [Tab]. */
         const val EXTRA_TAB = "extra_tab"
+
+        /** The package name of an app, to open its screen. */
+        const val EXTRA_APP = "extra_app"
     }
 }
 

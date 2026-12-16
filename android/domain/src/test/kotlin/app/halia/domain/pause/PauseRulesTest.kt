@@ -92,29 +92,42 @@ class PauseRulesTest {
     }
 
     @Test
-    fun `session lengths offered`() {
-        assertEquals(listOf(5, 10, 15), PauseRules.sessionMinutes(focusActive = false))
-        assertEquals(listOf(5), PauseRules.sessionMinutes(focusActive = true))
+    fun `only the shorter session in focus and over the goal`() {
+        assertFalse(PauseRules.onlyShort(focusActive = false, overGoal = false))
+        assertTrue(PauseRules.onlyShort(focusActive = true, overGoal = false))
+        assertTrue(PauseRules.onlyShort(focusActive = false, overGoal = true))
     }
 
     @Test
-    fun `the pause is untimed only when the timer is off, outside practice and focus`() {
-        assertTrue(PauseRules.isUntimed(false, focusActive = false, sessionTimerEnabled = false))
-        assertFalse(PauseRules.isUntimed(false, focusActive = false, sessionTimerEnabled = true))
-        assertFalse(PauseRules.isUntimed(false, focusActive = true, sessionTimerEnabled = false))
-        assertFalse(PauseRules.isUntimed(true, focusActive = false, sessionTimerEnabled = false))
+    fun `the pause is untimed only when the timer is off, outside focus`() {
+        assertTrue(PauseRules.isUntimed(focusActive = false, sessionTimerEnabled = false))
+        assertFalse(PauseRules.isUntimed(focusActive = false, sessionTimerEnabled = true))
+        assertFalse(PauseRules.isUntimed(focusActive = true, sessionTimerEnabled = false))
     }
 
     @Test
-    fun `a focus block wins over everything`() {
-        assertEquals(Screen.FOCUS_BLOCK, PauseRules.screen(true, overGoal = true, untimed = true))
-        assertEquals(Screen.FOCUS_BLOCK, PauseRules.screen(true, overGoal = false, untimed = false))
+    fun `the first open of the day is a greeting and the next ones a question`() {
+        fun screen(opens: Int) = PauseRules.screenOnOpening(false, repeatCount = 1, opens)
+        assertEquals(Screen.GREETING, screen(1))
+        assertEquals(Screen.QUESTION, screen(2))
+        assertEquals(Screen.QUESTION, screen(14))
     }
 
     @Test
-    fun `over the goal shows the over-goal screen unless the session is untimed`() {
-        assertEquals(Screen.OVER_GOAL, PauseRules.screen(false, overGoal = true, untimed = false))
-        assertEquals(Screen.STANDARD, PauseRules.screen(false, overGoal = true, untimed = true))
-        assertEquals(Screen.STANDARD, PauseRules.screen(false, overGoal = false, untimed = false))
+    fun `the wait comes with a repeated open, the goal or a focus window`() {
+        assertEquals(Screen.WAIT, PauseRules.screenOnOpening(false, repeatCount = 2, 2))
+        assertEquals(Screen.WAIT, PauseRules.screenOnOpening(true, repeatCount = 1, 1))
+    }
+
+    @Test
+    fun `the answer decides how long the session is`() {
+        assertEquals(
+            listOf(5, 10, 5),
+            Purpose.offered(hasFriends = true).map { it.minutes }
+        )
+        assertEquals(
+            listOf(Purpose.SOMETHING, Purpose.NOTHING),
+            Purpose.offered(hasFriends = false)
+        )
     }
 }

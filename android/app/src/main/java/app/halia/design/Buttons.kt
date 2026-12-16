@@ -57,19 +57,21 @@ fun OutlinedPill(
     modifier: Modifier = Modifier,
     minHeight: Dp = 58.dp,
     icon: HaliaIcon? = null,
-    left: Float = 0f
+    left: Float = 0f,
+    enabled: Boolean = true
 ) {
     val waiting = left > 0f
+    val canPress = enabled && !waiting
     PillRow(
         modifier
-            .button(Pill, onClick, enabled = !waiting)
+            .button(Pill, onClick, enabled = canPress)
             .background(Halia.colors.surface)
             .border(1.5.dp, Halia.colors.line, Pill),
         minHeight
     ) {
         if (waiting) CountdownRing(left)
         if (icon != null) HaliaIconImage(icon, null, Modifier.size(22.dp))
-        PillText(text, if (waiting) Halia.colors.sub else Halia.colors.ink)
+        PillText(text, if (canPress) Halia.colors.ink else Halia.colors.sub)
     }
 }
 

@@ -20,6 +20,7 @@ import app.halia.design.Halia
 import app.halia.design.HaliaCard
 import app.halia.design.OutlinedPill
 import app.halia.design.StatusRow
+import app.halia.design.styledText
 import app.halia.settings.Permissions
 
 /** Accessibility and, once it is there, the one to show things over other apps. */
