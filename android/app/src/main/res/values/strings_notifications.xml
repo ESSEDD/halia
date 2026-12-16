@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="channel_stopped">Si Halia se detiene</string>
+    <string name="channel_stopped_text">Te aviso cuando dejo de acompañarte.</string>
+    <string name="channel_day">Resumen del día</string>
+    <string name="channel_day_text">Tu día, cada noche.</string>
+    <string name="channel_week">Resumen de la semana</string>
+    <string name="channel_week_text">Tu semana, cada domingo.</string>
+
+    <string name="stopped_notification">Hasta que la actives, no te acompaña en tus apps. Son 2 toques en Ajustes.</string>
+    <string name="day_notification">Hoy: %1$s</string>
+    <string name="day_notification_stayed_out">%1$s decidiste no entrar.</string>
+    <string name="day_notification_like">Es %1$s.</string>
+    <string name="week_notification">Tu semana: %1$s</string>
+    <string name="week_notification_open">Mira en qué se ha ido.</string>
+</resources>

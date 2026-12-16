@@ -11,6 +11,9 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class Settings(
     val onboardingDone: Boolean = false,
+    val theme: Theme = Theme.SYSTEM,
+    /** When the accessibility service stopped (wall clock), or null while it works or is new. */
+    val stoppedAtMs: Long? = null,
     val userName: String = "",
     val profileTitle: String = "Pausa Consciente",
     /** Patterns picked in the onboarding (positions in its list). */
@@ -24,17 +27,36 @@ data class Settings(
     val summaries: Boolean = false,
     /** Lowering a protection asks for a 30 s wait. */
     val protectionLock: Boolean = true,
-    /** By package name. Read it through [app], which covers the apps that are not here. */
+    /** By package name, as the user left them. What applies is [app]. */
     val apps: Map<String, AppSettings> = AppSettings.BUILT_IN,
     /** Apps the user added, in the order they were added. */
     val customApps: List<CustomApp> = emptyList(),
     val focusSchedules: List<FocusSchedule> = emptyList()
 ) {
-    fun app(packageName: String): AppSettings = apps[packageName] ?: AppSettings()
+    /** What Halia does in an app now: nothing while the user has it turned off. */
+    fun app(packageName: String): AppSettings =
+        chosen(packageName).let { if (it.enabled) it else AppSettings.OFF }
+
+    /** What the user chose for an app, kept while it is off. */
+    fun chosen(packageName: String): AppSettings = apps[packageName] ?: AppSettings()
 
     fun withApp(packageName: String, change: (AppSettings) -> AppSettings): Settings =
-        copy(apps = apps + (packageName to change(app(packageName))))
+        copy(apps = apps + (packageName to change(chosen(packageName))))
+
+    /** The schedules that can apply to an app: none while it is off. */
+    fun schedules(packageName: String): List<FocusSchedule> =
+        focusSchedules.filter { packageName in it.apps && app(packageName).enabled }
+
+    fun withSchedule(schedule: FocusSchedule): Settings {
+        val isNew = focusSchedules.none { it.id == schedule.id }
+        val all = focusSchedules.map { if (it.id == schedule.id) schedule else it }
+        return copy(focusSchedules = if (isNew) all + schedule else all)
+    }
 }
+
+/** The names are stored: do not rename them. */
+@Serializable
+enum class Theme { SYSTEM, LIGHT, DARK }
 
 /** The pause before opening an app. */
 @Serializable
@@ -64,6 +86,8 @@ data class NightSettings(
  */
 @Serializable
 data class AppSettings(
+    /** Off: Halia only measures the time in the app. */
+    val enabled: Boolean = true,
     val pause: Boolean = true,
     /** Off: the pause gives way to a session without a time limit. */
     val sessionTimer: Boolean = true,
@@ -74,6 +98,8 @@ data class AppSettings(
     val videosPerSession: Int = 0
 ) {
     internal companion object {
+        val OFF = AppSettings(enabled = false, pause = false, sessionTimer = false)
+
         /** Starting point for the apps Halia knows. */
         val BUILT_IN = mapOf(
             "com.instagram.android" to AppSettings(blockShortForm = true, blockExplore = true),

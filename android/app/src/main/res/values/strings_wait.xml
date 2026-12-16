@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reels" translatable="false">Reels</string>
+    <string name="shorts" translatable="false">Shorts</string>
+    <string name="for_you">Para ti</string>
+
+    <!-- Turning Halia off in an app -->
+    <string name="turn_off_context">Apagar Halia en %1$s</string>
+    <string name="turn_off_title">Para apagarla aquí, espera 30 segundos.</string>
+    <string name="turn_off_instagram">Sin Halia, %1$s se abre sin pausa y con Reels y Explorar.</string>
+    <string name="turn_off_youtube">Sin Halia, %1$s se abre sin pausa y con Shorts.</string>
+    <string name="turn_off_other">Sin Halia, %1$s se abre sin pausa y sin límite de tiempo.</string>
+    <string name="turn_off_back">Si cambias de idea, volver a encenderla es inmediato.</string>
+    <string name="turn_off_waiting">Podrás apagarla en %1$d s</string>
+    <string name="turn_off_ready">Apagarla</string>
+    <string name="turn_off_keep">Mejor la dejo activada</string>
+
+    <string name="wait_over">Ya puedes cambiarlo.</string>
+
+    <!-- Any other change that makes Halia do less -->
+    <string name="lower_title">Para cambiarlo, espera 30 segundos.</string>
+    <string name="lower_back">Si cambias de idea, volver a ponerlo es inmediato.</string>
+    <string name="lower_waiting">Podrás cambiarlo en %1$d s</string>
+    <string name="lower_ready">Cambiarlo</string>
+    <string name="lower_keep">Mejor lo dejo como está</string>
+
+    <string name="lower_pause">Quitar la pausa de %1$s</string>
+    <string name="lower_pause_effect">%1$s se abrirá sin preguntarte nada y sin límite de tiempo.</string>
+    <string name="lower_timer">Quitar el tiempo de %1$s</string>
+    <string name="lower_timer_effect">Después de la pausa entrarás en %1$s sin elegir cuánto rato.</string>
+    <string name="lower_short_form">Mostrar %1$s</string>
+    <string name="lower_short_form_effect">Volverán los %1$s que elige el algoritmo.</string>
+    <string name="lower_feed">Soltar «%1$s»</string>
+    <string name="lower_feed_effect">Volverás a poder pasar de un vídeo al siguiente en «%1$s».</string>
+    <string name="lower_explore">Mostrar Explorar</string>
+    <string name="lower_explore_effect">Volverá la cuadrícula de vídeos que elige el algoritmo.</string>
+    <string name="lower_videos">Más vídeos en %1$s</string>
+    <string name="lower_videos_effect">Podrás ver %1$d vídeos seguidos antes de que te pregunte.</string>
+    <string name="lower_videos_effect_none">Podrás ver vídeos hasta que se acabe el tiempo que elijas.</string>
+    <string name="lower_remove">Quitar %1$s de Halia</string>
+    <string name="lower_remove_effect">Dejaré de acompañarte en %1$s y de contar su tiempo.</string>
+    <string name="lower_wait">Acortar la pausa</string>
+    <string name="lower_wait_effect">Esperarás %1$d segundos antes de entrar en tus apps.</string>
+    <string name="lower_night">Acortar la pausa de noche</string>
+    <string name="lower_night_effect">De noche, la espera será como la del resto del día.</string>
+    <string name="lower_schedule_effect">Está en marcha ahora mismo: con este cambio pide menos.</string>
+</resources>

@@ -24,7 +24,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 
-/** Every screen of v1 opens, draws and shows what it is about, with an empty history and a full one. */
+/** The screens of v1 that are left: with an empty history and a full one. */
 @RunWith(RobolectricTestRunner::class)
 class ScreensSmokeTest {
 
@@ -53,19 +53,6 @@ class ScreensSmokeTest {
         ).forEachIndexed { step, text ->
             val state = Bundle().apply { putInt("step", step) }
             assertShows(OnboardingActivity::class, text, state = state)
-        }
-    }
-
-    @Test
-    fun `main - every tab`() = withAndWithoutData {
-        data.settings.update { it.copy(onboardingDone = true) }
-        mapOf(
-            MainActivity.TAB_HOME to "Aplicaciones vigiladas",
-            MainActivity.TAB_PROTECTION to "Cómo funciona",
-            MainActivity.TAB_STATS to "Tu progreso hacia",
-            MainActivity.TAB_SETTINGS to "Escudo Nocturno"
-        ).forEach { (tab, text) ->
-            assertShows(MainActivity::class, text, Intent().putExtra(MainActivity.EXTRA_TAB, tab))
         }
     }
 
@@ -105,30 +92,6 @@ class ScreensSmokeTest {
             "YouTube descansa",
             pause.putExtra(TimePromptActivity.EXTRA_FOCUS_BLOCK, true)
         )
-    }
-
-    @Test
-    fun `summaries and the protection lock`() = withAndWithoutData {
-        assertShows(NightRecapActivity::class, "Tu día en calma")
-        assertShows(WeeklyRecapActivity::class, "Tu semana en datos reales")
-        assertShows(
-            ProtectionLockActivity::class,
-            "Vas a desactivar el bloqueo",
-            Intent().putExtra(ProtectionLockActivity.EXTRA_WHAT, "el bloqueo")
-        )
-    }
-
-    @Test
-    fun `focus schedules - the list, a new one and an existing one`() = withAndWithoutData {
-        assertShows(FocusSchedulesActivity::class, "Tus franjas programadas")
-        assertShows(FocusEditActivity::class, "09:00")
-        data.settings.value.focusSchedules.forEach {
-            assertShows(
-                FocusEditActivity::class,
-                "Eliminar",
-                Intent().putExtra(FocusEditActivity.EXTRA_ID, it.id)
-            )
-        }
     }
 
     private fun withAndWithoutData(check: () -> Unit) {

@@ -5,15 +5,16 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -106,6 +107,40 @@ fun LinkRow(
     HaliaIconImage(HaliaIcon.FORWARD, null, Modifier.size(22.dp), Halia.colors.sub)
 }
 
+/** Opens another screen, and has a switch at its end. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun OpenAndSwitchRow(
+    title: String,
+    detail: String?,
+    summary: String,
+    checked: Boolean,
+    switchLabel: String,
+    onOpen: () -> Unit,
+    onSwitch: (Boolean) -> Unit,
+    leading: (@Composable () -> Unit)? = null
+) = Row(
+    Modifier.fillMaxWidth().heightIn(min = 64.dp),
+    verticalAlignment = Alignment.CenterVertically
+) {
+    Row(
+        Modifier.weight(1f).button(RoundedCornerShape(12.dp), onOpen).padding(vertical = 12.dp),
+        Arrangement.spacedBy(12.dp),
+        Alignment.CenterVertically
+    ) {
+        leading?.invoke()
+        Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
+            FlowRow(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
+                Text(title, style = HaliaType.button)
+                if (detail != null) Text(detail)
+            }
+            Label(summary)
+        }
+    }
+    // What is seen ends at the edge of the card; what can be touched is wider
+    Box(Modifier.offset(x = 4.dp)) { HaliaSwitch(checked, switchLabel, onSwitch) }
+}
+
 @Composable
 fun SwitchRow(title: String, summary: String?, checked: Boolean, onChange: (Boolean) -> Unit) =
     BasicRow(
@@ -113,29 +148,6 @@ fun SwitchRow(title: String, summary: String?, checked: Boolean, onChange: (Bool
         summary,
         Modifier.toggleable(checked, role = Role.Switch, onValueChange = onChange)
     ) { SwitchLook(checked) }
-
-@Composable
-fun RadioRow(title: String, summary: String?, selected: Boolean, onSelect: () -> Unit) = BasicRow(
-    title,
-    summary,
-    Modifier.selectable(selected, role = Role.RadioButton, onClick = onSelect),
-    leading = { RadioLook(selected) }
-)
-
-/** A choice inside a card: its title and one row for each option. */
-@Composable
-fun RadioGroup(title: String, vararg options: @Composable () -> Unit) =
-    Column(Modifier.selectableGroup()) {
-        Text(
-            title,
-            Modifier.padding(top = 14.dp, bottom = 2.dp).semantics { heading() },
-            style = HaliaType.button
-        )
-        options.forEachIndexed { i, option ->
-            if (i > 0) CardLine()
-            option()
-        }
-    }
 
 /** Whether something is in order: never in green or red. */
 @Composable

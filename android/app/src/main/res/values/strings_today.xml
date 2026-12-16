@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="today_title">Hoy</string>
+    <string name="today_detail">%1$s · %2$s</string>
+
+    <!-- What Halia says about the day -->
+    <string name="today_over">Hoy vas %1$s por encima de tu meta.</string>
+    <string name="today_at_goal">Has llegado a tu meta de hoy.</string>
+    <string name="today_within">Te quedan %1$s hasta tu meta.</string>
+    <string name="today_nothing">Hoy aún no has abierto tus apps.</string>
+
+    <!-- Halia is not running -->
+    <string name="stopped_title">Halia está en pausa</string>
+    <string name="stopped_title_since">Halia está en pausa desde las %1$s</string>
+    <string name="stopped_title_since_day">Halia está en pausa desde el %1$s</string>
+    <string name="stopped_text">Su permiso está apagado: a veces Android lo quita para ahorrar batería. Hasta que la actives, no te acompaña en tus apps.</string>
+    <string name="stopped_action">Volver a activar</string>
+    <string name="stopped_help">Te llevo a Ajustes: son 2 toques.</string>
+    <string name="stopped_missing">Puede faltar tiempo desde las %1$s</string>
+    <string name="stopped_missing_day">Puede faltar tiempo desde el %1$s</string>
+    <string name="stopped_missing_unknown">Puede faltar tiempo</string>
+
+    <!-- Where it went -->
+    <string name="today_where">En qué se ha ido</string>
+    <string name="today_of_goal">%1$d de %2$d min de meta</string>
+    <string name="today_where_spoken">%1$s hoy: %2$s</string>
+    <string name="app_and_time">%1$s %2$s</string>
+
+    <!-- Your day -->
+    <string name="today_day">Tu día</string>
+    <plurals name="today_times">
+        <item quantity="one">%1$d vez</item>
+        <item quantity="many">%1$d veces</item>
+        <item quantity="other">%1$d veces</item>
+    </plurals>
+    <string name="today_stayed_out">decidiste no entrar</string>
+    <string name="today_went_in">entraste</string>
+    <string name="today_day_spoken">%1$s hoy: entraste %2$s y %3$s decidiste no entrar. La mayoría, entre las %4$d y las %5$d h.</string>
+    <plurals name="opens">
+        <item quantity="one">%1$d apertura</item>
+        <item quantity="many">%1$d aperturas</item>
+        <item quantity="other">%1$d aperturas</item>
+    </plurals>
+</resources>

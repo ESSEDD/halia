@@ -38,7 +38,8 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:launchMode="singleTop">
+            android:launchMode="singleTop"
+            android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -58,25 +59,6 @@
             android:noHistory="true"
             android:taskAffinity=""
             android:theme="@style/Theme.Halia.TimePrompt" />
-
-        <activity
-            android:name=".NightRecapActivity"
-            android:exported="false"
-            android:taskAffinity=""
-            android:excludeFromRecents="true" />
-
-        <activity
-            android:name=".ProtectionLockActivity"
-            android:exported="false" />
-
-        <activity
-            android:name=".FocusSchedulesActivity"
-            android:exported="false" />
-
-        <activity
-            android:name=".FocusEditActivity"
-            android:exported="false"
-            android:windowSoftInputMode="adjustResize" />
 
         <receiver
             android:name=".NightSummaryReceiver"
@@ -101,12 +83,6 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_halia_info" />
         </receiver>
-
-        <activity
-            android:name=".WeeklyRecapActivity"
-            android:exported="false"
-            android:taskAffinity=""
-            android:excludeFromRecents="true" />
 
         <service
             android:name=".AntiScrollAccessibilityService"

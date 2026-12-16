@@ -4,6 +4,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -29,7 +30,15 @@ fun BigNumber(figures: List<Figure>, spoken: String, modifier: Modifier = Modifi
     val scale = LocalDensity.current.fontScale.coerceAtLeast(1f)
     BasicText(
         text = figures.toText(),
-        modifier = modifier.clearAndSetSemantics { contentDescription = spoken },
+        modifier = modifier
+            .clearAndSetSemantics { contentDescription = spoken }
+            .layout { measurable, constraints ->
+                // Figures have nothing over or under them: without the room for accents and tails
+                // the blocks around are at the distance they look to be
+                val text = measurable.measure(constraints)
+                val spare = text.height / 10
+                layout(text.width, text.height - 2 * spare) { text.place(0, -spare) }
+            },
         style = HaliaType.number.copy(
             color = colors.ink,
             fontWeight = FontWeight(if (colors.isInkLight) 250 else 200)
@@ -42,12 +51,10 @@ fun BigNumber(figures: List<Figure>, spoken: String, modifier: Modifier = Modifi
 
 private fun List<Figure>.toText(): AnnotatedString = buildAnnotatedString {
     this@toText.forEachIndexed { i, (value, unit) ->
-        withStyle(SpanStyle(letterSpacing = (-0.02).em)) { append(value.dropLast(1)) }
-        withStyle(SpanStyle(letterSpacing = 0.05.em)) { append(value.takeLast(1)) }
-        val small = SpanStyle(fontSize = 0.3125.em)
-        withStyle(small) { append(unit.dropLast(1)) }
-        val gap = if (i == lastIndex) 0f else 0.53f
-        withStyle(small.copy(letterSpacing = gap.em)) { append(unit.takeLast(1)) }
+        if (i > 0) withStyle(SpanStyle(fontSize = 0.6.em)) { append(" ") }
+        withStyle(SpanStyle(letterSpacing = (-0.02).em)) { append(value) }
+        withStyle(SpanStyle(fontSize = 0.25.em)) { append(" ") }
+        withStyle(SpanStyle(fontSize = 0.3125.em)) { append(unit) }
     }
 }
 

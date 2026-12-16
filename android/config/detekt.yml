@@ -4,6 +4,7 @@ complexity:
     ignoreAnnotated: ['Composable'] # a screen is one long description; ktlint keeps it readable
   LongParameterList:
     functionThreshold: 7 # rules take plain facts instead of Android objects
+    constructorThreshold: 8 # what Hilt injects
     ignoreAnnotated: ['Composable']
   TooManyFunctions:
     ignoreAnnotated: ['Composable']

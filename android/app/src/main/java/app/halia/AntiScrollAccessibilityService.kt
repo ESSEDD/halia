@@ -62,6 +62,7 @@ class AntiScrollAccessibilityService : AccessibilityService() {
     }
 
     private fun start() {
+        data.settings.update { it.copy(stoppedAtMs = null) }
         guard.clear()
         guard.schedule()
         widget.updateAll()
@@ -91,6 +92,7 @@ class AntiScrollAccessibilityService : AccessibilityService() {
     override fun onUnbind(intent: Intent?): Boolean {
         // Service turned off (by the user or the system): let the user know right away
         if (data.isLoaded) {
+            data.settings.update { it.copy(stoppedAtMs = System.currentTimeMillis()) }
             guard.notifyDisabled()
             widget.updateAll()
         }

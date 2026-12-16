@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">Ajustes</string>
+
+    <!-- Pauses -->
+    <string name="pauses">Pausas</string>
+    <string name="pauses_summary">Esperas %1$d segundos antes de entrar</string>
+    <string name="pauses_text">La espera antes de entrar en tus apps. Crece si vuelves a abrirlas enseguida o si pasas de tu meta.</string>
+    <string name="pauses_wait">Espera</string>
+    <string name="pauses_seconds">%1$d segundos</string>
+    <string name="pauses_skip">Entrar sin esperar</string>
+    <string name="pauses_skip_text">Un botón en la pausa, para cuando tienes prisa de verdad</string>
+    <string name="pauses_note">Acortar la espera te pide 30 s. Alargarla es inmediato.</string>
+    <string name="inside">Mientras estás dentro</string>
+    <string name="inside_time">Tu tiempo a la vista</string>
+    <string name="inside_line">Una línea fina</string>
+    <string name="inside_line_text">Arriba del todo; se va acortando</string>
+    <string name="inside_pill">Un contador pequeño</string>
+    <string name="inside_pill_text">Con los minutos que te quedan</string>
+    <string name="inside_hidden">Nada</string>
+    <string name="inside_hidden_text">Te pregunto cuando se acaba</string>
+
+    <!-- Night -->
+    <string name="night">Noche</string>
+    <string name="night_summary">De %1$s a %2$s: la espera dura el doble</string>
+    <string name="night_off">Igual que de día</string>
+    <string name="night_text">A esas horas cuesta más parar. La espera antes de entrar dura el doble.</string>
+    <string name="night_longer">Alargar la pausa de noche</string>
+    <string name="from">Desde</string>
+    <string name="until">Hasta</string>
+
+    <!-- Goal -->
+    <string name="goal">Meta diaria</string>
+    <string name="goal_summary">%1$s entre todas tus apps</string>
+    <string name="goal_text">Cuánto rato quieres pasar al día entre todas tus apps.</string>
+    <string name="goal_note">Es una meta, no un límite: al llegar te lo digo y la pausa se alarga, pero no cierro nada.</string>
+    <string name="goal_less">5 minutos menos</string>
+    <string name="goal_more">5 minutos más</string>
+
+    <!-- Schedules -->
+    <string name="schedules">Horarios</string>
+    <string name="schedules_none">Para alargar la pausa o no entrar a ciertas horas</string>
+    <string name="schedules_text">A las horas que elijas, la pausa se alarga o la app no se abre.</string>
+    <string name="schedules_add">Añadir un horario</string>
+    <string name="schedule_new">Nuevo horario</string>
+    <string name="schedule_switch">Horario %1$s</string>
+    <string name="schedule_name">Nombre</string>
+    <string name="schedule_default_name">Trabajo</string>
+    <string name="schedule_when">%1$s, de %2$s a %3$s</string>
+    <string name="schedule_days">Días</string>
+    <string name="schedule_hours">Horas</string>
+    <string name="schedule_every_day">Todos los días</string>
+    <string name="schedule_workdays">De lunes a viernes</string>
+    <string name="schedule_weekend">Fines de semana</string>
+    <string name="schedule_what">A esas horas</string>
+    <string name="schedule_longer">Alargar la pausa</string>
+    <string name="schedule_longer_text">Esperas 20 segundos y entras 5 minutos</string>
+    <string name="schedule_block">No entrar</string>
+    <string name="schedule_block_text">La app no se abre hasta que termina</string>
+    <string name="schedule_apps">En qué apps</string>
+    <string name="schedule_save">Guardar</string>
+    <string name="schedule_delete">Borrar este horario</string>
+    <string name="schedule_missing">Elige al menos un día y una app, y dos horas distintas.</string>
+
+    <!-- Summaries -->
+    <string name="summaries">Resúmenes</string>
+    <string name="summaries_text">Uno cada noche y otro los domingos</string>
+
+    <!-- Appearance -->
+    <string name="appearance">Apariencia</string>
+    <string name="theme">Tema</string>
+    <string name="theme_system">Sistema</string>
+    <string name="theme_light">Claro</string>
+    <string name="theme_dark">Oscuro</string>
+
+    <!-- Permissions -->
+    <string name="permissions">Permisos</string>
+    <string name="permission_accessibility">Accesibilidad</string>
+    <string name="permission_accessibility_on">Activado: Halia ve qué app abres</string>
+    <string name="permission_accessibility_off">Sin activar: Halia no puede acompañarte</string>
+    <string name="permission_overlay">Mostrar sobre otras apps</string>
+    <string name="permission_overlay_on">Activado: la pausa aparece al momento</string>
+    <string name="permission_overlay_off">Sin activar: la pausa puede no aparecer</string>
+    <string name="permission_battery">Batería sin restricciones</string>
+    <string name="permission_battery_on">Activado: Android no la detiene</string>
+    <string name="permission_battery_off">Sin activar: Android puede detenerla</string>
+    <string name="permission_notifications">Notificaciones</string>
+    <string name="permission_notifications_on">Activado: te aviso si me detengo</string>
+    <string name="permission_notifications_off">Sin activar: no puedo avisarte de nada</string>
+
+    <!-- Privacy and data -->
+    <string name="privacy">Privacidad y datos</string>
+    <string name="export">Exportar mis datos</string>
+    <string name="export_text">Un archivo con tu uso, para ti</string>
+    <string name="export_file" translatable="false">halia-%1$s.json</string>
+    <string name="export_done">Guardado</string>
+    <string name="export_failed">No he podido guardarlo. Prueba en otra carpeta.</string>
+    <string name="erase">Borrar todo y empezar de cero</string>
+    <string name="privacy_note">Todo se queda en este teléfono. Sin anuncios, sin analíticas, sin cuentas.</string>
+    <string name="erase_title">Para borrarlo todo, espera 30 segundos.</string>
+    <string name="erase_text">Se borran tu historial, tus ajustes y tus horarios.</string>
+    <string name="erase_back">No hay ninguna copia: no se puede deshacer.</string>
+    <string name="erase_waiting">Podrás borrarlo en %1$d s</string>
+    <string name="erase_confirm">Borrar todo</string>
+
+    <!-- About -->
+    <string name="about">Acerca de</string>
+    <string name="about_version">Halia %1$s</string>
+    <string name="about_text">Gratis y de código abierto (GPL v3)</string>
+    <string name="about_gpl">Halia es software libre: puedes usarlo, estudiarlo, compartirlo y mejorarlo con la licencia GPL v3, sin ninguna garantía.</string>
+    <string name="about_font">La letra es Outfit, con esta licencia:</string>
+    <string name="onboarding_again">Repetir la bienvenida</string>
+</resources>

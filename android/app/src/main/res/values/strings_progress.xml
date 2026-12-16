@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="progress_tab">Progreso</string>
+    <string name="progress_title">Tu semana</string>
+    <string name="progress_empty">Aquí verás en qué se va tu semana, cuando haya algo que contar.</string>
+
+    <!-- The week next to the one before -->
+    <string name="week_more">%1$s más que la semana pasada</string>
+    <string name="week_less">%1$s menos que la semana pasada</string>
+    <string name="week_same">más o menos como la semana pasada</string>
+    <string name="about_hours">%1$d h</string>
+    <string name="change_almost_doubled">%1$s casi se ha duplicado.</string>
+    <string name="change_doubled">%1$s se ha duplicado.</string>
+    <string name="change_up">%1$s sube un %2$d %%.</string>
+    <string name="change_down">%1$s baja un %2$d %%.</string>
+    <string name="change_down_instead">%1$s, en cambio, baja un %2$d %%.</string>
+
+    <!-- Half hours -->
+    <plurals name="half_hours">
+        <item quantity="one">≈ %1$d media hora</item>
+        <item quantity="many">≈ %1$d medias horas</item>
+        <item quantity="other">≈ %1$d medias horas</item>
+    </plurals>
+    <plurals name="half_hours_spoken">
+        <item quantity="one">Cerca de %1$d media hora: %2$s</item>
+        <item quantity="many">Unas %1$d medias horas: %2$s</item>
+        <item quantity="other">Unas %1$d medias horas: %2$s</item>
+    </plurals>
+    <string name="half_hours_of">%1$d de %2$s</string>
+    <string name="half_hours_key">1 cuadro = 30 min</string>
+    <string name="week_legend">semana pasada → esta</string>
+    <string name="week_before">%1$s →</string>
+    <string name="week_legend_spoken">%1$s: la semana pasada %2$s, esta %3$s</string>
+
+    <!-- When the time goes -->
+    <string name="peak">Donde más se te va el tiempo: &lt;b>%1$s&lt;/b>, de %2$d a %3$d h.</string>
+    <string name="peak_extend">Alargar la pausa de %1$d a %2$d h</string>
+    <string name="part_dawn">la madrugada</string>
+    <string name="part_morning">la mañana</string>
+    <string name="part_noon">el mediodía</string>
+    <string name="part_after_lunch">la sobremesa</string>
+    <string name="part_afternoon">la tarde</string>
+    <string name="part_night">la noche</string>
+</resources>

@@ -3,4 +3,48 @@
     <!-- Language and country of these texts: how dates are written -->
     <string name="locale" translatable="false">es-ES</string>
     <string name="back">Volver</string>
+    <string name="and">%1$s y %2$s</string>
+
+    <!-- Time -->
+    <string name="unit_hours">h</string>
+    <string name="unit_minutes">min</string>
+    <string name="duration_minutes">%1$d min</string>
+    <string name="duration_hours">%1$d h %2$02d</string>
+    <plurals name="spoken_hours">
+        <item quantity="one">%1$d hora</item>
+        <item quantity="many">%1$d horas</item>
+        <item quantity="other">%1$d horas</item>
+    </plurals>
+    <plurals name="spoken_minutes">
+        <item quantity="one">%1$d minuto</item>
+        <item quantity="many">%1$d minutos</item>
+        <item quantity="other">%1$d minutos</item>
+    </plurals>
+    <string name="date_long" translatable="false">EEEE, d MMM</string>
+    <string name="date_short" translatable="false">d MMM</string>
+    <string name="dates_same_month">%1$d–%2$s</string>
+    <string name="dates">%1$s – %2$s</string>
+
+    <!-- What an amount of time is like. In halves: a half, one, one and a half, two -->
+    <string name="almost">casi %1$s</string>
+    <string name="more_than">más de %1$s</string>
+    <string-array name="episodes">
+        <item>medio capítulo de serie</item>
+        <item>un capítulo de serie</item>
+        <item>un capítulo y medio de serie</item>
+        <item>dos capítulos de serie</item>
+    </string-array>
+    <string-array name="films">
+        <item>media película</item>
+        <item>una película</item>
+        <item>una película y media</item>
+        <item>dos películas</item>
+    </string-array>
+    <string-array name="workdays">
+        <item>media jornada de trabajo</item>
+        <item>una jornada de trabajo</item>
+        <item>una jornada y media de trabajo</item>
+    </string-array>
+    <string name="workdays">%1$d jornadas de trabajo</string>
+    <string name="workdays_and_half">%1$d jornadas y media de trabajo</string>
 </resources>

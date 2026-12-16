@@ -74,15 +74,15 @@ class History private constructor(
         zone: ZoneId
     ): DaySummary {
         val apps = mutableMapOf<String, Tally>()
-        val opensByHour = MutableList(DaySummary.HOURS) { 0 }
+        val hours = List(DaySummary.HOURS) { mutableMapOf<String, Tally>() }
         for ((quarter, tallies) in quarters) {
             val hour = Instant.ofEpochMilli(quarter * QUARTER_MS).atZone(zone).hour
             for ((app, tally) in tallies) {
                 apps.merge(app, tally, Tally::plus)
-                opensByHour[hour] += tally.opens
+                hours[hour].merge(app, tally, Tally::plus)
             }
         }
-        return DaySummary(date, apps, opensByHour)
+        return DaySummary(date, apps, hours)
     }
 
     private companion object {

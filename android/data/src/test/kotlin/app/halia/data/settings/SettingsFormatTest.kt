@@ -19,6 +19,8 @@ class SettingsFormatTest {
 
     private val everything = Settings(
         onboardingDone = true,
+        theme = Theme.DARK,
+        stoppedAtMs = 1_000,
         userName = "Name",
         profileTitle = "Descanso Protegido",
         attentionPatterns = setOf(0, 2),
@@ -28,7 +30,7 @@ class SettingsFormatTest {
         timerIndicator = 1,
         summaries = true,
         protectionLock = false,
-        apps = mapOf("org.example" to AppSettings(false, false, true, true, 5)),
+        apps = mapOf("org.example" to AppSettings(false, false, false, true, true, 5)),
         customApps = listOf(CustomApp("org.example", "Example")),
         focusSchedules = listOf(
             FocusSchedule("id", "Work", 1, 31, 540, 840, false, setOf("org.example"), false)

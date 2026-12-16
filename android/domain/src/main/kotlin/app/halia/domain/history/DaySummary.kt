@@ -38,15 +38,18 @@ data class Tally(
  * One of Halia's days (see `HaliaDay`).
  *
  * @property apps by package name; apps with nothing to tell are missing.
- * @property opensByHour opens in each clock hour, 0 to 23.
+ * @property hours the same for each clock hour, 0 to 23.
  */
 data class DaySummary(
     val date: LocalDate,
     val apps: Map<String, Tally> = emptyMap(),
-    val opensByHour: List<Int> = List(HOURS) { 0 }
+    val hours: List<Map<String, Tally>> = List(HOURS) { emptyMap() }
 ) {
     /** All the apps together. */
     val total: Tally = apps.values.fold(Tally(), Tally::plus)
+
+    /** Opens in each clock hour. */
+    val opensByHour: List<Int> get() = hours.map { apps -> apps.values.sumOf { it.opens } }
 
     companion object {
         const val HOURS = 24

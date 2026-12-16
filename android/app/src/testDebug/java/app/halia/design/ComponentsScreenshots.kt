@@ -42,8 +42,10 @@ class ComponentsScreenshots : Screenshots() {
                     {
                         RadioGroup(
                             "Choice",
-                            { RadioRow("One", "Selected", true) {} },
-                            { RadioRow("Two", "Not selected", false) {} }
+                            listOf(
+                                { RadioRow("One", "Selected", true) {} },
+                                { RadioRow("Two", "Not selected", false) {} }
+                            )
                         )
                     },
                     { StatusRow("Done", "Status", true) },
