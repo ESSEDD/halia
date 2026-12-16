@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_name">Halia · Hoy</string>
+    <string name="widget_description">Tu tiempo de hoy y lo que queda hasta tu meta</string>
+    <string name="widget_label">Halia · hoy, %1$s</string>
+    <string name="widget_over">%1$s por encima de tu meta</string>
+    <string name="widget_at_goal">En tu meta de hoy</string>
+    <string name="widget_within">%1$s hasta tu meta</string>
+    <string name="widget_spoken">Halia, hoy: %1$s. %2$s</string>
+</resources>

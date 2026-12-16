@@ -1,48 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <baseline version="1.0">
-    <file name="src/main/java/app/halia/HaliaWidget.kt">
-        <error line="67" column="22" source="standard:argument-list-wrapping" />
-        <error line="67" column="25" source="standard:argument-list-wrapping" />
-        <error line="67" column="32" source="standard:argument-list-wrapping" />
-        <error line="67" column="41" source="standard:argument-list-wrapping" />
-        <error line="67" column="65" source="standard:argument-list-wrapping" />
-        <error line="67" column="76" source="standard:argument-list-wrapping" />
-        <error line="67" column="101" source="standard:max-line-length" />
-        <error line="67" column="105" source="standard:argument-list-wrapping" />
-        <error line="79" column="35" source="standard:argument-list-wrapping" />
-        <error line="79" column="48" source="standard:argument-list-wrapping" />
-        <error line="79" column="55" source="standard:statement-wrapping" />
-        <error line="79" column="77" source="standard:statement-wrapping" />
-        <error line="79" column="101" source="standard:max-line-length" />
-        <error line="79" column="102" source="standard:statement-wrapping" />
-        <error line="79" column="122" source="standard:statement-wrapping" />
-        <error line="79" column="123" source="standard:argument-list-wrapping" />
-        <error line="90" column="29" source="standard:wrapping" />
-        <error line="91" column="40" source="standard:argument-list-wrapping" />
-        <error line="91" column="46" source="standard:argument-list-wrapping" />
-        <error line="91" column="50" source="standard:argument-list-wrapping" />
-        <error line="91" column="54" source="standard:binary-expression-wrapping" />
-        <error line="91" column="60" source="standard:argument-list-wrapping" />
-        <error line="91" column="72" source="standard:argument-list-wrapping" />
-        <error line="91" column="93" source="standard:argument-list-wrapping" />
-        <error line="91" column="101" source="standard:max-line-length" />
-        <error line="91" column="120" source="standard:argument-list-wrapping" />
-        <error line="91" column="123" source="standard:argument-list-wrapping" />
-        <error line="91" column="127" source="standard:argument-list-wrapping" />
-        <error line="92" column="40" source="standard:argument-list-wrapping" />
-        <error line="92" column="46" source="standard:argument-list-wrapping" />
-        <error line="92" column="50" source="standard:argument-list-wrapping" />
-        <error line="92" column="54" source="standard:binary-expression-wrapping" />
-        <error line="92" column="60" source="standard:argument-list-wrapping" />
-        <error line="92" column="72" source="standard:argument-list-wrapping" />
-        <error line="92" column="93" source="standard:argument-list-wrapping" />
-        <error line="92" column="101" source="standard:max-line-length" />
-        <error line="92" column="114" source="standard:argument-list-wrapping" />
-        <error line="92" column="117" source="standard:argument-list-wrapping" />
-        <error line="92" column="122" source="standard:argument-list-wrapping" />
-        <error line="93" column="17" source="standard:wrapping" />
-        <error line="94" column="20" source="standard:multiline-if-else" />
-    </file>
     <file name="src/main/java/app/halia/ui/AppMeta.kt">
         <error line="56" column="101" source="standard:max-line-length" />
         <error line="57" column="101" source="standard:max-line-length" />

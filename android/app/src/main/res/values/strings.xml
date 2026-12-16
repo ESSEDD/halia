@@ -33,5 +33,4 @@
     <string name="btn_10_min">10 minutos</string>
     <string name="btn_15_min">15 minutos</string>
     <string name="btn_exit_app">Salir de la app</string>
-    <string name="widget_description">Tu uso real de hoy frente a tu meta</string>
 </resources>

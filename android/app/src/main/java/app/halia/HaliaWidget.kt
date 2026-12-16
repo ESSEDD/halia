@@ -6,19 +6,25 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.graphics.drawable.Icon
+import android.os.Build
+import android.os.Bundle
 import android.os.SystemClock
+import android.util.SizeF
 import android.widget.RemoteViews
 import app.halia.data.HaliaData
+import app.halia.data.settings.Theme
+import app.halia.design.isDark
+import app.halia.design.skyColors
+import app.halia.domain.pause.TimeOfDay
+import app.halia.today.TodayReader
+import app.halia.today.WidgetImage
 import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/**
- * Home-screen widget: today's real usage vs the daily goal, openings avoided and blocks.
- * No periodic updates of its own: it refreshes when stats change (throttled) and on the
- * guard's non-wakeup tick.
- */
+/** Today on the home screen. Android never asks for it: it changes with what is recorded. */
 @AndroidEntryPoint
 class HaliaWidget : AppWidgetProvider() {
 
@@ -29,78 +35,99 @@ class HaliaWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         whenLoaded(data) { updater.render(manager, ids) }
     }
+
+    /** The user made it larger or smaller. */
+    override fun onAppWidgetOptionsChanged(
+        context: Context,
+        manager: AppWidgetManager,
+        id: Int,
+        options: Bundle
+    ) {
+        whenLoaded(data) { updater.render(manager, intArrayOf(id)) }
+    }
 }
 
 /** Draws [HaliaWidget]. */
 @Singleton
 class WidgetUpdater @Inject constructor(
     @ApplicationContext private val context: Context,
-    private val prefs: PrefsManager,
-    private val stats: StatsManager
+    private val data: HaliaData,
+    private val today: TodayReader
 ) {
 
     @Volatile private var lastUpdateMs = 0L
 
-    /** Called after stats change; at most one redraw every 30 s. */
+    /** Something was recorded. Redraws at most every 30 s. */
     fun requestUpdate() {
-        val now = SystemClock.elapsedRealtime()
-        if (now - lastUpdateMs < 30_000L) return
-        updateAll()
+        if (SystemClock.elapsedRealtime() - lastUpdateMs >= MIN_INTERVAL_MS) updateAll()
     }
 
     fun updateAll() {
         val manager = AppWidgetManager.getInstance(context)
         val ids = manager.getAppWidgetIds(ComponentName(context, HaliaWidget::class.java))
-        if (ids.isEmpty()) return
-        render(manager, ids)
+        if (ids.isNotEmpty()) render(manager, ids)
     }
 
     fun render(manager: AppWidgetManager, ids: IntArray) {
         lastUpdateMs = SystemClock.elapsedRealtime()
-        val today = stats.today()
-        val goal = prefs.dailyGoalMinutes.coerceAtLeast(1)
-        val used = today.usedMinutes
-        val over = used > goal
-        val active = Perms.isAccessibilityEnabled(context)
-
-        val open = PendingIntent.getActivity(
-            context, 0, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-        val accent = if (!active || over) 0xFFFFB95F.toInt() else 0xFF4EDEA3.toInt()
-        fun fill(v: RemoteViews, compact: Boolean): RemoteViews {
-            v.setTextViewText(R.id.w_used, StatsManager.formatMinutes(used))
-            v.setTextViewText(R.id.w_goal, if (compact) "/ $goal min" else "de $goal min")
-            v.setProgressBar(R.id.w_progress, 100, (used * 100 / goal).coerceIn(0, 100), false)
-            val status = if (active) margin(goal - used, compact) else "Protección en pausa"
-            v.setTextViewText(R.id.w_status, status)
-            v.setTextColor(R.id.w_status, accent)
-            if (!compact) {
-                v.setTextViewText(R.id.w_pill, when { !active -> "En pausa"; over -> "Meta superada"; else -> "En calma" })
-                v.setTextColor(R.id.w_pill, accent)
-                v.setTextViewText(R.id.w_resists, "${today.resists}/${today.prompts}")
-                v.setTextViewText(R.id.w_blocks, today.blocks.toString())
-            }
-            v.setOnClickPendingIntent(R.id.w_root, open)
-            return v
-        }
+        val state = today.read()
+        val image = WidgetImage(context, state)
+        val time = TimeOfDay.of(state.now.hour)
         ids.forEach { id ->
-            val views = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
-                // Responsive: compact 2x2 or full 4x2 depending on the size the user picks
-                RemoteViews(mapOf(
-                    android.util.SizeF(110f, 110f) to fill(RemoteViews(context.packageName, R.layout.widget_halia_small), true),
-                    android.util.SizeF(240f, 110f) to fill(RemoteViews(context.packageName, R.layout.widget_halia), false)
-                ))
-            } else fill(RemoteViews(context.packageName, R.layout.widget_halia), false)
-            manager.updateAppWidget(id, views)
+            val (upright, onItsSide) = sizes(manager.getAppWidgetOptions(id))
+            val views = views(image, upright, time)
+            val both = if (upright == onItsSide) {
+                views
+            } else {
+                RemoteViews(views(image, onItsSide, time), views)
+            }
+            manager.updateAppWidget(id, both)
         }
     }
 
-    /** How far today is from the daily goal. */
-    private fun margin(left: Int, compact: Boolean): String = when {
-        left < 0 && compact -> "+${-left}m sobre la meta"
-        left < 0 -> "${-left} min por encima de tu meta"
-        compact -> "${left}m de margen"
-        else -> "$left min de margen"
+    private fun views(image: WidgetImage, size: SizeF, time: TimeOfDay): RemoteViews {
+        val views = RemoteViews(context.packageName, R.layout.widget_halia)
+        fun draw(dark: Boolean) = image.draw(size, skyColors(time, dark))
+        val theme = data.settings.value.theme
+        if (theme == Theme.SYSTEM && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            // Both, so that it changes with the phone and not with the next minute recorded
+            val light = Icon.createWithBitmap(draw(dark = false))
+            val dark = Icon.createWithBitmap(draw(dark = true))
+            views.setIcon(R.id.widget, "setImageIcon", light, dark)
+        } else {
+            views.setImageViewBitmap(R.id.widget, draw(context.isDark(theme)))
+        }
+        views.setContentDescription(R.id.widget, image.spoken)
+        views.setOnClickPendingIntent(R.id.widget, open())
+        return views
+    }
+
+    private fun open() = PendingIntent.getActivity(
+        context,
+        0,
+        Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+    )
+
+    /** With the phone upright and on its side, in dp. */
+    private fun sizes(options: Bundle): Pair<SizeF, SizeF> {
+        fun size(width: String, height: String) = SizeF(
+            options.getInt(width).takeIf { it > 0 }?.toFloat() ?: USUAL.width,
+            options.getInt(height).takeIf { it > 0 }?.toFloat() ?: USUAL.height
+        )
+        return size(
+            AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH,
+            AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT
+        ) to size(
+            AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH,
+            AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT
+        )
+    }
+
+    private companion object {
+        const val MIN_INTERVAL_MS = 30_000L
+
+        /** For a launcher that does not say. */
+        val USUAL = SizeF(354f, 184f)
     }
 }

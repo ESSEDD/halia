@@ -3,7 +3,7 @@ package app.halia
 import android.app.NotificationManager
 import android.appwidget.AppWidgetManager
 import android.content.Intent
-import android.widget.TextView
+import android.view.View
 import app.halia.domain.history.HistoryEvent
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -47,8 +47,8 @@ class WiringTest {
     fun `the widget shows the usage of today`() {
         val widgets = shadowOf(AppWidgetManager.getInstance(context))
         val id = widgets.createWidget(HaliaWidget::class.java, R.layout.widget_halia)
-        val shown = widgets.getViewFor(id).findViewById<TextView>(R.id.w_used).text
-        assertTrue("$shown", "10" in shown)
+        val spoken = widgets.getViewFor(id).findViewById<View>(R.id.widget).contentDescription
+        assertTrue("$spoken", "10 minutos" in spoken)
     }
 
     @Test
