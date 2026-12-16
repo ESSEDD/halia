@@ -33,13 +33,22 @@ import app.halia.ui.lp
 import app.halia.ui.onTap
 import app.halia.ui.rounded
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 
+@AndroidEntryPoint
 class MainActivity : HaliaActivity() {
 
-    lateinit var prefs: PrefsManager
-        private set
-    lateinit var stats: StatsManager
-        private set
+    @Inject lateinit var signals: ServiceSignals
+
+    @Inject lateinit var nightSummary: NightSummary
+
+    @Inject lateinit var weeklySummary: WeeklySummary
+
+    @Inject lateinit var guard: HaliaGuard
+
+    @Inject lateinit var widget: WidgetUpdater
+
     lateinit var ui: Ui
         private set
 
@@ -101,8 +110,6 @@ class MainActivity : HaliaActivity() {
 
     override fun onReady(savedInstanceState: Bundle?) {
         super.onReady(savedInstanceState)
-        prefs = PrefsManager()
-        stats = StatsManager(this)
         ui = Ui(this)
 
         if (!prefs.onboardingCompleted) {
@@ -141,11 +148,11 @@ class MainActivity : HaliaActivity() {
     override fun onReadyResume() {
         super.onReadyResume()
         if (!::screens.isInitialized) return
-        NightSummary.schedule(this)
-        WeeklySummary.schedule(this)
-        HaliaGuard.schedule(this)
-        HaliaGuard.check(this)
-        HaliaWidget.updateAll(this)
+        nightSummary.schedule()
+        weeklySummary.schedule()
+        guard.schedule()
+        guard.check()
+        widget.updateAll()
         refreshAvatar()
         renderCurrent()
         handler.post(ticker)

@@ -8,15 +8,14 @@ import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.Toast
-import app.halia.AntiScrollAccessibilityService
 import app.halia.AppTargets
 import app.halia.BuildConfig
 import app.halia.MainActivity
-import app.halia.NightSummary
 import app.halia.OnboardingActivity
 import app.halia.Perms
 import app.halia.PrefsManager
 import app.halia.R
+import app.halia.ServiceSignal
 import app.halia.ui.AppMeta
 import app.halia.ui.Palette
 import app.halia.ui.W
@@ -137,7 +136,7 @@ class SettingsScreen(act: MainActivity) : Screen(act) {
             prefs.timerIndicatorStyle
         ) {
             prefs.timerIndicatorStyle = it
-            AntiScrollAccessibilityService.onIndicatorStyleChanged()
+            act.signals.send(ServiceSignal.IndicatorStyleChanged)
         }.apply { lp(top = dp(12), bottom = dp(22)) })
 
         addView(ui.hbox {
@@ -155,7 +154,7 @@ class SettingsScreen(act: MainActivity) : Screen(act) {
         cardHeader(R.drawable.ic_dark_mode, "Escudo Nocturno", "Protección del sueño natural", Palette.TERTIARY)
         val (row, _) = ui.toggleRow("Activar Protección Nocturna", "Mitiga los episodios de 'doomscrolling' en la cama.", prefs.nightModeEnabled) {
             prefs.nightModeEnabled = it
-            NightSummary.schedule(act)
+            act.nightSummary.schedule()
             act.refreshAll()
         }
         addView(row.apply { lp(bottom = dp(18)) })
@@ -181,7 +180,7 @@ class SettingsScreen(act: MainActivity) : Screen(act) {
             prefs.nightStartMinutes = h * 60 + m
             TimePickerDialog(act, { _, h2, m2 ->
                 prefs.nightEndMinutes = h2 * 60 + m2
-                NightSummary.schedule(act)
+                act.nightSummary.schedule()
                 act.refreshAll()
             }, prefs.nightEndMinutes / 60, prefs.nightEndMinutes % 60, true).apply {
                 setTitle("Fin del reposo")
@@ -192,10 +191,10 @@ class SettingsScreen(act: MainActivity) : Screen(act) {
     }
 
     private fun appsCard() = ui.card(Palette.SURFACE_LOW, 32, 22) {
-        val active = AppMeta.ALL.count { it.isInstalled(act) && prefs.isAppProtected(it.packageName) }
+        val active = metas.count { it.isInstalled(act) && prefs.isAppProtected(it.packageName) }
         cardHeader(R.drawable.ic_apps, "Apps Supervisadas", "Espacios con atención consciente",
             trailing = ui.pill("$active activas", Palette.ON_SURFACE, Palette.HIGH, sp = 11f))
-        AppMeta.ALL.forEach { meta ->
+        metas.forEach { meta ->
             val installed = meta.isInstalled(act)
             addView(ui.hbox {
                 setPadding(0, dp(6), 0, dp(6))
@@ -236,12 +235,12 @@ class SettingsScreen(act: MainActivity) : Screen(act) {
         addView(permLine("Notificaciones serenas", notifOn, "Activas", "Opcional") {
             if (notifOn) {
                 prefs.sereneNotifications = false
-                NightSummary.schedule(act)
+                act.nightSummary.schedule()
                 act.refreshAll()
             } else {
                 act.requestNotifications { granted ->
                     prefs.sereneNotifications = granted
-                    NightSummary.schedule(act)
+                    act.nightSummary.schedule()
                     if (!granted) Toast.makeText(act, "Puedes activarlas desde los ajustes de Android", Toast.LENGTH_SHORT).show()
                     act.refreshAll()
                 }

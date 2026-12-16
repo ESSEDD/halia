@@ -21,8 +21,10 @@ import app.halia.ui.WRAP
 import app.halia.ui.lp
 import app.halia.ui.onTap
 import app.halia.ui.rounded
+import dagger.hilt.android.AndroidEntryPoint
 
 /** "Tu día en calma" — end-of-day recap opened from the serene notification or the dashboard. */
+@AndroidEntryPoint
 class NightRecapActivity : HaliaActivity() {
 
     private val reflections = listOf(
@@ -36,8 +38,6 @@ class NightRecapActivity : HaliaActivity() {
         super.onReady(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         val ui = Ui(this)
-        val prefs = PrefsManager()
-        val stats = StatsManager(this)
         val today = stats.today()
         val yesterday = stats.lastDays(1, stats.currentDay().minusDays(1)).first()
         val goal = prefs.dailyGoalMinutes.coerceAtLeast(1)

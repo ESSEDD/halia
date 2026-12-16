@@ -11,6 +11,11 @@ import android.os.SystemClock
 import android.provider.Settings
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import app.halia.data.HaliaData
+import dagger.hilt.android.AndroidEntryPoint
+import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
+import javax.inject.Singleton
 
 /**
  * Lets the user know when Halia's accessibility service stops running (disabled by the user,
@@ -19,18 +24,17 @@ import androidx.core.app.NotificationManagerCompat
  *  - Fallback: one inexact, non-wakeup alarm every ~3 h re-checks the state. The same tick
  *    refreshes the home-screen widget (e.g. so it resets after 06:00).
  */
-object HaliaGuard {
+@Singleton
+class HaliaGuard @Inject constructor(
+    @ApplicationContext private val context: Context,
+    private val prefs: PrefsManager
+) {
 
-    private const val CHANNEL_ID = "halia_guard"
-    private const val NOTIFICATION_ID = 4040
-    private const val REQUEST_CODE = 4040
-    private const val INTERVAL_MS = 3 * 60 * 60 * 1000L
-
-    fun schedule(context: Context) {
+    fun schedule() {
         val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        val pending = tickIntent(context)
+        val pending = tickIntent()
         alarm.cancel(pending)
-        if (!PrefsManager().onboardingCompleted) return
+        if (!prefs.onboardingCompleted) return
         // ELAPSED_REALTIME (no _WAKEUP): never wakes the phone, fires when it's next awake
         alarm.setInexactRepeating(
             AlarmManager.ELAPSED_REALTIME,
@@ -40,19 +44,19 @@ object HaliaGuard {
         )
     }
 
-    private fun tickIntent(context: Context): PendingIntent =
+    private fun tickIntent(): PendingIntent =
         PendingIntent.getBroadcast(
             context, REQUEST_CODE, Intent(context, HaliaGuardReceiver::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-    fun check(context: Context) {
-        if (!PrefsManager().onboardingCompleted) return
-        if (Perms.isAccessibilityEnabled(context)) clear(context) else notifyDisabled(context)
+    fun check() {
+        if (!prefs.onboardingCompleted) return
+        if (Perms.isAccessibilityEnabled(context)) clear() else notifyDisabled()
     }
 
-    fun notifyDisabled(context: Context) {
-        if (!PrefsManager().onboardingCompleted || !Perms.notificationsGranted(context)) return
+    fun notifyDisabled() {
+        if (!prefs.onboardingCompleted || !Perms.notificationsGranted(context)) return
         val manager = context.getSystemService(NotificationManager::class.java)
         if (manager.getNotificationChannel(CHANNEL_ID) == null) {
             manager.createNotificationChannel(
@@ -87,17 +91,34 @@ object HaliaGuard {
         }
     }
 
-    fun clear(context: Context) {
+    fun clear() {
         NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID)
+    }
+
+    private companion object {
+        const val CHANNEL_ID = "halia_guard"
+        const val NOTIFICATION_ID = 4040
+        const val REQUEST_CODE = 4040
+        const val INTERVAL_MS = 3 * 60 * 60 * 1000L
     }
 }
 
+@AndroidEntryPoint
 class HaliaGuardReceiver : BroadcastReceiver() {
+
+    @Inject lateinit var data: HaliaData
+
+    @Inject lateinit var guard: HaliaGuard
+
+    @Inject lateinit var widget: WidgetUpdater
+
+    @Inject lateinit var weeklySummary: WeeklySummary
+
     override fun onReceive(context: Context, intent: Intent?) {
-        whenDataLoaded {
-            HaliaGuard.check(context)
-            HaliaWidget.updateAll(context)
-            WeeklySummary.schedule(context)
+        whenLoaded(data) {
+            guard.check()
+            widget.updateAll()
+            weeklySummary.schedule()
         }
     }
 }

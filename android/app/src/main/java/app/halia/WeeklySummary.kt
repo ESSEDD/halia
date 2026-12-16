@@ -18,7 +18,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
-import app.halia.ui.AppMeta
+import app.halia.data.HaliaData
 import app.halia.ui.BarChartView
 import app.halia.ui.HaliaActivity
 import app.halia.ui.MATCH
@@ -29,6 +29,8 @@ import app.halia.ui.WRAP
 import app.halia.ui.lp
 import app.halia.ui.onTap
 import app.halia.ui.rounded
+import dagger.hilt.android.AndroidEntryPoint
+import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -36,13 +38,16 @@ import java.time.ZoneId
 import java.time.format.TextStyle
 import java.time.temporal.TemporalAdjusters
 import java.util.Locale
+import javax.inject.Inject
+import javax.inject.Singleton
 
 /** Real-data weekly recap: last 7 days vs the 7 before. Notified on Sundays at 20:00. */
-object WeeklySummary {
-    private const val CHANNEL_ID = "weekly_summary"
-    private const val NOTIFICATION_ID = 7070
-    private const val REQUEST_CODE = 7070
-
+@Singleton
+class WeeklySummary @Inject constructor(
+    @ApplicationContext private val context: Context,
+    private val prefs: PrefsManager,
+    private val stats: StatsManager
+) {
     data class Week(
         val days: List<StatsManager.DayStats>,
         val used: Int, val prompts: Int, val resists: Int, val blocks: Int, val sessions: Int,
@@ -51,7 +56,7 @@ object WeeklySummary {
         val measuredDays: Int
     )
 
-    fun week(stats: StatsManager, goal: Int, endingAt: LocalDate): Week {
+    fun week(goal: Int, endingAt: LocalDate): Week {
         val days = stats.lastDays(7, endingAt)
         val first = stats.firstDate()
         val counted = days.filter { !it.date.isBefore(first) }
@@ -64,14 +69,13 @@ object WeeklySummary {
         )
     }
 
-    fun schedule(context: Context) {
+    fun schedule() {
         val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val pending = PendingIntent.getBroadcast(
             context, REQUEST_CODE, Intent(context, WeeklySummaryReceiver::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         alarm.cancel(pending)
-        val prefs = PrefsManager()
         if (!prefs.onboardingCompleted || !prefs.sereneNotifications || !Perms.notificationsGranted(context)) return
         var next = LocalDate.now().with(TemporalAdjusters.nextOrSame(DayOfWeek.SUNDAY)).atTime(20, 0)
         if (!next.isAfter(LocalDateTime.now())) next = next.plusWeeks(1)
@@ -80,13 +84,11 @@ object WeeklySummary {
         alarm.setInexactRepeating(AlarmManager.RTC, ms, AlarmManager.INTERVAL_DAY * 7, pending)
     }
 
-    fun post(context: Context) {
-        val prefs = PrefsManager()
+    fun post() {
         if (!prefs.sereneNotifications || !Perms.notificationsGranted(context)) return
-        val stats = StatsManager(context)
         val goal = prefs.dailyGoalMinutes
-        val now = week(stats, goal, stats.currentDay())
-        val prev = week(stats, goal, stats.currentDay().minusDays(7))
+        val now = week(goal, stats.currentDay())
+        val prev = week(goal, stats.currentDay().minusDays(7))
         val manager = context.getSystemService(NotificationManager::class.java)
         if (manager.getNotificationChannel(CHANNEL_ID) == null) {
             manager.createNotificationChannel(
@@ -123,25 +125,39 @@ object WeeklySummary {
         } catch (_: SecurityException) {
         }
     }
+
+    private companion object {
+        const val CHANNEL_ID = "weekly_summary"
+        const val NOTIFICATION_ID = 7070
+        const val REQUEST_CODE = 7070
+    }
 }
 
+@AndroidEntryPoint
 class WeeklySummaryReceiver : BroadcastReceiver() {
-    override fun onReceive(context: Context, intent: Intent?) =
-        whenDataLoaded { WeeklySummary.post(context) }
+
+    @Inject lateinit var data: HaliaData
+
+    @Inject lateinit var summary: WeeklySummary
+
+    override fun onReceive(context: Context, intent: Intent?) {
+        whenLoaded(data) { summary.post() }
+    }
 }
 
+@AndroidEntryPoint
 class WeeklyRecapActivity : HaliaActivity() {
+
+    @Inject lateinit var summary: WeeklySummary
 
     override fun onReady(savedInstanceState: Bundle?) {
         super.onReady(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         val ui = Ui(this)
-        val prefs = PrefsManager()
-        val stats = StatsManager(this)
         val goal = prefs.dailyGoalMinutes
         val today = stats.currentDay()
-        val now = WeeklySummary.week(stats, goal, today)
-        val prev = WeeklySummary.week(stats, goal, today.minusDays(7))
+        val now = summary.week(goal, today)
+        val prev = summary.week(goal, today.minusDays(7))
 
         val scroll = ScrollView(this).apply {
             setBackgroundColor(Palette.SURFACE); isVerticalScrollBarEnabled = false; overScrollMode = View.OVER_SCROLL_NEVER
@@ -218,7 +234,7 @@ class WeeklyRecapActivity : HaliaActivity() {
         // Busiest window + top app (real counts)
         val hours = IntArray(24).also { h -> now.days.forEach { d -> for (i in 0 until 24) h[i] += d.hours[i] } }
         val peak = (0 until 24).maxByOrNull { hours[it] }
-        val topApp = AppMeta.ALL.maxByOrNull { m -> now.days.sumOf { it.appUsedMinutes(m.statsKey) } }
+        val topApp = metas.maxByOrNull { m -> now.days.sumOf { it.appUsedMinutes(m.statsKey) } }
         val topMinutes = topApp?.let { m -> now.days.sumOf { it.appUsedMinutes(m.statsKey) } } ?: 0
         c.addView(ui.card(Palette.SURFACE_LOW, 28, 20) {
             addView(ui.headline("Lo más destacado", 17f).apply { lp(bottom = dp(12)) })

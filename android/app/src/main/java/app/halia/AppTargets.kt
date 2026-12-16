@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 
+/** The apps Halia knows. [SupervisedApps] adds the ones the user chooses. */
 object AppTargets {
     const val INSTAGRAM = "com.instagram.android"
     const val YOUTUBE = "com.google.android.youtube"
@@ -15,43 +16,14 @@ object AppTargets {
 
     val BUILT_IN = setOf(INSTAGRAM, YOUTUBE, TIKTOK_GLOBAL, TIKTOK_TRILL, X, REDDIT)
 
-    /** Every supervised package: built-ins + the apps the user added (see [CustomApps]). */
-    val ALL: Set<String> get() = CustomApps.supervised
-
-    fun isCustom(packageName: String): Boolean = CustomApps.isCustom(packageName)
-
     fun isTikTok(packageName: String): Boolean =
         packageName == TIKTOK_GLOBAL || packageName == TIKTOK_TRILL
-
-    /**
-     * Text feeds (X, Reddit) and custom apps: protected by the mindful pause + session timer
-     * only, so the service listens to window changes alone (no content / scroll events).
-     */
-    fun isTextFeed(packageName: String): Boolean =
-        packageName == X || packageName == REDDIT || isCustom(packageName)
 
     /** Apps whose session is limited by a quota (videos or screens) as well as by time. */
     fun hasQuota(packageName: String): Boolean = isTikTok(packageName)
 
     fun canonicalKey(packageName: String): String =
         if (isTikTok(packageName)) TIKTOK_GLOBAL else packageName
-
-    fun getDisplayName(packageName: String): String = when {
-        packageName == INSTAGRAM -> "Instagram"
-        packageName == YOUTUBE -> "YouTube"
-        isTikTok(packageName) -> "TikTok"
-        packageName == X -> "X"
-        packageName == REDDIT -> "Reddit"
-        else -> CustomApps.label(packageName) ?: packageName
-    }
-
-    fun getShortFormName(packageName: String): String = when {
-        packageName == INSTAGRAM -> "Reels"
-        packageName == YOUTUBE -> "Shorts"
-        isTikTok(packageName) -> "TikTok"
-        isTextFeed(packageName) -> "feed"
-        else -> "vídeos cortos"
-    }
 
     fun isPackageInstalled(context: Context, packageName: String): Boolean {
         return try {

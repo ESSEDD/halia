@@ -1,6 +1,6 @@
 package app.halia
 
-import android.content.Context
+import app.halia.data.HaliaData
 import app.halia.domain.history.Block
 import app.halia.domain.history.DaySummary
 import app.halia.domain.history.HistoryEvent
@@ -10,6 +10,9 @@ import app.halia.domain.usage.HaliaDay
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
+import javax.inject.Inject
+import javax.inject.Provider
+import javax.inject.Singleton
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -24,10 +27,14 @@ import org.json.JSONObject
  *  - blocks: shield taps, stopped scrolls and quota stops
  *  - sessions / budget: sessions granted and the minutes chosen
  */
-class StatsManager(context: Context) {
+@Singleton
+class StatsManager @Inject constructor(
+    data: HaliaData,
+    /** A provider because the widget shows these numbers: each one needs the other. */
+    private val widget: Provider<WidgetUpdater>
+) {
 
-    private val appContext = context.applicationContext
-    private val history get() = HaliaApp.data.history
+    private val history = data.history
 
     data class AppDay(
         var budget: Int = 0,
@@ -121,7 +128,7 @@ class StatsManager(context: Context) {
 
     private fun record(event: HistoryEvent) {
         history.record(event)
-        HaliaWidget.requestUpdate(appContext)
+        widget.get().requestUpdate()
     }
 
     private fun key(packageName: String) = AppTargets.canonicalKey(packageName)

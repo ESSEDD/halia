@@ -11,7 +11,6 @@
     <ID>CyclomaticComplexMethod:FocusActivities.kt$FocusSchedulesActivity$override fun render()</ID>
     <ID>CyclomaticComplexMethod:FocusActivities.kt$FocusSchedulesActivity$private fun scheduleCard(s: FocusSchedule, now: LocalDateTime): View</ID>
     <ID>CyclomaticComplexMethod:FocusActivities.kt$FocusSchedulesActivity$private fun statusCard(list: List&lt;FocusSchedule&gt;, now: LocalDateTime): View</ID>
-    <ID>CyclomaticComplexMethod:HaliaWidget.kt$HaliaWidget.Companion$private fun render(context: Context, manager: AppWidgetManager, ids: IntArray)</ID>
     <ID>CyclomaticComplexMethod:HomeScreen.kt$HomeScreen$override fun render(root: LinearLayout)</ID>
     <ID>CyclomaticComplexMethod:HomeScreen.kt$HomeScreen$private fun appCard(meta: AppMeta, today: StatsManager.DayStats): View</ID>
     <ID>CyclomaticComplexMethod:HomeScreen.kt$HomeScreen$private fun heroCard(today: StatsManager.DayStats, goal: Int): View</ID>

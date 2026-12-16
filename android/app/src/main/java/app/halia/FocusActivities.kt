@@ -16,7 +16,6 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import app.halia.data.settings.FocusSchedule
-import app.halia.ui.AppMeta
 import app.halia.ui.HaliaActivity
 import app.halia.ui.MATCH
 import app.halia.ui.Palette
@@ -28,12 +27,12 @@ import app.halia.ui.lp
 import app.halia.ui.onTap
 import app.halia.ui.ripple
 import app.halia.ui.rounded
+import dagger.hilt.android.AndroidEntryPoint
 import java.time.LocalDateTime
 
 /** Shared scaffold: scrollable obsidian page with system-bar insets and the mindful lock. */
 abstract class FocusBaseActivity : HaliaActivity() {
     protected lateinit var ui: Ui
-    protected lateinit var prefs: PrefsManager
     protected lateinit var content: LinearLayout
     private var pendingLocked: (() -> Unit)? = null
 
@@ -47,7 +46,6 @@ abstract class FocusBaseActivity : HaliaActivity() {
         super.onReady(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         ui = Ui(this)
-        prefs = PrefsManager()
         val scroll = ScrollView(this).apply {
             setBackgroundColor(Palette.SURFACE)
             isVerticalScrollBarEnabled = false
@@ -100,7 +98,7 @@ abstract class FocusBaseActivity : HaliaActivity() {
     }
 
     protected fun appIcons(apps: Set<String>) = ui.hbox {
-        AppMeta.ALL.filter { it.packageName in apps }.forEach { meta ->
+        metas.filter { it.packageName in apps }.forEach { meta ->
             addView(ui.appIcon(meta, meta.brandColor, 26, 14).apply { lp(dp(26), dp(26), end = dp(5)) })
         }
     }
@@ -110,6 +108,7 @@ abstract class FocusBaseActivity : HaliaActivity() {
 // List
 // =============================================================================
 
+@AndroidEntryPoint
 class FocusSchedulesActivity : FocusBaseActivity() {
 
     override fun onReadyResume() {
@@ -120,7 +119,7 @@ class FocusSchedulesActivity : FocusBaseActivity() {
     override fun render() {
         content.removeAllViews()
         topBar("Horarios de foco")
-        val list = FocusStore.load()
+        val list = focusStore.load()
         val now = LocalDateTime.now()
 
         content.addView(ui.pill("Ritmo intencional", Palette.PRIMARY, Palette.HIGH, iconRes = R.drawable.ic_event_repeat, sp = 11.5f, caps = true))
@@ -178,7 +177,7 @@ class FocusSchedulesActivity : FocusBaseActivity() {
                     addView(ui.text(if (active.block) "Bloqueo total" else "Pausa larga", 11.5f, if (active.block) Palette.TERTIARY else Palette.PRIMARY, W.SEMIBOLD))
                     addView(ui.text(FocusStore.fmt(active.end), 11.5f, Palette.ON_VARIANT, gravity = Gravity.END).apply { lp(0, WRAP, 1f) })
                 }.apply { lp(top = dp(6)) })
-                val names = AppMeta.ALL.filter { it.packageName in active.apps }.joinToString(", ") { it.name }
+                val names = metas.filter { it.packageName in active.apps }.joinToString(", ") { it.name }
                 addView(ui.hbox(Gravity.TOP) {
                     background = rounded(Palette.CONTAINER, dp(16).toFloat())
                     setPadding(dp(14), dp(12), dp(14), dp(12))
@@ -223,11 +222,11 @@ class FocusSchedulesActivity : FocusBaseActivity() {
             }.apply { lp(0, WRAP, 1f, start = dp(14)) })
             addView(ui.switch(s.enabled) { on ->
                 if (on) {
-                    FocusStore.upsert(s.copy(enabled = true))
+                    focusStore.upsert(s.copy(enabled = true))
                     render()
                 } else {
                     guarded("el horario de foco «${s.name}»", s.isActiveAt(LocalDateTime.now())) {
-                        FocusStore.upsert(s.copy(enabled = false))
+                        focusStore.upsert(s.copy(enabled = false))
                     }
                     content.post { render() }
                 }
@@ -258,6 +257,7 @@ class FocusSchedulesActivity : FocusBaseActivity() {
 // Editor
 // =============================================================================
 
+@AndroidEntryPoint
 class FocusEditActivity : FocusBaseActivity() {
 
     private var original: FocusSchedule? = null
@@ -267,9 +267,9 @@ class FocusEditActivity : FocusBaseActivity() {
     override fun onReady(savedInstanceState: Bundle?) {
         super.onReady(savedInstanceState)
         val id = intent.getStringExtra(EXTRA_ID)
-        original = id?.let { i -> FocusStore.load().firstOrNull { it.id == i } }
+        original = id?.let { i -> focusStore.load().firstOrNull { it.id == i } }
         draft = original
-            ?: FocusStore.draft(AppMeta.ALL.filter { it.isInstalled(this) }.map { it.packageName }.toSet())
+            ?: FocusStore.draft(metas.filter { it.isInstalled(this) }.map { it.packageName }.toSet())
         render()
     }
 
@@ -354,7 +354,7 @@ class FocusEditActivity : FocusBaseActivity() {
         // Apps
         content.addView(sectionLabel("Apps que descansan"))
         content.addView(ui.card(Palette.SURFACE_LOW, 24, 16) {
-            AppMeta.ALL.forEachIndexed { i, meta ->
+            metas.forEachIndexed { i, meta ->
                 val installed = meta.isInstalled(this@FocusEditActivity)
                 addView(ui.hbox {
                     setPadding(0, dp(6), 0, dp(6))
@@ -373,7 +373,7 @@ class FocusEditActivity : FocusBaseActivity() {
             content.addView(ui.secondaryButton("Eliminar este horario", R.drawable.ic_delete, Palette.ERROR, Palette.SURFACE_LOW) {
                 val o = original!!
                 guarded("el horario de foco «${o.name}»", o.isActiveAt(LocalDateTime.now())) {
-                    FocusStore.delete(o.id)
+                    focusStore.delete(o.id)
                     Toast.makeText(this, "Horario eliminado", Toast.LENGTH_SHORT).show()
                     finish()
                 }
@@ -433,7 +433,7 @@ class FocusEditActivity : FocusBaseActivity() {
             (o.block && !draft.block) || !draft.apps.containsAll(o.apps) || !draft.isActiveAt(now)
             )
         guarded("el horario de foco «${o?.name ?: draft.name}»", weakens) {
-            FocusStore.upsert(draft)
+            focusStore.upsert(draft)
             toast("Horario guardado")
             finish()
         }

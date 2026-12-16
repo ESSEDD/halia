@@ -24,10 +24,13 @@ import app.halia.ui.font
  * Places a small touch-consuming overlay directly on top of the detected Reels/Shorts
  * navigation button so taps are absorbed while leaving the rest of the screen interactive.
  */
-class ButtonBlockerOverlay(private val context: Context) {
+class ButtonBlockerOverlay(
+    private val context: Context,
+    private val stats: StatsManager,
+    private val supervised: SupervisedApps
+) {
 
     private val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
-    private val stats = StatsManager(context)
     private var overlayView: FrameLayout? = null
     private var layoutParams: WindowManager.LayoutParams? = null
     private var lastRect: Rect? = null
@@ -125,7 +128,7 @@ class ButtonBlockerOverlay(private val context: Context) {
                             stats.recordBlocked(currentPackage, app.halia.domain.history.Block.TAB)
                         }
                         // Own hint above the nav bar: the system toast sits under the shield and gets covered
-                        showHint("${AppTargets.getShortFormName(currentPackage)} bloqueados · Tu atención vale más")
+                        showHint("${supervised.shortFormName(currentPackage)} bloqueados · Tu atención vale más")
                     }
                 }
             }

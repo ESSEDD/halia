@@ -6,6 +6,8 @@ import app.halia.MainActivity
 import app.halia.PrefsManager
 import app.halia.R
 import app.halia.StatsManager
+import app.halia.SupervisedApps
+import app.halia.ui.AppMeta
 import app.halia.ui.Palette
 import app.halia.ui.Ui
 import app.halia.ui.W
@@ -16,6 +18,8 @@ abstract class Screen(protected val act: MainActivity) {
     protected val ui: Ui get() = act.ui
     protected val prefs: PrefsManager get() = act.prefs
     protected val stats: StatsManager get() = act.stats
+    protected val supervised: SupervisedApps get() = act.supervised
+    protected val metas: List<AppMeta> get() = act.metas
 
     abstract fun render(root: LinearLayout)
     open fun onTick() {}

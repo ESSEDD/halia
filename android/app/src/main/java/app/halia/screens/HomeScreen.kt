@@ -65,7 +65,7 @@ class HomeScreen(act: MainActivity) : Screen(act) {
         }.apply { lp(top = dp(6), bottom = dp(24)) })
 
         // --- Active focus window -----------------------------------------------
-        app.halia.FocusStore.activeAny()?.let { f ->
+        act.focusStore.activeAny()?.let { f ->
             root.addView(ui.hbox {
                 background = rounded(Palette.alpha(Palette.TERTIARY, 0.12f), dp(20).toFloat(), Palette.alpha(Palette.TERTIARY, 0.35f), dp(1))
                 setPadding(dp(14), dp(12), dp(14), dp(12))
@@ -86,7 +86,7 @@ class HomeScreen(act: MainActivity) : Screen(act) {
         root.addView(permissionBlock(ready).apply { lp(bottom = dp(28)) })
 
         // --- Supervised apps -------------------------------------------------
-        val activeCount = AppMeta.ALL.count { it.isInstalled(act) && prefs.isAppProtected(it.packageName) }
+        val activeCount = metas.count { it.isInstalled(act) && prefs.isAppProtected(it.packageName) }
         root.addView(ui.hbox {
             addView(ui.headline("Aplicaciones vigiladas", 19f))
             addView(ui.pill("$activeCount activas", Palette.PRIMARY, Palette.alpha(Palette.PRIMARY, 0.10f), sp = 11f).apply {
@@ -100,7 +100,7 @@ class HomeScreen(act: MainActivity) : Screen(act) {
             })
         }.apply { lp(bottom = dp(16)) })
 
-        AppMeta.ALL.sortedByDescending { it.isInstalled(act) }.forEach { meta ->
+        metas.sortedByDescending { it.isInstalled(act) }.forEach { meta ->
             root.addView(appCard(meta, today).apply { lp(bottom = dp(16)) })
         }
 
@@ -143,7 +143,7 @@ class HomeScreen(act: MainActivity) : Screen(act) {
     }
 
     override fun onTick() {
-        sessionLabels.forEach { (pkg, tv) -> tv.text = statusLine(AppMeta.ALL.firstOrNull { it.packageName == pkg } ?: return@forEach) ; tv.setTextColor(statusColor(pkg)) }
+        sessionLabels.forEach { (pkg, tv) -> tv.text = statusLine(metas.firstOrNull { it.packageName == pkg } ?: return@forEach) ; tv.setTextColor(statusColor(pkg)) }
     }
 
     // -------------------------------------------------------------------------
@@ -269,7 +269,7 @@ class HomeScreen(act: MainActivity) : Screen(act) {
                 prefs.blockTikTokScroll -> parts.add("Modo estricto")
                 prefs.isTimePromptEnabled(pkg) && prefs.tiktokVideoQuota > 0 -> parts.add("Cupo ${prefs.tiktokVideoQuota} vídeos")
             }
-        } else if (AppTargets.isTextFeed(pkg)) {
+        } else if (supervised.isTextFeed(pkg)) {
             // Pause + timer only
         } else if (prefs.isShortFormBlockingEnabled(pkg)) parts.add("${meta.shortForm} bloqueados")
         return "Sesión en reposo · " + parts.joinToString(" · ")

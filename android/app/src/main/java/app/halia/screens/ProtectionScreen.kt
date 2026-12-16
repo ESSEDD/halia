@@ -5,11 +5,11 @@ import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
-import app.halia.AntiScrollAccessibilityService
 import app.halia.AppTargets
 import app.halia.MainActivity
 import app.halia.Perms
 import app.halia.R
+import app.halia.ServiceSignal
 import app.halia.ui.AppMeta
 import app.halia.ui.Palette
 import app.halia.ui.W
@@ -34,14 +34,14 @@ class ProtectionScreen(act: MainActivity) : Screen(act) {
         root.addView(permissionsCard().apply { lp(bottom = dp(20)) })
         root.addView(focusCard().apply { lp(bottom = dp(20)) })
 
-        AppMeta.ALL.sortedByDescending { it.isInstalled(act) }.forEach { meta ->
+        metas.sortedByDescending { it.isInstalled(act) }.forEach { meta ->
             root.addView(appCard(meta).apply { lp(bottom = dp(16)) })
         }
         root.addView(addAppCard().apply { lp(bottom = dp(16)) })
 
         root.addView(ui.secondaryButton("Reiniciar temporizadores activos", R.drawable.ic_restart_alt, Palette.PRIMARY, Palette.SURFACE_LOW) {
             prefs.clearAllSessions()
-            AntiScrollAccessibilityService.onSessionsCleared()
+            act.signals.send(ServiceSignal.SessionsCleared)
             Toast.makeText(act, "Temporizadores reiniciados", Toast.LENGTH_SHORT).show()
             act.refreshAll()
         }.apply { lp(top = dp(4), bottom = dp(20)) })
@@ -76,8 +76,8 @@ class ProtectionScreen(act: MainActivity) : Screen(act) {
     }
 
     private fun focusCard() = ui.card(Palette.SURFACE_LOW, 28, 20) {
-        val list = app.halia.FocusStore.load()
-        val active = app.halia.FocusStore.activeAny()
+        val list = act.focusStore.load()
+        val active = act.focusStore.activeAny()
         cardHeader(R.drawable.ic_event_repeat, "Horarios de foco",
             when {
                 active != null -> "Foco activo · ${active.name} · hasta las ${app.halia.FocusStore.fmt(active.end)}"
@@ -154,7 +154,7 @@ class ProtectionScreen(act: MainActivity) : Screen(act) {
                     prefs.setSessionTimerEnabled(pkg, true)
                     if (prefs.isOpenSession(pkg)) {
                         prefs.clearSession(pkg)
-                        AntiScrollAccessibilityService.onSessionsCleared()
+                        act.signals.send(ServiceSignal.SessionsCleared)
                     }
                     act.refreshAll()
                 } else {
@@ -226,7 +226,7 @@ class ProtectionScreen(act: MainActivity) : Screen(act) {
                     ) { on ->
                         if (on) {
                             prefs.blockInstagramExplore = true
-                            AntiScrollAccessibilityService.onIndicatorStyleChanged()
+                            act.signals.send(ServiceSignal.IndicatorStyleChanged)
                             act.refreshAll()
                         } else {
                             act.guardDisable("el bloqueo de Explorar") { prefs.blockInstagramExplore = false }
@@ -247,7 +247,7 @@ class ProtectionScreen(act: MainActivity) : Screen(act) {
                     if (prefs.getRemainingSeconds(pkg) > 0) {
                         addView(ui.secondaryButton("Terminar", null, Palette.PRIMARY, Palette.HIGH) {
                             prefs.clearSession(pkg)
-                            AntiScrollAccessibilityService.onSessionsCleared()
+                            act.signals.send(ServiceSignal.SessionsCleared)
                             act.refreshAll()
                         }.apply { minimumHeight = dp(34); setPadding(dp(14), dp(6), dp(14), dp(6)) })
                     }
@@ -258,7 +258,7 @@ class ProtectionScreen(act: MainActivity) : Screen(act) {
                 addView(ui.secondaryButton("Quitar de Halia", R.drawable.ic_delete, Palette.ON_VARIANT, Palette.CONTAINER) {
                     act.guardDisable("la protección de ${meta.name}") {
                         prefs.removeCustomApp(pkg)
-                        AntiScrollAccessibilityService.onSessionsCleared()
+                        act.signals.send(ServiceSignal.SessionsCleared)
                     }
                 }.apply { lp(top = dp(14)) })
             }
@@ -328,7 +328,7 @@ class ProtectionScreen(act: MainActivity) : Screen(act) {
         })
         // Querying installed apps can take a moment: do it off the main thread
         Thread {
-            val candidates = app.halia.CustomApps.candidates(act)
+            val candidates = supervised.candidates(act)
             act.runOnUiThread {
                 if (!dialog.isShowing) return@runOnUiThread
                 all = candidates

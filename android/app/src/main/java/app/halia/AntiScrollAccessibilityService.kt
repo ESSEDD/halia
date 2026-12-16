@@ -14,6 +14,7 @@ import android.os.SystemClock
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import app.halia.data.HaliaData
 import app.halia.detection.Bounds
 import app.halia.detection.InstagramSensor
 import app.halia.detection.ScreenNode
@@ -32,15 +33,38 @@ import app.halia.domain.shortform.ActionCooldown
 import app.halia.domain.shortform.ShortFormRules
 import app.halia.domain.shortform.ShortFormViewer
 import app.halia.domain.usage.UsageMeter
+import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
+@AndroidEntryPoint
 class AntiScrollAccessibilityService : AccessibilityService() {
 
-    private lateinit var prefs: PrefsManager
+    @Inject lateinit var data: HaliaData
+
+    @Inject lateinit var prefs: PrefsManager
+
+    @Inject lateinit var stats: StatsManager
+
+    @Inject lateinit var supervised: SupervisedApps
+
+    @Inject lateinit var focusStore: FocusStore
+
+    @Inject lateinit var signals: ServiceSignals
+
+    @Inject lateinit var guard: HaliaGuard
+
+    @Inject lateinit var nightSummary: NightSummary
+
+    @Inject lateinit var widget: WidgetUpdater
+
+    /** False until the data is loaded: nothing can be decided before. */
+    private var started = false
+
     private lateinit var buttonOverlay: ButtonBlockerOverlay
     private lateinit var exploreOverlay: ExploreBlockerOverlay
     private lateinit var shelfOverlay: ExploreBlockerOverlay
@@ -97,7 +121,7 @@ class AntiScrollAccessibilityService : AccessibilityService() {
         override fun onReceive(context: Context?, intent: Intent?) {
             if (intent?.action == Intent.ACTION_SCREEN_OFF) {
                 stopUsage("screen off")
-                if (::prefs.isInitialized) prefs.clearAllSessions()
+                if (started) prefs.clearAllSessions()
                 if (::buttonOverlay.isInitialized) buttonOverlay.hide()
                 if (::exploreOverlay.isInitialized) {
                     exploreOverlay.hide()
@@ -115,18 +139,16 @@ class AntiScrollAccessibilityService : AccessibilityService() {
         // Nothing can be decided before the stored data is in memory. Events are ignored until
         // then, and start() picks up whatever app is open by that time.
         scope.launch {
-            HaliaApp.data.awaitLoaded()
+            data.awaitLoaded()
             start()
         }
     }
 
     private fun start() {
-        instance = this
-        prefs = PrefsManager()
-        HaliaGuard.clear(this)
-        HaliaGuard.schedule(this)
-        HaliaWidget.updateAll(this)
-        buttonOverlay = ButtonBlockerOverlay(this)
+        guard.clear()
+        guard.schedule()
+        widget.updateAll()
+        buttonOverlay = ButtonBlockerOverlay(this, stats, supervised)
         exploreOverlay = ExploreBlockerOverlay(this)
         shelfOverlay =
             ExploreBlockerOverlay(
@@ -150,8 +172,11 @@ class AntiScrollAccessibilityService : AccessibilityService() {
                 onTap = { buttonOverlay.showHint("Shorts en pausa · Tu atención vale más") }
             }
         sessionTimerOverlay = SessionTimerOverlay(this, prefs)
+        started = true
+        // Not immediate: a screen finishes what it is doing before the service reacts
+        scope.launch(Dispatchers.Main) { signals.collect(::onSignal) }
         registerReceiver(screenOffReceiver, IntentFilter(Intent.ACTION_SCREEN_OFF))
-        NightSummary.schedule(this)
+        nightSummary.schedule()
         setFullEvents(false)
         DiagLog.log(this, "SERVICE connected")
         // If the service (re)starts while a supervised app is already open, pick it up.
@@ -180,9 +205,9 @@ class AntiScrollAccessibilityService : AccessibilityService() {
 
     override fun onUnbind(intent: Intent?): Boolean {
         // Service turned off (by the user or the system): let the user know right away
-        if (HaliaApp.data.isLoaded) {
-            HaliaGuard.notifyDisabled(this)
-            HaliaWidget.updateAll(this)
+        if (data.isLoaded) {
+            guard.notifyDisabled()
+            widget.updateAll()
         }
         return super.onUnbind(intent)
     }
@@ -195,7 +220,7 @@ class AntiScrollAccessibilityService : AccessibilityService() {
             // Ignore if not registered
         }
         cancelExpiryTimer()
-        if (::prefs.isInitialized) stopUsage("service destroyed")
+        if (started) stopUsage("service destroyed")
         DiagLog.log(this, "SERVICE destroyed")
         mainHandler.removeCallbacks(usageFlushRunnable)
         mainHandler.removeCallbacks(foregroundRecheck)
@@ -208,9 +233,6 @@ class AntiScrollAccessibilityService : AccessibilityService() {
         }
         if (::sessionTimerOverlay.isInitialized) {
             sessionTimerOverlay.hide()
-        }
-        if (instance === this) {
-            instance = null
         }
         super.onDestroy()
     }
@@ -228,7 +250,7 @@ class AntiScrollAccessibilityService : AccessibilityService() {
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
-        if (!::prefs.isInitialized) return
+        if (!started) return
         if (::sessionTimerOverlay.isInitialized) {
             sessionTimerOverlay.onOrientationChanged()
         }
@@ -238,13 +260,13 @@ class AntiScrollAccessibilityService : AccessibilityService() {
                 exploreOverlay.hide()
                 shelfOverlay.hide()
             }
-        } else if (currentPackage in AppTargets.ALL) {
+        } else if (currentPackage in supervised) {
             scanViewerStateThrottled(currentPackage, force = true)
         }
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        if (event == null || !::prefs.isInitialized) return
+        if (event == null || !started) return
 
         val pkg = event.packageName?.toString().orEmpty()
         if (pkg.isEmpty()) return
@@ -284,9 +306,9 @@ class AntiScrollAccessibilityService : AccessibilityService() {
             // Some launchers / system components emit spurious window events while a supervised
             // app is still on screen (e.g. rapid taps on the shield). Verify the real foreground
             // app (package name only) before treating it as "the user left".
-            if (pkg !in AppTargets.ALL && currentPackage in AppTargets.ALL) {
+            if (pkg !in supervised && currentPackage in supervised) {
                 val activePkg = rootInActiveWindow?.packageName?.toString()
-                if (activePkg != null && activePkg in AppTargets.ALL) {
+                if (activePkg != null && activePkg in supervised) {
                     if (BuildConfig.DEBUG) {
                         android.util.Log.d(
                             "AntiScroll",
@@ -299,11 +321,11 @@ class AntiScrollAccessibilityService : AccessibilityService() {
                 }
             }
             onForegroundApp(pkg)
-            if (pkg !in AppTargets.ALL) scheduleForegroundRecheck()
+            if (pkg !in supervised) scheduleForegroundRecheck()
             return
         }
 
-        if (pkg !in AppTargets.ALL) {
+        if (pkg !in supervised) {
             return
         }
         if (ownUiForeground) {
@@ -359,11 +381,11 @@ class AntiScrollAccessibilityService : AccessibilityService() {
         currentPackage = pkg
         ownUiForeground = false
 
-        if (previousPackage in AppTargets.ALL && previousPackage != pkg) {
+        if (previousPackage in supervised && previousPackage != pkg) {
             prefs.markAppLeft(previousPackage)
         }
 
-        if (pkg !in AppTargets.ALL) {
+        if (pkg !in supervised) {
             mainHandler.removeCallbacks(focusBoundaryRunnable)
             setFullEvents(false)
             stopUsage("foreground is ${diagName(pkg)}")
@@ -375,7 +397,7 @@ class AntiScrollAccessibilityService : AccessibilityService() {
             resetShortFormState()
             return
         }
-        setFullEvents(!AppTargets.isTextFeed(pkg))
+        setFullEvents(!supervised.isTextFeed(pkg))
         startUsage(pkg, "window of $pkg")
 
         if (previousPackage != pkg) {
@@ -401,7 +423,7 @@ class AntiScrollAccessibilityService : AccessibilityService() {
         ) {
             return@Runnable
         }
-        if (fg != currentPackage && (fg in AppTargets.ALL || currentPackage in AppTargets.ALL)) {
+        if (fg != currentPackage && (fg in supervised || currentPackage in supervised)) {
             if (BuildConfig.DEBUG) android.util.Log.d("AntiScroll", "recheck: foreground is $fg")
             onForegroundApp(fg)
         }
@@ -448,7 +470,7 @@ class AntiScrollAccessibilityService : AccessibilityService() {
     /** For the diagnostic log: supervised apps by name, anything else anonymised (privacy). */
     private fun diagName(pkg: String?): String = when {
         pkg == null -> "none"
-        pkg in AppTargets.ALL -> pkg
+        pkg in supervised -> pkg
         else -> "other app"
     }
 
@@ -466,7 +488,7 @@ class AntiScrollAccessibilityService : AccessibilityService() {
             )
         }
         val seconds = flush.recordedSeconds
-        if (seconds > 0) StatsManager(this).recordUsage(pkg, seconds)
+        if (seconds > 0) stats.recordUsage(pkg, seconds)
         usageRunSec += seconds
         usageStartMs = now - flush.carryMs
     }
@@ -478,12 +500,12 @@ class AntiScrollAccessibilityService : AccessibilityService() {
     /** The pause applies if the user enabled it, or a focus window currently covers this app. */
     private fun isGated(pkg: String): Boolean = TimeGate.isGated(
         pauseEnabled = prefs.isTimePromptEnabled(pkg),
-        focusActive = FocusStore.activeFor(pkg) != null
+        focusActive = focusStore.activeFor(pkg) != null
     )
 
     private fun handleTimeGate(pkg: String) {
         scheduleFocusBoundaryCheck(pkg)
-        val focus = FocusStore.activeFor(pkg)
+        val focus = focusStore.activeFor(pkg)
         val entry = TimeGate.onEntry(
             pauseEnabled = prefs.isTimePromptEnabled(pkg),
             focusActive = focus != null,
@@ -596,13 +618,13 @@ class AntiScrollAccessibilityService : AccessibilityService() {
         val now = SystemClock.elapsedRealtime()
         if (!backCooldown.tryAcquire(now, ActionCooldown.EXIT_MS)) return
         ttCounter.onFeedBlocked()
-        StatsManager(this).recordBlocked(pkg, Block.FEED)
+        stats.recordBlocked(pkg, Block.FEED)
         performGlobalAction(GLOBAL_ACTION_HOME)
         buttonOverlay.showHint("Modo estricto · El feed de TikTok está en pausa")
     }
 
     private fun onTikTokQuotaReached(pkg: String, videos: Int) {
-        StatsManager(this).recordBlocked(pkg, Block.QUOTA)
+        stats.recordBlocked(pkg, Block.QUOTA)
         ttCounter.onQuotaStop()
         prefs.clearSession(pkg)
         cancelExpiryTimer()
@@ -622,7 +644,7 @@ class AntiScrollAccessibilityService : AccessibilityService() {
 
     private fun scheduleFocusBoundaryCheck(pkg: String) {
         mainHandler.removeCallbacks(focusBoundaryRunnable)
-        val delayMs = FocusRules.boundaryCheckDelay(FocusStore.millisUntilNextStart(pkg))
+        val delayMs = FocusRules.boundaryCheckDelay(focusStore.millisUntilNextStart(pkg))
             ?: return
         focusCheckPkg = pkg
         mainHandler.postDelayed(focusBoundaryRunnable, delayMs)
@@ -683,7 +705,7 @@ class AntiScrollAccessibilityService : AccessibilityService() {
             if (currentPackage == pkg) {
                 performGlobalAction(GLOBAL_ACTION_BACK)
                 buttonOverlay.showHint(
-                    "${AppTargets.getShortFormName(pkg)} bloqueados · Tu atención vale más"
+                    "${supervised.shortFormName(pkg)} bloqueados · Tu atención vale más"
                 )
             }
         }, ShortFormRules.TAB_BACK_DELAY_MS)
@@ -890,10 +912,10 @@ class AntiScrollAccessibilityService : AccessibilityService() {
         if (!backCooldown.tryAcquire(now, ActionCooldown.EXIT_MS)) return
 
         resetShortFormState()
-        StatsManager(this).recordBlocked(pkg, Block.NEXT_VIDEO)
+        stats.recordBlocked(pkg, Block.NEXT_VIDEO)
         performGlobalAction(GLOBAL_ACTION_BACK)
 
-        val shortName = AppTargets.getShortFormName(pkg)
+        val shortName = supervised.shortFormName(pkg)
         buttonOverlay.showHint("Scroll detenido en $shortName · Tu atención vale más")
     }
 
@@ -908,37 +930,18 @@ class AntiScrollAccessibilityService : AccessibilityService() {
         shortFormViewer.reset()
     }
 
-    companion object {
-        @Volatile
-        private var instance: AntiScrollAccessibilityService? = null
-
-        fun onSessionGranted(packageName: String) {
-            instance?.let { service ->
-                service.mainHandler.post {
-                    if (AppTargets.isTikTok(packageName)) service.ttCounter.onSessionGranted()
-                    service.scheduleExpiryCheck(packageName)
-                }
+    private fun onSignal(signal: ServiceSignal) {
+        when (signal) {
+            is ServiceSignal.SessionGranted -> {
+                if (AppTargets.isTikTok(signal.app)) ttCounter.onSessionGranted()
+                scheduleExpiryCheck(signal.app)
             }
-        }
 
-        fun onIndicatorStyleChanged() {
-            instance?.let { service ->
-                service.mainHandler.post {
-                    if (service::sessionTimerOverlay.isInitialized) {
-                        service.sessionTimerOverlay.hide()
-                    }
-                }
-            }
-        }
+            ServiceSignal.IndicatorStyleChanged -> sessionTimerOverlay.hide()
 
-        fun onSessionsCleared() {
-            instance?.let { service ->
-                service.mainHandler.post {
-                    service.cancelExpiryTimer()
-                    if (service::sessionTimerOverlay.isInitialized) {
-                        service.sessionTimerOverlay.hide()
-                    }
-                }
+            ServiceSignal.SessionsCleared -> {
+                cancelExpiryTimer()
+                sessionTimerOverlay.hide()
             }
         }
     }

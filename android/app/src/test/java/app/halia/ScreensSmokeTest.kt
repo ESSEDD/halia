@@ -1,7 +1,6 @@
 package app.halia
 
 import android.app.Activity
-import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -9,6 +8,7 @@ import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
+import app.halia.data.settings.CustomApp
 import app.halia.data.settings.FocusSchedule
 import app.halia.domain.history.Block
 import app.halia.domain.history.HistoryEvent
@@ -28,8 +28,8 @@ import org.robolectric.Shadows.shadowOf
 @RunWith(RobolectricTestRunner::class)
 class ScreensSmokeTest {
 
-    private val context: Context = RuntimeEnvironment.getApplication()
-    private val data = HaliaApp.data
+    private val context = RuntimeEnvironment.getApplication() as HaliaApp
+    private val data = context.data
 
     @Before
     fun load() = runBlocking { data.awaitLoaded() }
@@ -153,10 +153,10 @@ class ScreensSmokeTest {
             }
         }
         apps.forEach { data.sessions.startTimed(it, 5) }
-        PrefsManager().addCustomApp("com.example.added", "Added")
         data.settings.update {
             it.copy(
                 userName = "Name",
+                customApps = listOf(CustomApp("com.example.added", "Added")),
                 night = it.night.copy(enabled = true),
                 focusSchedules = listOf(allDay(block = false))
             )

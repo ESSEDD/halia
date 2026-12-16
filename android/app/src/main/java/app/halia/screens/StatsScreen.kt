@@ -161,7 +161,7 @@ class StatsScreen(act: MainActivity) : Screen(act) {
         val dayCount = if (lifetime) (java.time.temporal.ChronoUnit.DAYS.between(since, today) + 1).toInt().coerceAtLeast(1)
             else days.count { !it.date.isBefore(stats.firstDate()) }.coerceAtLeast(1)
 
-        val metas = AppMeta.ALL
+        val metas = metas
         var customIdx = 0
         val rows = metas.map { m ->
             val sec = life?.get(m.statsKey) ?: days.sumOf { it.apps[m.statsKey]?.usageSec ?: 0 }
@@ -326,7 +326,7 @@ class StatsScreen(act: MainActivity) : Screen(act) {
 
     private fun appsCard(days: List<StatsManager.DayStats>, previous: List<StatsManager.DayStats>?): View = ui.card(Palette.SURFACE_LOW, 32, 22) {
         cardHeader(R.drawable.ic_shield_person, "Aplicaciones supervisadas", "Uso real, aperturas evitadas y bloqueos por app")
-        val installed = AppMeta.ALL.filter { it.isInstalled(act) }
+        val installed = metas.filter { it.isInstalled(act) }
         if (installed.isEmpty()) {
             addView(ui.small("No hay apps supervisadas instaladas en este móvil."))
             return@card

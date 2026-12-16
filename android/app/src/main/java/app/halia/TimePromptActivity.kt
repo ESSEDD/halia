@@ -36,15 +36,18 @@ import app.halia.ui.lp
 import app.halia.ui.onTap
 import app.halia.ui.ripple
 import app.halia.ui.rounded
+import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 
 /**
  * Mindful interception shown before opening a supervised app (and when its time runs out).
  * A short breathing countdown must finish before the 5 / 10 / 15 min options unlock.
  */
+@AndroidEntryPoint
 class TimePromptActivity : HaliaActivity() {
 
-    private lateinit var prefs: PrefsManager
-    private lateinit var stats: StatsManager
+    @Inject lateinit var signals: ServiceSignals
+
     private lateinit var ui: Ui
     private val handler = Handler(Looper.getMainLooper())
 
@@ -80,8 +83,6 @@ class TimePromptActivity : HaliaActivity() {
     override fun onReady(savedInstanceState: Bundle?) {
         super.onReady(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        prefs = PrefsManager()
-        stats = StatsManager(this)
         ui = Ui(this)
 
         scroll = ScrollView(this).apply {
@@ -176,8 +177,8 @@ class TimePromptActivity : HaliaActivity() {
         emergencyLink = null
         ringSeconds = null
         unlockLabel = null
-        val appName = AppTargets.getDisplayName(targetPackage)
-        focus = if (isPractice) null else FocusStore.activeFor(targetPackage)
+        val appName = supervised.displayName(targetPackage)
+        focus = if (isPractice) null else focusStore.activeFor(targetPackage)
         if (focusBlock && focus?.block != true) focusBlock = false // window ended meanwhile
         overGoal =
             !isPractice &&
@@ -365,7 +366,7 @@ class TimePromptActivity : HaliaActivity() {
         }
         if (isTimeUp &&
             videoQuota > 0 &&
-            AppTargets.isTextFeed(targetPackage)
+            supervised.isTextFeed(targetPackage)
         ) {
             return "Has deslizado $videoQuota pantallas" to
                 "${prefix}tu cupo de scroll de esta sesión en $appName se ha completado. ¿Lo dejamos aquí o necesitas un poco más?"
@@ -588,7 +589,7 @@ class TimePromptActivity : HaliaActivity() {
                 addView(
                     ui.text(
                         if (blocks) {
-                            "${AppTargets.getShortFormName(
+                            "${supervised.shortFormName(
                                 targetPackage
                             )} permanecerán desactivados quirúrgicamente"
                         } else if (untimed()) {
@@ -1244,7 +1245,7 @@ class TimePromptActivity : HaliaActivity() {
      * 1st extra round: 3 or 5 more · 2nd: only 3 · then no more rounds for now.
      */
     private fun buildVideoRounds(content: LinearLayout) {
-        val feed = AppTargets.isTextFeed(targetPackage)
+        val feed = supervised.isTextFeed(targetPackage)
         val unit = if (feed) "pantallas" else "vídeos"
         val small = VideoQuota.smallRound(feed)
         val big = VideoQuota.bigRound(feed)
@@ -1364,7 +1365,7 @@ class TimePromptActivity : HaliaActivity() {
             prefs.setSessionDurationMinutes(targetPackage, 10)
         }
         stats.recordSessionGranted(targetPackage, Stop.QUOTA, minutes = null)
-        AntiScrollAccessibilityService.onSessionGranted(targetPackage)
+        signals.send(ServiceSignal.SessionGranted(targetPackage))
         finishAndRemoveTask()
     }
 
@@ -1375,7 +1376,7 @@ class TimePromptActivity : HaliaActivity() {
         }
         prefs.setSessionDurationMinutes(targetPackage, minutes)
         stats.recordSessionGranted(targetPackage, stoppedBy(), minutes)
-        AntiScrollAccessibilityService.onSessionGranted(targetPackage)
+        signals.send(ServiceSignal.SessionGranted(targetPackage))
         finishAndRemoveTask()
     }
 
@@ -1383,7 +1384,7 @@ class TimePromptActivity : HaliaActivity() {
         if (AppTargets.hasQuota(targetPackage)) prefs.resetExtraRounds(targetPackage)
         prefs.startOpenSession(targetPackage)
         stats.recordSessionGranted(targetPackage, stoppedBy(), minutes = null)
-        AntiScrollAccessibilityService.onSessionGranted(targetPackage)
+        signals.send(ServiceSignal.SessionGranted(targetPackage))
         finishAndRemoveTask()
     }
 

@@ -34,10 +34,14 @@ import app.halia.ui.onTap
 import app.halia.ui.ripple
 import app.halia.ui.rounded
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 
+@AndroidEntryPoint
 class OnboardingActivity : HaliaActivity() {
 
-    private val prefs by lazy { PrefsManager() }
+    @Inject lateinit var nightSummary: NightSummary
+
     private lateinit var ui: Ui
     private val handler = Handler(Looper.getMainLooper())
 
@@ -70,7 +74,7 @@ class OnboardingActivity : HaliaActivity() {
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             if (!isReady) return@registerForActivityResult
             prefs.sereneNotifications = granted
-            NightSummary.schedule(this)
+            nightSummary.schedule()
             render(animate = false)
         }
 
@@ -144,7 +148,7 @@ class OnboardingActivity : HaliaActivity() {
         patterns.addAll(prefs.attentionPatterns)
         if (patterns.isEmpty()) patterns.addAll(listOf(0, 1, 2))
         val redo = prefs.onboardingCompleted
-        AppMeta.ALL.forEach { meta ->
+        metas.forEach { meta ->
             val installed = meta.isInstalled(this)
             pauseOn[meta.packageName] = installed && (if (redo) prefs.isTimePromptEnabled(meta.packageName) else true)
             blockOn[meta.packageName] = installed && (if (redo) prefs.isShortFormBlockingEnabled(meta.packageName) else true)
@@ -381,7 +385,7 @@ class OnboardingActivity : HaliaActivity() {
         c.addView(ui.text("¿Qué aplicaciones deseas supervisar con calma?", 30f, Palette.ON_SURFACE, W.SEMIBOLD, lineSpacingSp = 3f).apply { lp(top = ui.dp(16)) })
         c.addView(ui.body("Filtramos el veneno sin tocar la utilidad: oculta Reels y Shorts pero conserva mensajes directos y búsquedas útiles.", sp = 15f).apply { lp(top = ui.dp(10), bottom = ui.dp(20)) })
 
-        AppMeta.ALL.sortedByDescending { it.isInstalled(this) }.forEach { meta ->
+        metas.sortedByDescending { it.isInstalled(this) }.forEach { meta ->
             val installed = meta.isInstalled(this)
             val isTikTok = AppTargets.isTikTok(meta.packageName)
             c.addView(ui.card(Palette.SURFACE_LOW, 32, 22) {
@@ -592,11 +596,11 @@ class OnboardingActivity : HaliaActivity() {
                         notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                     } else {
                         prefs.sereneNotifications = true
-                        NightSummary.schedule(this@OnboardingActivity)
+                        nightSummary.schedule()
                     }
                 } else {
                     prefs.sereneNotifications = false
-                    NightSummary.schedule(this@OnboardingActivity)
+                    nightSummary.schedule()
                 }
             })
         }.apply { lp(bottom = ui.dp(14)) })
@@ -677,7 +681,7 @@ class OnboardingActivity : HaliaActivity() {
         captureName()
         prefs.userName = userName
         prefs.attentionPatterns = patterns.toSet()
-        AppMeta.ALL.forEach { meta ->
+        metas.forEach { meta ->
             val installed = meta.isInstalled(this)
             prefs.setTimePrompt(meta.packageName, installed && pauseOn[meta.packageName] == true)
             prefs.setShortFormBlocking(
@@ -691,7 +695,7 @@ class OnboardingActivity : HaliaActivity() {
         prefs.emergencyTolerance = emergency
         prefs.profileTitle = patterns.minOrNull()?.let { patternOptions[it].profile } ?: "Pausa Consciente"
         prefs.onboardingCompleted = true
-        NightSummary.schedule(this)
+        nightSummary.schedule()
         startActivity(Intent(this, MainActivity::class.java))
         finish()
     }

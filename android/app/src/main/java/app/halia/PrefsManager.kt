@@ -1,5 +1,6 @@
 package app.halia
 
+import app.halia.data.HaliaData
 import app.halia.data.settings.AppSettings
 import app.halia.data.settings.NightSettings
 import app.halia.data.settings.PauseSettings
@@ -8,15 +9,18 @@ import app.halia.domain.pause.NightWindow
 import app.halia.domain.pause.PauseRules
 import app.halia.domain.quota.VideoQuota
 import java.time.LocalTime
+import javax.inject.Inject
+import javax.inject.Singleton
 
 /**
  * The settings and sessions in the shape the v1 screens expect. It stores nothing: everything
- * lives in [app.halia.data.HaliaData]. It goes away with those screens (phase 5).
+ * lives in [HaliaData]. It goes away with those screens (phase 5).
  */
-class PrefsManager {
+@Singleton
+class PrefsManager @Inject constructor(data: HaliaData, private val supervised: SupervisedApps) {
 
-    private val settings = HaliaApp.data.settings
-    private val sessions = HaliaApp.data.sessions
+    private val settings = data.settings
+    private val sessions = data.sessions
 
     private val pause get() = settings.value.pause
     private val night get() = settings.value.night
@@ -137,14 +141,14 @@ class PrefsManager {
 
     /** Adds a custom app with the pause + session timer on. */
     fun addCustomApp(packageName: String, label: String) {
-        CustomApps.add(packageName, label)
+        supervised.add(packageName, label)
         setTimePrompt(packageName, true)
     }
 
     fun removeCustomApp(packageName: String) {
         sessions.forget(packageName)
         change { copy(apps = apps - packageName) }
-        CustomApps.remove(packageName)
+        supervised.remove(packageName)
     }
 
     var blockInstagramReels: Boolean
@@ -181,19 +185,19 @@ class PrefsManager {
 
     /** Only Instagram, YouTube and TikTok have short-form video to block. */
     fun setShortFormBlocking(packageName: String, enabled: Boolean) {
-        if (packageName !in AppTargets.ALL || AppTargets.isTextFeed(packageName)) return
+        if (packageName !in supervised || supervised.isTextFeed(packageName)) return
         changeApp(packageName) { copy(blockShortForm = enabled) }
     }
 
     fun setTimePrompt(packageName: String, enabled: Boolean) {
-        if (packageName !in AppTargets.ALL) return
+        if (packageName !in supervised) return
         changeApp(packageName) { copy(pause = enabled) }
     }
 
     fun isShortFormBlockingEnabled(packageName: String): Boolean = app(packageName).blockShortForm
 
     fun isTimePromptEnabled(packageName: String): Boolean =
-        packageName in AppTargets.ALL && app(packageName).pause
+        packageName in supervised && app(packageName).pause
 
     /** Session timer: when off, the pause only asks to breathe and the session has no limit. */
     fun isSessionTimerEnabled(packageName: String): Boolean = app(packageName).sessionTimer

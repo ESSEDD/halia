@@ -25,11 +25,13 @@ import app.halia.ui.lp
 import app.halia.ui.onTap
 import app.halia.ui.ripple
 import app.halia.ui.rounded
+import dagger.hilt.android.AndroidEntryPoint
 
 /**
  * "Candado consciente": lowering a protection requires a 30-second mindful wait.
  * RESULT_OK only when the user waits it out and explicitly confirms.
  */
+@AndroidEntryPoint
 class ProtectionLockActivity : HaliaActivity() {
 
     private val handler = Handler(Looper.getMainLooper())
@@ -52,8 +54,6 @@ class ProtectionLockActivity : HaliaActivity() {
         super.onReady(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         ui = Ui(this)
-        val prefs = PrefsManager()
-        val stats = StatsManager(this)
         val today = stats.today()
         val what = intent.getStringExtra(EXTRA_WHAT) ?: "tu protección"
         setResult(RESULT_CANCELED)

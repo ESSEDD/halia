@@ -1,38 +1,21 @@
 package app.halia
 
+import app.halia.data.HaliaData
 import app.halia.data.settings.FocusSchedule
 import app.halia.domain.schedule.FocusRules
 import java.time.LocalDateTime
 import java.util.Locale
 import java.util.UUID
+import javax.inject.Inject
+import javax.inject.Singleton
 
 /** "Horarios de foco": reading and changing the [FocusSchedule]s, and how v1 shows them. */
-object FocusStore {
+@Singleton
+class FocusStore @Inject constructor(data: HaliaData) {
 
-    val ICONS =
-        listOf(
-            R.drawable.ic_work,
-            R.drawable.ic_menu_book,
-            R.drawable.ic_bedtime,
-            R.drawable.ic_self_improvement,
-            R.drawable.ic_computer
-        )
-    val ICON_LABELS = listOf("Trabajo", "Estudio", "Noche", "Pausa", "Foco")
-    val DAY_LETTERS = listOf("L", "M", "X", "J", "V", "S", "D")
+    private val settings = data.settings
 
-    fun fmt(min: Int): String = "%02d:%02d".format(Locale.getDefault(), min / 60, min % 60)
-
-    /** What the editor starts from: Mon–Fri, 09:00–14:00. */
-    fun draft(apps: Set<String>) = FocusSchedule(
-        id = UUID.randomUUID().toString(),
-        name = ICON_LABELS.first(),
-        days = 0b0011111,
-        start = 9 * 60,
-        end = 14 * 60,
-        apps = apps
-    )
-
-    fun load(): List<FocusSchedule> = HaliaApp.data.settings.value.focusSchedules
+    fun load(): List<FocusSchedule> = settings.value.focusSchedules
 
     fun upsert(schedule: FocusSchedule) = change { list ->
         if (list.any { it.id == schedule.id }) {
@@ -45,7 +28,7 @@ object FocusStore {
     fun delete(id: String) = change { list -> list.filterNot { it.id == id } }
 
     private fun change(change: (List<FocusSchedule>) -> List<FocusSchedule>) =
-        HaliaApp.data.settings.update { it.copy(focusSchedules = change(it.focusSchedules)) }
+        settings.update { it.copy(focusSchedules = change(it.focusSchedules)) }
 
     /** The active window that affects [packageName]; a total block wins over a long pause. */
     fun activeFor(packageName: String, now: LocalDateTime = LocalDateTime.now()): FocusSchedule? =
@@ -60,4 +43,29 @@ object FocusStore {
 
     private fun affecting(packageName: String) =
         load().filter { AppTargets.canonicalKey(packageName) in it.apps }
+
+    companion object {
+        val ICONS =
+            listOf(
+                R.drawable.ic_work,
+                R.drawable.ic_menu_book,
+                R.drawable.ic_bedtime,
+                R.drawable.ic_self_improvement,
+                R.drawable.ic_computer
+            )
+        val ICON_LABELS = listOf("Trabajo", "Estudio", "Noche", "Pausa", "Foco")
+        val DAY_LETTERS = listOf("L", "M", "X", "J", "V", "S", "D")
+
+        fun fmt(min: Int): String = "%02d:%02d".format(Locale.getDefault(), min / 60, min % 60)
+
+        /** What the editor starts from: Mon–Fri, 09:00–14:00. */
+        fun draft(apps: Set<String>) = FocusSchedule(
+            id = UUID.randomUUID().toString(),
+            name = ICON_LABELS.first(),
+            days = 0b0011111,
+            start = 9 * 60,
+            end = 14 * 60,
+            apps = apps
+        )
+    }
 }

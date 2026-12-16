@@ -9,23 +9,28 @@ import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import app.halia.data.HaliaData
+import dagger.hilt.android.AndroidEntryPoint
+import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.LocalDateTime
 import java.time.ZoneId
+import javax.inject.Inject
+import javax.inject.Singleton
 
 /**
  * Optional, silent end-of-day summary ("Notificaciones serenas").
  * Fires once a day at the start of the night window (or 22:30 when the night shield is off).
  */
-object NightSummary {
+@Singleton
+class NightSummary @Inject constructor(
+    @ApplicationContext private val context: Context,
+    private val prefs: PrefsManager,
+    private val stats: StatsManager
+) {
 
-    private const val CHANNEL_ID = "serene_summary"
-    private const val NOTIFICATION_ID = 2230
-    private const val REQUEST_CODE = 2230
-
-    fun schedule(context: Context) {
-        val prefs = PrefsManager()
+    fun schedule() {
         val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        val pending = alarmIntent(context)
+        val pending = alarmIntent()
         alarm.cancel(pending)
         if (!prefs.sereneNotifications || !Perms.notificationsGranted(context)) return
 
@@ -36,16 +41,15 @@ object NightSummary {
         alarm.setInexactRepeating(AlarmManager.RTC, triggerMs, AlarmManager.INTERVAL_DAY, pending)
     }
 
-    private fun alarmIntent(context: Context): PendingIntent =
+    private fun alarmIntent(): PendingIntent =
         PendingIntent.getBroadcast(
             context, REQUEST_CODE, Intent(context, NightSummaryReceiver::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-    fun post(context: Context) {
-        val prefs = PrefsManager()
+    fun post() {
         if (!prefs.sereneNotifications || !Perms.notificationsGranted(context)) return
-        val today = StatsManager(context).today()
+        val today = stats.today()
 
         val manager = context.getSystemService(NotificationManager::class.java)
         if (manager.getNotificationChannel(CHANNEL_ID) == null) {
@@ -84,10 +88,22 @@ object NightSummary {
             // Permission revoked meanwhile
         }
     }
+
+    private companion object {
+        const val CHANNEL_ID = "serene_summary"
+        const val NOTIFICATION_ID = 2230
+        const val REQUEST_CODE = 2230
+    }
 }
 
+@AndroidEntryPoint
 class NightSummaryReceiver : BroadcastReceiver() {
+
+    @Inject lateinit var data: HaliaData
+
+    @Inject lateinit var summary: NightSummary
+
     override fun onReceive(context: Context, intent: Intent?) {
-        whenDataLoaded { NightSummary.post(context) }
+        whenLoaded(data) { summary.post() }
     }
 }

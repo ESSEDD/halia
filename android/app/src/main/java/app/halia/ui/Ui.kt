@@ -193,7 +193,7 @@ class Ui(val ctx: Context) {
 
     /** App bubble: the real launcher icon for custom apps, the tinted glyph for built-ins. */
     fun appIcon(meta: AppMeta, iconColor: Int = meta.brandColor, sizeDp: Int = 44, iconDp: Int = 22, cornerDp: Int? = null): FrameLayout {
-        val real = if (meta.isCustom) app.halia.CustomApps.icon(ctx, meta.packageName) else null
+        val real = if (meta.isCustom) app.halia.SupervisedApps.icon(ctx, meta.packageName) else null
         if (real == null) return iconCircle(meta.icon, iconColor, Palette.HIGH, sizeDp, iconDp, cornerDp)
         return FrameLayout(ctx).apply {
             background = rounded(Palette.HIGH, dp(cornerDp ?: (sizeDp / 2)).toFloat())

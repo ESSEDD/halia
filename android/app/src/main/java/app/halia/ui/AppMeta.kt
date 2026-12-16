@@ -3,9 +3,9 @@ package app.halia.ui
 import android.content.Context
 import androidx.annotation.DrawableRes
 import app.halia.AppTargets
-import app.halia.CustomApps
 import app.halia.R
 import app.halia.StatsManager
+import app.halia.SupervisedApps
 import app.halia.data.settings.CustomApp
 
 /** Presentation metadata for each supervised app. */
@@ -38,7 +38,8 @@ data class AppMeta(
 
     companion object {
         /** Built-in apps followed by the user's custom ones. */
-        val ALL: List<AppMeta> get() = BUILT_IN + CustomApps.entries.map { custom(it) }
+        fun all(supervised: SupervisedApps): List<AppMeta> =
+            BUILT_IN + supervised.custom.map { custom(it) }
 
         fun custom(e: CustomApp) = AppMeta(
             e.packageName, e.packageName, e.label, "App personalizada", "scrolls",
