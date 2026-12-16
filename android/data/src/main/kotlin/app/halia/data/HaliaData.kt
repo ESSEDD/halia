@@ -4,6 +4,9 @@ import android.content.Context
 import androidx.datastore.core.DataStoreFactory
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.dataStoreFile
+import androidx.room.Room
+import app.halia.data.history.HistoryDatabase
+import app.halia.data.history.HistoryRepository
 import app.halia.data.session.AppSession
 import app.halia.data.session.SessionRepository
 import app.halia.data.settings.Settings
@@ -36,11 +39,18 @@ class HaliaData(private val context: Context) {
         )
     )
 
-    val isLoaded: Boolean get() = settings.isLoaded && sessions.store.isLoaded
+    val history = HistoryRepository(
+        Room.databaseBuilder(context, HistoryDatabase::class.java, "history.db").build().dao(),
+        scope
+    )
+
+    val isLoaded: Boolean
+        get() = settings.isLoaded && sessions.store.isLoaded && history.isLoaded
 
     suspend fun awaitLoaded() {
         settings.awaitLoaded()
         sessions.store.awaitLoaded()
+        history.awaitLoaded()
     }
 
     private fun <T : Any> snapshotStore(name: String, serializer: KSerializer<T>, default: T) =

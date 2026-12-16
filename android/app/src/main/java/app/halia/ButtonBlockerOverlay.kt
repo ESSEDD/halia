@@ -122,7 +122,7 @@ class ButtonBlockerOverlay(private val context: Context) {
                         val lastCounted = lastCountedMs[currentPackage] ?: 0L
                         if (now - lastCounted > 30_000L) {
                             lastCountedMs[currentPackage] = now
-                            stats.recordTabBlocked(currentPackage)
+                            stats.recordBlocked(currentPackage, app.halia.domain.history.Block.TAB)
                         }
                         // Own hint above the nav bar: the system toast sits under the shield and gets covered
                         showHint("${AppTargets.getShortFormName(currentPackage)} bloqueados · Tu atención vale más")

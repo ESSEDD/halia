@@ -6582,9 +6582,6 @@
         <error line="421" column="36" source="standard:wrapping" />
     </file>
     <file name="src/main/java/app/halia/ui/AppMeta.kt">
-        <error line="44" column="51" source="standard:argument-list-wrapping" />
-        <error line="44" column="64" source="standard:argument-list-wrapping" />
-        <error line="44" column="101" source="standard:max-line-length" />
         <error line="55" column="101" source="standard:max-line-length" />
         <error line="56" column="101" source="standard:max-line-length" />
         <error line="67" column="101" source="standard:max-line-length" />

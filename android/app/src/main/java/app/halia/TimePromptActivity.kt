@@ -20,6 +20,8 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import app.halia.data.settings.FocusSchedule
+import app.halia.domain.history.Block
+import app.halia.domain.history.Stop
 import app.halia.domain.pause.PauseRules
 import app.halia.domain.quota.VideoQuota
 import app.halia.domain.usage.DailyUsage
@@ -138,7 +140,7 @@ class TimePromptActivity : HaliaActivity() {
     private fun registerPrompt() {
         if (focusBlock) {
             // A blocked opening is a real block event, not a voluntary pause
-            stats.recordTabBlocked(targetPackage)
+            stats.recordBlocked(targetPackage, Block.FOCUS)
             repeatCount = 1
             return
         }
@@ -1361,7 +1363,7 @@ class TimePromptActivity : HaliaActivity() {
         } else {
             prefs.setSessionDurationMinutes(targetPackage, 10)
         }
-        stats.recordSessionBudgeted(targetPackage, 0)
+        stats.recordSessionGranted(targetPackage, Stop.QUOTA, minutes = null)
         AntiScrollAccessibilityService.onSessionGranted(targetPackage)
         finishAndRemoveTask()
     }
@@ -1372,7 +1374,7 @@ class TimePromptActivity : HaliaActivity() {
             prefs.resetExtraRounds(targetPackage)
         }
         prefs.setSessionDurationMinutes(targetPackage, minutes)
-        stats.recordSessionBudgeted(targetPackage, minutes)
+        stats.recordSessionGranted(targetPackage, stoppedBy(), minutes)
         AntiScrollAccessibilityService.onSessionGranted(targetPackage)
         finishAndRemoveTask()
     }
@@ -1380,9 +1382,15 @@ class TimePromptActivity : HaliaActivity() {
     private fun grantOpenAndReturn() {
         if (AppTargets.hasQuota(targetPackage)) prefs.resetExtraRounds(targetPackage)
         prefs.startOpenSession(targetPackage)
-        stats.recordSessionBudgeted(targetPackage, 0)
+        stats.recordSessionGranted(targetPackage, stoppedBy(), minutes = null)
         AntiScrollAccessibilityService.onSessionGranted(targetPackage)
         finishAndRemoveTask()
+    }
+
+    private fun stoppedBy(): Stop = when {
+        videoQuota > 0 -> Stop.QUOTA
+        isTimeUp -> Stop.TIME_UP
+        else -> Stop.OPENING
     }
 
     private fun exitToHome(recordResist: Boolean) {

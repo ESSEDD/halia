@@ -23,6 +23,7 @@ class HaliaDataTest {
         assertTrue(data.isLoaded)
         assertEquals(Settings(), data.settings.value)
         assertFalse(data.sessions.isActive("com.instagram.android"))
+        assertTrue(data.history.value.lifetimeSeconds().isEmpty())
     }
 
     @Test

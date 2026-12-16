@@ -1,7 +1,6 @@
 package app.halia.domain.usage
 
 import java.time.LocalDate
-import java.time.LocalDateTime
 import java.time.temporal.ChronoUnit
 
 /**
@@ -15,9 +14,6 @@ object DailyUsage {
 
     /** Days of daily history kept. */
     const val KEEP_DAYS = 120
-
-    /** The hour slot (0..23) an event at [now] is counted in. */
-    fun hourOf(now: LocalDateTime): Int = now.hour
 
     /** Seconds to minutes, rounded to the nearest minute (half a minute rounds up). */
     fun roundedMinutes(seconds: Int): Int = (seconds + 30) / 60

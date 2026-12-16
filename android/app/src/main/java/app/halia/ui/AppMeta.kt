@@ -41,7 +41,7 @@ data class AppMeta(
         val ALL: List<AppMeta> get() = BUILT_IN + CustomApps.entries.map { custom(it) }
 
         fun custom(e: CustomApp) = AppMeta(
-            e.packageName, StatsManager.customKey(e.packageName), e.label, "App personalizada", "scrolls",
+            e.packageName, e.packageName, e.label, "App personalizada", "scrolls",
             R.drawable.ic_apps, Palette.SECONDARY,
             "Temporizador de sesión", "La pausa al abrir y el tiempo que elijas",
             "Pausa consciente al abrir", "Un respiro antes de entrar en ${e.label}",

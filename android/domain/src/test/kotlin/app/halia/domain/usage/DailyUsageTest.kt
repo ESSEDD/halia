@@ -1,9 +1,6 @@
 package app.halia.domain.usage
 
 import java.time.LocalDate
-import java.time.LocalDateTime
-import java.time.ZoneId
-import java.time.ZonedDateTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -13,20 +10,6 @@ import org.junit.Test
 class DailyUsageTest {
 
     private val today: LocalDate = LocalDate.of(2026, 12, 14)
-
-    @Test
-    fun `the hour slot skips the hour lost when the clocks go forward`() {
-        // 02:00 -> 03:00 on 29 March 2026: nothing is ever counted in slot 2 that night
-        val before = ZonedDateTime.of(2026, 3, 29, 1, 59, 0, 0, ZoneId.of("Europe/Madrid"))
-        assertEquals(1, DailyUsage.hourOf(before.toLocalDateTime()))
-        assertEquals(3, DailyUsage.hourOf(before.plusMinutes(1).toLocalDateTime()))
-    }
-
-    @Test
-    fun `the hour slot is the local hour`() {
-        assertEquals(0, DailyUsage.hourOf(LocalDateTime.of(2026, 12, 14, 0, 30)))
-        assertEquals(23, DailyUsage.hourOf(LocalDateTime.of(2026, 12, 14, 23, 59)))
-    }
 
     @Test
     fun `minutes are rounded to the nearest minute`() {

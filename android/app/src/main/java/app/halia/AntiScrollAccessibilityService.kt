@@ -22,6 +22,7 @@ import app.halia.detection.ShortFormSensor
 import app.halia.detection.ShortFormSensor.ScrollSource
 import app.halia.detection.TikTokSensor
 import app.halia.detection.YouTubeSensor
+import app.halia.domain.history.Block
 import app.halia.domain.quota.FeedVideoCounter
 import app.halia.domain.quota.VideoQuota
 import app.halia.domain.schedule.FocusRules
@@ -595,13 +596,13 @@ class AntiScrollAccessibilityService : AccessibilityService() {
         val now = SystemClock.elapsedRealtime()
         if (!backCooldown.tryAcquire(now, ActionCooldown.EXIT_MS)) return
         ttCounter.onFeedBlocked()
-        StatsManager(this).recordScrollBlocked(pkg)
+        StatsManager(this).recordBlocked(pkg, Block.FEED)
         performGlobalAction(GLOBAL_ACTION_HOME)
         buttonOverlay.showHint("Modo estricto · El feed de TikTok está en pausa")
     }
 
     private fun onTikTokQuotaReached(pkg: String, videos: Int) {
-        StatsManager(this).recordScrollBlocked(pkg)
+        StatsManager(this).recordBlocked(pkg, Block.QUOTA)
         ttCounter.onQuotaStop()
         prefs.clearSession(pkg)
         cancelExpiryTimer()
@@ -889,7 +890,7 @@ class AntiScrollAccessibilityService : AccessibilityService() {
         if (!backCooldown.tryAcquire(now, ActionCooldown.EXIT_MS)) return
 
         resetShortFormState()
-        StatsManager(this).recordScrollBlocked(pkg)
+        StatsManager(this).recordBlocked(pkg, Block.NEXT_VIDEO)
         performGlobalAction(GLOBAL_ACTION_BACK)
 
         val shortName = AppTargets.getShortFormName(pkg)

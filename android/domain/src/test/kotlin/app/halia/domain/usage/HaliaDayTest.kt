@@ -66,6 +66,7 @@ class HaliaDayTest {
         val six = ZonedDateTime.of(date.atTime(6, 0), madrid)
         assertEquals(date.minusDays(1), HaliaDay.of(six.minusSeconds(1).toEpochMs(), madrid))
         assertEquals(date, HaliaDay.of(six.toEpochMs(), madrid))
+        assertEquals(six.toEpochMs(), HaliaDay.startMs(date, madrid))
     }
 
     private fun ZonedDateTime.toEpochMs() = toInstant().toEpochMilli()

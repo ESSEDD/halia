@@ -2,6 +2,7 @@ plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.ksp)
     alias(libs.plugins.kover)
 }
 
@@ -27,10 +28,17 @@ android {
     }
 }
 
+// The schema of every version is committed: migrations are written and tested against it.
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
+}
+
 dependencies {
     implementation(project(":domain"))
 
     implementation(libs.androidx.datastore)
+    implementation(libs.androidx.room.runtime)
+    ksp(libs.androidx.room.compiler)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)
 
@@ -44,7 +52,7 @@ kover {
     reports {
         filters {
             excludes {
-                classes("*\$\$serializer")
+                classes("*\$\$serializer", "*_Impl", "*_Impl\$*")
             }
         }
         verify {

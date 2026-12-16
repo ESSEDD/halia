@@ -24,4 +24,8 @@ object HaliaDay {
     /** The day that the timestamp [atMs] belongs to in [zone]. */
     fun of(atMs: Long, zone: ZoneId): LocalDate =
         of(LocalDateTime.ofInstant(Instant.ofEpochMilli(atMs), zone))
+
+    /** The moment [day] starts in [zone]. */
+    fun startMs(day: LocalDate, zone: ZoneId): Long =
+        day.atTime(START_HOUR, 0).atZone(zone).toInstant().toEpochMilli()
 }
